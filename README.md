@@ -1,76 +1,73 @@
 # Drift-Resilient On-Device Inline Intrusion Prevention for Encrypted Traffic in Resource-Constrained Smart Systems Against Zero-Day Attacks
 
-> **Scope note (evaluation):** All measurements are obtained on an emulated resource-constrained gateway (Linux network namespaces on a laptop/VM; user-space engine limited by cgroups; XDP in generic mode, unconstrained). No physical embedded device was measured. Title wording is pending guide approval (TITLE_DECISION_PENDING).
+> **Scope note (evaluation):** All inline gateway measurements are designed for an emulated resource-constrained Linux gateway (network namespaces + `veth`/bridge + cgroups; XDP in generic mode), and **no Linux kernel or physical embedded gateway run has been executed yet (`V2` pending Prompt 7)**. Current empirical results on Windows (`p10-complete`) cover V1 unit/property/mutation verification, `V2-compile` static eBPF bytecode compilation, and offline analysis of real public datasets (`TQH-C2`, `IoT-23`). Title wording is pending guide approval (`TITLE_DECISION_PENDING`).
 
-> **Status: 30% → 60% rebuild in progress (branch `wp0-fix-30pct`).**
-> See [`docs/PROGRESS.md`](docs/PROGRESS.md) for the current checklist.
+## Overview
 
-## What this project is
+A two-tier encrypted-traffic Intrusion Prevention System research prototype:
 
-A two-tier inline Intrusion Prevention System research prototype:
+- **Tier-1 Fast Path (`ebpf/ips_engine.c`, XDP/eBPF):** canonical bidirectional 5-tuple tracking (`flow_state`, `BPF_MAP_TYPE_LRU_HASH`), progressive early-flow checkpoint emission (`k = 4, 8, 16` payload packets via `BPF_RINGBUF_OUTPUT`), monotonic-TTL `verdict_map` enforcement (`BYPASS` / sticky `DROP`), Tier-0 SYN rate token bucket, and fail-open load shedding.
+- **Tier-2 Slow Path (`ips/`, Python + INT8 ONNX):** masked early-flow `3N+8` metadata representation (`FEATURE_SCHEMA_VERSION = 2`), quantized autoencoder scoring, POT/GPD Extreme Value Theory + split-conformal threshold calibration, poisoning-aware drift guard (`G1–G4` + bounded step + canary rollback), and cross-connection `SlowC2Tracker`.
 
-- **Fast path (eBPF/XDP):** stateful per-flow tracking of the first N
-  payload-bearing packets, verdict cache enforcement (bypass/drop with TTL).
-- **Slow path (Python):** anomaly scoring with a quantized autoencoder,
-  EVT-calibrated thresholds, poisoning-aware drift guard.
+## Current Verification Status (Honest V1 / V2 / V3 Breakdown)
 
-The target environment is a Linux gateway protecting an IoT/smart-system
-network where traffic is TLS-encrypted and payloads cannot be inspected.
+| Component | Status | Verification Class & Evidence |
+|---|---|---|
+| Shared `3N+8` feature extractor & streaming `pcap_to_flows` | ✅ Verified | **V1**: unit + Hypothesis fuzz tests (`tests/test_features.py`, `tests/test_prop_features.py`, `tests/test_prop_pcap_to_flows.py`) |
+| Progressive `[4, 8, 16]` INT8 AE + EVT / conformal calibration | ✅ Verified | **V1**: unit + quantization rank tests (`tests/test_models.py`, `tests/test_prop_thresholds.py`, `tests/test_prop_onnx_quantization.py`) |
+| Poisoning-aware drift guard (`G1–G4`) & `SlowC2Tracker` | ✅ Verified | **V1**: unit + bounded-step/rollback property tests (`tests/test_drift_guard.py`, `tests/test_prop_drift_guard.py`) |
+| User-space `IPSEngine`, `MockBPFBackend` & C↔Python ABI sync | ✅ Verified | **V1**: `ebpf/generated_constants.h` + `ips/engine/c_struct_parser.py` + 50-trace C-model parity (`tests/test_kernel_source_invariants.py`) |
+| Kernel fast path (`ebpf/ips_engine.c`, `ebpf/xdp_v1.c`) | ⚠️ Compiled statically, **NOT RUN** | **V2-compile only**: `zig cc -target bpfel-freestanding` (`0` warnings) + 9 static BPF rules (`docs/KERNEL_STATIC_CHECKS.md`). **Never loaded in a Linux kernel yet (`V2`)** |
+| Offline public-dataset evaluation (`TQH-C2 D`, `IoT-23`) | ✅ Offline real data | **V1 / V3-offline**: audited & pre-registered offline experiments (`docs/DATASET_AUDIT.md`, `docs/REPRODUCIBILITY.md`) |
+| Live Linux netns testbed, inline XDP drop/latency & cgroups | ❌ Pending Prompt 7 | **V2 / V3**: scripts written (`scripts/topology.sh`, `scripts/verify_linux.sh`), requires Ubuntu 22.04/24.04 VM (no WSL2) |
 
-## What works today (30% baseline)
+## Python Version & Quick Start
 
-| Component | Status | Notes |
-|-----------|--------|-------|
-| Network topology (`scripts/topology.sh`) | ✅ Working | Per-device namespaces, idempotent create/teardown/show |
-| TLS echo server (`traffic/tls_server.py`) | ✅ Working | Runtime cert generation |
-| Benign traffic generator | ✅ Fixed | F1 `wait` bug fixed; per-device IPs |
-| XDP baseline (`ebpf/xdp_v1.c`) | ✅ Working | Drop-map-only, no model, ingress-only |
-| Ring-buffer engine (`engine/ringbuf_engine.py`) | ⚠️ Stub | Placeholder IAT rule, not a real detector |
-| Attack beacon (`traffic/attack_beacon.py`) | ⚠️ Stub | 20 ms beacon ≠ real C2; timeout ≠ blocked |
-| Offline pipeline | ❌ Missing | No feature extraction, no model, no data |
-| Drift guard | ❌ Missing | Not yet implemented |
-| Verdict cache | ❌ Missing | Print-only, no TTL, no kernel enforcement |
+Requires **Python `>=3.10,<3.15`** (verified on **Python `3.12.3`**).
 
-## What is NOT yet implemented
+### Windows PowerShell (V1 unit tests, audits & smoke pipeline — no root / no Linux VM needed)
 
-- Real anomaly detection model (WP5)
-- EVT threshold calibration (WP5)
-- Bidirectional XDP tracking (WP6)
-- Per-flow verdict cache with TTL (WP6)
-- Closed-loop model-driven verdicts (WP7)
-- Drift detection and poisoning-aware guard (WP8)
-- Public dataset integration (WP2)
-- Resource-constrained evaluation (remaining 40%)
-- Physical embedded hardware validation (planned post-60% scope)
+```powershell
+python -m venv .venv
+.\.venv\Scripts\Activate.ps1
+.\scripts\setup.ps1
+.\scripts\audit.ps1
+.\scripts\test.ps1
+.\scripts\smoke.ps1
+```
 
-## Quick start (demo of the 30% baseline)
+Or run the complete V1 verification suite in one command:
+```powershell
+.\scripts\reproduce_all.ps1
+```
+
+### Linux / macOS (CPU-only Python verification via `Makefile`)
 
 ```bash
-# Requires: Linux with root, BCC (python3-bpfcc), openssl
-sudo ./scripts/topology.sh create
-sudo ./scripts/gen_certs.sh
-sudo ip netns exec srv python3 traffic/tls_server.py &
-sudo ip netns exec sensor-01 python3 traffic/benign_iot_generator.py \
-    --device-id sensor-01 --profile temperature_sensor --duration 30
+python3 -m venv .venv
+source .venv/bin/activate
+make setup
+make audit
+make test
+make smoke
 ```
 
-Full automated demo (XDP + engine): `sudo ./scripts/demo.sh`
+*(For full Linux kernel/XDP bring-up inside an Ubuntu 22.04/24.04 VM — no WSL2 — see [`docs/VM_QUICKSTART.md`](docs/VM_QUICKSTART.md).)*
 
-## Repository layout
+## Repository Layout
 
+```text
+ebpf/        XDP/eBPF C programs (ips_engine.c, xdp_v1.c, generated_constants.h, static-check stubs/)
+ips/         Core Python library (features, models, engine, drift guard, offline pcap extractor, eval)
+datasets/    Public dataset adapters & resumable SHA-256 downloaders (TQH-C2, IoT-23, CESNET, Kitsune)
+configs/     Single-source-of-truth YAML configs (system.yaml, devices.yaml, drift.yaml)
+scripts/     Windows PowerShell (*.ps1) & Linux bash (*.sh) entrypoints
+audit/       Claims/title/schema consistency checker & 28-mutant adversarial mutation runner
+demo/        Deterministic smoke pipeline, real-data offline scripts, figures & evidence logs
+tests/       Unit, regression, and Hypothesis property/fuzz test suites
+docs/        Specifications, audit reports, limitations, consistency & reproducibility docs
 ```
-ebpf/               XDP kernel programs (xdp_v1.c baseline)
-engine/              Ring-buffer engine (30% stub)
-traffic/             Traffic generators (benign + attack)
-scripts/             Topology, XDP attach, demo, cert generation
-configs/             system.yaml, devices.yaml
-tests/               pytest test suite
-docs/                Specifications, progress, limitations
-```
 
-## Honesty policy
+## Licensing & Honesty Policy
 
-This is a research project. See `docs/LIMITATIONS.md` for known
-limitations. Numbers in results come from reproducible scripts. Claims
-are scoped to what has been measured. See `docs/PROGRESS.md` for the
-full status.
+Code is released under the [MIT License](LICENSE); external datasets remain under their verified upstream licences ([`DATA_CARD.md`](DATA_CARD.md)). Synthetic smoke outputs carry visible watermarks and are never reported as empirical findings. See [`docs/LIMITATIONS.md`](docs/LIMITATIONS.md) and [`docs/KNOWN_ISSUES.md`](docs/KNOWN_ISSUES.md) for all known architectural and verification boundaries.

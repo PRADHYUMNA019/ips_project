@@ -132,3 +132,11 @@
 - **Full Pytest Suite (with 9 BPF source rules + 50-trace C↔Mock equivalence)**:
   - Command: `python -m pytest -q`
   - Output: `106 passed, 1 skipped` (exit code `0`)
+
+### Phase 3 (`P10.3:`) — Reproducibility, Pinned Dependencies, Fresh-Venv Quickstart & `reproduce_all.ps1`
+- **One-Command V1 Reproduction (`demo/evidence/logs/p10_reproduce_all_phase3.log`)**:
+  - Command: `powershell -ExecutionPolicy Bypass -File scripts\reproduce_all.ps1`
+  - Output: `1..6 PASS (compileall, ruff, mypy, check_claims, pytest 106 passed 1 skipped, smoke determinism 10/10 IDENTICAL)` / `OVERALL: PASS`
+- **Fresh Temporary Virtual Environment Quickstart (`demo/evidence/logs/p10_fresh_venv_quickstart.log`)**:
+  - Command: `python -m venv "$env:TEMP\ips_p10_venv_test" ; & "$env:TEMP\ips_p10_venv_test\Scripts\python.exe" -m pip install -r requirements.txt -c constraints.txt ; & "$env:TEMP\ips_p10_venv_test\Scripts\python.exe" audit/check_claims.py ; & "$env:TEMP\ips_p10_venv_test\Scripts\python.exe" -m pytest tests/test_features.py tests/test_schema_and_equivalence.py -q`
+  - Output: `PIP_EXIT=0` / `CLAIMS_EXIT=0` / `PYTEST_EXIT=0` (`19 passed`)

@@ -1,0 +1,14 @@
+repos:
+  - repo: https://github.com/astral-sh/ruff-pre-commit
+    rev: v0.17.6
+    hooks:
+      - id: ruff
+        args: [--fix, --exit-non-zero-on-fix]
+      - id: ruff-format
+  - repo: local
+    hooks:
+      - id: check-claims-and-schema
+        name: Audit claims, canonical title, and C/Python schema sync
+        entry: python audit/check_claims.py
+        language: system
+        pass_filenames: false

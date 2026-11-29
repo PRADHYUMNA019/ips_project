@@ -1,0 +1,23 @@
+cff-version: 1.2.0
+message: "If you use this research software, please cite it using the metadata below."
+type: software
+title: "Drift-Resilient On-Device Inline Intrusion Prevention for Encrypted Traffic in Resource-Constrained Smart Systems Against Zero-Day Attacks"
+abstract: >-
+  Two-tier encrypted-traffic Intrusion Prevention System research prototype combining
+  stateful eBPF/XDP early-flow tracking (checkpoints k=4, 8, 16) with user-space
+  INT8-quantized autoencoder scoring, EVT/split-conformal threshold calibration, and
+  poisoning-aware drift guards (G1-G4 + Tier-2 SlowC2Tracker). Note: title wording is
+  marked TITLE_DECISION_PENDING pending physical/Linux gateway evaluation.
+authors:
+  - alias: "PRADHYUMNA019"
+repository-code: "https://github.com/PRADHYUMNA019/ips_project"
+license: MIT
+version: "0.2.0"
+date-released: "2026-11-28"
+keywords:
+  - intrusion-prevention
+  - encrypted-traffic
+  - ebpf
+  - xdp
+  - concept-drift
+  - anomaly-detection
