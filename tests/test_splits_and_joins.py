@@ -10,6 +10,7 @@ from ips.data.label_join import join_flows_to_manifest, join_flows_to_engine_eve
 from ips.data.build_splits import (
     verify_split_integrity,
     build_lofo_folds,
+    load_test_split,
     run_check_cli,
 )
 from ips.eval.cross_domain import run_cross_domain_experiment
@@ -143,3 +144,22 @@ def test_build_splits_cli_and_cross_domain(tmp_path):
     assert "cross_domain_fpr" in df_cd.columns
     assert "ks_statistic" in df_cd.columns
     assert "top_3_shift_features" in df_cd.columns
+
+
+def test_load_test_split_logs_every_access_r5(tmp_path):
+    """Rule R5: Verify load_test_split appends an auditable JSONL record to TEST_ACCESS.log."""
+    csv_p = tmp_path / "heldout_test.csv"
+    log_p = tmp_path / "TEST_ACCESS.log"
+    pd.DataFrame(
+        [
+            {"session_id": "cap_a", "is_attack": 0, "size_0": 0.1},
+            {"session_id": "cap_b", "is_attack": 1, "size_0": 0.4},
+        ]
+    ).to_csv(csv_p, index=False)
+
+    df_sub = load_test_split(str(csv_p), purpose="unit_test_r5", log_path=str(log_p), capture_filter=["cap_b"])
+    assert len(df_sub) == 1
+    lines = log_p.read_text(encoding="utf-8").strip().splitlines()
+    assert len(lines) == 1
+    assert '"purpose": "unit_test_r5"' in lines[0]
+    assert '"rows_returned": 1' in lines[0]

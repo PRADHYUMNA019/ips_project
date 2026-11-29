@@ -20,8 +20,11 @@ Usage:
 import os
 import sys
 import json
+import hashlib
+import inspect
 import warnings
 import argparse
+from datetime import datetime, timezone
 from typing import Any, Dict, List, Optional, Set, Tuple
 import pandas as pd
 
@@ -32,6 +35,62 @@ from ips.smoke.synth import generate_smoke_dataset
 
 DEFAULT_HELD_OUT_FAMILIES = ("A3_c2", "A4_exfil")
 ALL_ATTACK_FAMILIES = ("A1_flood", "A2_slowloris", "A3_c2", "A4_exfil", "A5_bruteforce")
+DEFAULT_TEST_ACCESS_LOG = os.path.join(REPO_DIR, "TEST_ACCESS.log")
+
+
+def load_test_split(
+    test_path: str,
+    purpose: str,
+    caller: Optional[str] = None,
+    log_path: Optional[str] = None,
+    capture_filter: Optional[List[str]] = None,
+) -> pd.DataFrame:
+    """
+    Controlled test-split reader enforcing Pre-Registration Rule R5:
+    every access to a real test split is logged in `TEST_ACCESS.log` with UTC timestamp,
+    caller module/function, purpose, file SHA-256, and row count.
+    """
+    if not os.path.exists(test_path):
+        raise FileNotFoundError(f"Test split file not found: {test_path}")
+
+    h = hashlib.sha256()
+    with open(test_path, "rb") as f:
+        for chunk in iter(lambda: f.read(1024 * 1024), b""):
+            h.update(chunk)
+    file_sha256 = h.hexdigest()
+
+    if test_path.endswith(".parquet"):
+        df = pd.read_parquet(test_path)
+    else:
+        df = pd.read_csv(test_path)
+
+    if capture_filter is not None and "session_id" in df.columns:
+        allowed = set(str(x) for x in capture_filter)
+        df = df[df["session_id"].astype(str).isin(allowed)].reset_index(drop=True)
+
+    if caller is None:
+        frame = inspect.currentframe()
+        caller_frame = frame.f_back if frame is not None else None
+        if caller_frame is not None:
+            caller = f"{os.path.basename(caller_frame.f_code.co_filename)}:{caller_frame.f_code.co_name}:{caller_frame.f_lineno}"
+        else:
+            caller = "unknown"
+
+    target_log = log_path or DEFAULT_TEST_ACCESS_LOG
+    os.makedirs(os.path.dirname(os.path.abspath(target_log)), exist_ok=True)
+    entry = {
+        "utc_timestamp": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
+        "caller": caller,
+        "purpose": str(purpose),
+        "test_path": os.path.abspath(test_path),
+        "rows_returned": int(len(df)),
+        "capture_filter": list(capture_filter) if capture_filter is not None else None,
+        "file_sha256": file_sha256,
+    }
+    with open(target_log, "a", encoding="utf-8") as lf:
+        lf.write(json.dumps(entry, sort_keys=True) + "\n")
+
+    return df
 
 
 def verify_split_integrity(
