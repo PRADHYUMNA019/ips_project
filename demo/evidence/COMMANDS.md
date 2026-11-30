@@ -157,3 +157,11 @@
 - **Real-Pipeline Parquet Schema Contract Test**:
   - Command: `python -m pytest tests/test_real_pipeline_contract.py -q`
   - Output: `1 passed` (exit code `0`)
+
+### Phase 5 (`P10.5:`) — Engine Hardening, Real `S1–S5` + Adaptive Guard, White-Box Evasion Curve & Resource Model
+- **Real-Model Studies & Resource Model Generation (`demo/evidence/logs/p10_phase5_studies.log`)**:
+  - Command: `python -u demo/run_phase5_studies_p10.py`
+  - Output: `[*] Engine JSONL metrics exported: decisions=319, mean_infer_ms=0.6566` / `[+] Completed Phase 5 real-model studies and wrote docs/RESOURCE_MODEL.md`
+- **Phase 5 Engine & Guard Unit Tests**:
+  - Command: `python -m pytest tests/test_phase5_gaps_p10.py -q`
+  - Output: `4 passed` (exit code `0`)

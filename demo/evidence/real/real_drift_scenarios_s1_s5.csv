@@ -1,0 +1,16 @@
+evidence_type,scenario,method,initial_tau,final_tau,post_shift_clean_benign_fpr,post_shift_attack_tpr,updates_accepted,guard_rejections
+REAL PUBLIC DATA (offline feature replay S1-S5),S1_Real_IntraDomain_Gradual_Benign,static,0.049582,0.049582,0.2271,1.0,0,0
+REAL PUBLIC DATA (offline feature replay S1-S5),S1_Real_IntraDomain_Gradual_Benign,plain_adwin_retrain,0.049582,0.215349,0.0714,0.0696,1,0
+REAL PUBLIC DATA (offline feature replay S1-S5),S1_Real_IntraDomain_Gradual_Benign,guarded_G1_G4,0.049582,0.049582,0.2271,1.0,0,9
+REAL PUBLIC DATA (offline feature replay S1-S5),S2_Real_CrossDomain_Abrupt_IoT23,static,0.049582,0.049582,1.0,1.0,0,0
+REAL PUBLIC DATA (offline feature replay S1-S5),S2_Real_CrossDomain_Abrupt_IoT23,plain_adwin_retrain,0.049582,0.328639,0.0057,0.0,4,0
+REAL PUBLIC DATA (offline feature replay S1-S5),S2_Real_CrossDomain_Abrupt_IoT23,guarded_G1_G4,0.049582,0.049582,1.0,1.0,0,9
+REAL PUBLIC DATA (offline feature replay S1-S5),S3_Real_SingleDevice_BoilingFrog_Poison,static,0.049582,0.049582,0.2114,1.0,0,0
+REAL PUBLIC DATA (offline feature replay S1-S5),S3_Real_SingleDevice_BoilingFrog_Poison,plain_adwin_retrain,0.049582,0.210893,0.0,0.0795,3,0
+REAL PUBLIC DATA (offline feature replay S1-S5),S3_Real_SingleDevice_BoilingFrog_Poison,guarded_G1_G4,0.049582,0.049582,0.2114,1.0,0,9
+REAL PUBLIC DATA (offline feature replay S1-S5),S4_Real_Coordinated_MultiDevice_Poison,static,0.049582,0.049582,0.1714,1.0,0,0
+REAL PUBLIC DATA (offline feature replay S1-S5),S4_Real_Coordinated_MultiDevice_Poison,plain_adwin_retrain,0.049582,0.262911,0.0057,0.1913,8,0
+REAL PUBLIC DATA (offline feature replay S1-S5),S4_Real_Coordinated_MultiDevice_Poison,guarded_G1_G4,0.049582,0.049582,0.1714,1.0,0,9
+REAL PUBLIC DATA (offline feature replay S1-S5),S5_Real_BenignShift_With_Concurrent_SlowC2,static,0.049582,0.049582,0.2095,1.0,0,0
+REAL PUBLIC DATA (offline feature replay S1-S5),S5_Real_BenignShift_With_Concurrent_SlowC2,plain_adwin_retrain,0.049582,0.312094,0.0,0.0,1,0
+REAL PUBLIC DATA (offline feature replay S1-S5),S5_Real_BenignShift_With_Concurrent_SlowC2,guarded_G1_G4,0.049582,0.049582,0.2095,1.0,0,8

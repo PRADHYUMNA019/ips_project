@@ -1,0 +1,2 @@
+Scope: white-box, offline, model only (Q=200 queries against real TQH-C2-trained INT8 Autoencoders at k=4, 8, 16).
+Left: minimum detection probability achieved by a white-box attacker across required goodput floors. Right: bandwidth padding overhead (%) and inter-packet delay (ms) required to mimic benign traffic shapes.

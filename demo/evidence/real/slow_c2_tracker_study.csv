@@ -1,0 +1,32 @@
+split,min_connections,cv_threshold,c2_pairs_eligible,c2_pairs_flagged,c2_pair_recall,benign_pairs_eligible,benign_pairs_flagged,benign_pair_fpr,note
+validation_sweep (D_i300_j30),5,0.25,15,15,1.0,15,0,0.0,Validation parameter sweep only (never test)
+validation_sweep (D_i300_j30),5,0.35,15,15,1.0,15,2,0.1333,Validation parameter sweep only (never test)
+validation_sweep (D_i300_j30),5,0.45,15,15,1.0,15,4,0.2667,Validation parameter sweep only (never test)
+validation_sweep (D_i300_j30),8,0.25,10,10,1.0,3,0,0.0,Validation parameter sweep only (never test)
+validation_sweep (D_i300_j30),8,0.35,10,10,1.0,3,0,0.0,Validation parameter sweep only (never test)
+validation_sweep (D_i300_j30),8,0.45,10,10,1.0,3,0,0.0,Validation parameter sweep only (never test)
+validation_sweep (D_i300_j30),12,0.25,0,0,0.0,0,0,0.0,Validation parameter sweep only (never test)
+validation_sweep (D_i300_j30),12,0.35,0,0,0.0,0,0,0.0,Validation parameter sweep only (never test)
+validation_sweep (D_i300_j30),12,0.45,0,0,0.0,0,0,0.0,Validation parameter sweep only (never test)
+heldout_test_tqh_c2_d,8,0.35,16,16,1.0,37,0,0.0,"Selected on validation: min_connections=8, cv_threshold=0.35"
+heldout_iot23_benign,8,0.35,0,0,0.0,21,11,0.5238,Cross-domain real IoT benign host pairs (NTP/DNS/cron periodic check)
+analytical_limit_i30_j0,8,0.35,50,50,1.0,0,0,0.0,Mean CV=0.0000; min observation time=3.5 min
+analytical_limit_i30_j30,8,0.35,50,50,1.0,0,0,0.0,Mean CV=0.1670; min observation time=3.5 min
+analytical_limit_i30_j50,8,0.35,50,49,0.98,0,0,0.0,Mean CV=0.2778; min observation time=3.5 min
+analytical_limit_i30_j70,8,0.35,50,13,0.26,0,0,0.0,Mean CV=0.3979; min observation time=3.5 min
+analytical_limit_i30_j85,8,0.35,50,6,0.12,0,0,0.0,Mean CV=0.4636; min observation time=3.5 min
+analytical_limit_i300_j0,8,0.35,50,50,1.0,0,0,0.0,Mean CV=0.0000; min observation time=35.0 min
+analytical_limit_i300_j30,8,0.35,50,50,1.0,0,0,0.0,Mean CV=0.1564; min observation time=35.0 min
+analytical_limit_i300_j50,8,0.35,50,47,0.94,0,0,0.0,Mean CV=0.2816; min observation time=35.0 min
+analytical_limit_i300_j70,8,0.35,50,17,0.34,0,0,0.0,Mean CV=0.3829; min observation time=35.0 min
+analytical_limit_i300_j85,8,0.35,50,5,0.1,0,0,0.0,Mean CV=0.4745; min observation time=35.0 min
+analytical_limit_i1800_j0,8,0.35,50,50,1.0,0,0,0.0,Mean CV=0.0000; min observation time=210.0 min
+analytical_limit_i1800_j30,8,0.35,50,50,1.0,0,0,0.0,Mean CV=0.1604; min observation time=210.0 min
+analytical_limit_i1800_j50,8,0.35,50,47,0.94,0,0,0.0,Mean CV=0.2783; min observation time=210.0 min
+analytical_limit_i1800_j70,8,0.35,50,17,0.34,0,0,0.0,Mean CV=0.3804; min observation time=210.0 min
+analytical_limit_i1800_j85,8,0.35,50,7,0.14,0,0,0.0,Mean CV=0.4721; min observation time=210.0 min
+analytical_limit_i3600_j0,8,0.35,50,50,1.0,0,0,0.0,Mean CV=0.0000; min observation time=420.0 min
+analytical_limit_i3600_j30,8,0.35,50,50,1.0,0,0,0.0,Mean CV=0.1744; min observation time=420.0 min
+analytical_limit_i3600_j50,8,0.35,50,50,1.0,0,0,0.0,Mean CV=0.2685; min observation time=420.0 min
+analytical_limit_i3600_j70,8,0.35,50,15,0.3,0,0,0.0,Mean CV=0.3835; min observation time=420.0 min
+analytical_limit_i3600_j85,8,0.35,50,6,0.12,0,0,0.0,Mean CV=0.4695; min observation time=420.0 min

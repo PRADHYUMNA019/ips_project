@@ -30,6 +30,7 @@ results/smoke/
 results/verify/
 results/zig_cache/
 results/exp_*/
+results/models_v1/
 results/data/
 results/splits/
 

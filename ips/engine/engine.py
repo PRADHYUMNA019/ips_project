@@ -55,6 +55,10 @@ except ImportError:
     ort = None
 
 
+class SchemaVersionMismatchError(ValueError):
+    """Raised when an event carries an unsupported kernel/user schema_version."""
+
+
 class MockBPFBackend:
     """
     Pure-Python simulation of the XDP fast path maps and packet/event processing
@@ -446,6 +450,9 @@ class IPSEngine:
         self.load_warnings: List[str] = []
         self.schema_mismatch_reasons: List[str] = []
         self.schema_mismatch_count = 0
+        self.dedup_cache_max = max(64, int(eng_cfg.get("dedup_cache_max", 16384)))
+        self._seen_flow_checkpoints: OrderedDict[Tuple[bytes, int, int], int] = OrderedDict()
+        self.dedup_skipped_count = 0
 
         # Load model card & ONNX Runtime sessions (global + per-checkpoint) if available
         self.threshold = 0.25
@@ -560,20 +567,27 @@ class IPSEngine:
         infer_ms = (time.perf_counter() - t0) * 1000.0
         return mse, recon, infer_ms
 
-    def parse_ringbuf_event(self, data, size: int) -> Optional[Dict[str, Any]]:
+    def parse_ringbuf_event(self, data, size: int, strict: bool = False) -> Optional[Dict[str, Any]]:
         """
-        Safely unpack and validate a ringbuffer event from XDP fast path (B1 / DEF-04).
+        Safely unpack and validate a ringbuffer event from XDP fast path (B1 / DEF-04 / P10.5).
         Validates size >= ctypes.sizeof(EarlyFlowEvent) and ev.schema_version == SCHEMA_VERSION.
-        If invalid, increments schema_mismatch; if schema_mismatch > 10, triggers load shedding.
+        If invalid, increments schema_mismatch (and raises SchemaVersionMismatchError when strict=True);
+        if schema_mismatch > 10, triggers fail-open load shedding.
         """
         expected_size = ctypes.sizeof(self.backend.schemas.EarlyFlowEvent)
         if size < expected_size:
-            self._handle_schema_mismatch(f"Buffer size {size} < expected {expected_size}")
+            msg = f"Refused truncated ringbuf event: Buffer size {size} < expected {expected_size}"
+            self._handle_schema_mismatch(msg)
+            if strict:
+                raise SchemaVersionMismatchError(msg)
             return None
 
         ev_struct = ctypes.cast(data, ctypes.POINTER(self.backend.schemas.EarlyFlowEvent)).contents
         if ev_struct.schema_version != SCHEMA_VERSION:
-            self._handle_schema_mismatch(f"Schema version mismatch: event has {ev_struct.schema_version}, engine expects {SCHEMA_VERSION}")
+            msg = f"Refused unknown schema_version={ev_struct.schema_version}: engine expects SCHEMA_VERSION={SCHEMA_VERSION}"
+            self._handle_schema_mismatch(msg)
+            if strict:
+                raise SchemaVersionMismatchError(msg)
             return None
 
         return event_to_dict(ev_struct)
@@ -603,12 +617,41 @@ class IPSEngine:
         if now_ns is None:
             now_ns = time.monotonic_ns()
 
+        if "schema_version" in ev_dict and int(ev_dict["schema_version"]) != SCHEMA_VERSION:
+            msg = f"Refused event with unsupported schema_version={ev_dict['schema_version']} (expected SCHEMA_VERSION={SCHEMA_VERSION})"
+            self._handle_schema_mismatch(msg)
+            raise SchemaVersionMismatchError(msg)
+
         sizes = ev_dict["sizes"]
         dirs = ev_dict["dirs"]
         iat_ns = ev_dict.get("iat_ns", [])
         vlen = int(ev_dict.get("valid_len", len(sizes)))
         k_win = vlen if vlen in self.checkpoints else self.early_n
         ckpt_idx = int(ev_dict.get("checkpoint_idx", self.checkpoints.index(k_win) if k_win in self.checkpoints else 0))
+
+        fk = make_flow_key(
+            ev_dict["ip_a"],
+            ev_dict["port_a"],
+            ev_dict["ip_b"],
+            ev_dict["port_b"],
+            ev_dict.get("proto", "TCP"),
+        )
+        dedup_first_ts = int(ev_dict.get("first_ts_ns", 0))
+        dedup_key = (bytes(fk), dedup_first_ts, ckpt_idx)
+        if dedup_key in self._seen_flow_checkpoints:
+            self.dedup_skipped_count += 1
+            self._seen_flow_checkpoints.move_to_end(dedup_key)
+            return {
+                "timestamp_ns": now_ns,
+                "status": "DUPLICATE_EVENT_SKIPPED",
+                "verdict_written": "DEDUP_SKIPPED",
+                "checkpoint_idx": ckpt_idx,
+                "checkpoint_n": k_win,
+                "is_duplicate": True,
+            }
+        if len(self._seen_flow_checkpoints) >= self.dedup_cache_max:
+            self._seen_flow_checkpoints.popitem(last=False)
+        self._seen_flow_checkpoints[dedup_key] = now_ns
 
         iat_ms = [float(x) / 1e6 for x in iat_ns[: max(0, k_win - 1)]]
         vec = build_early_vector(sizes[:k_win], dirs[:k_win], iat_ms, early_n=k_win)
@@ -630,14 +673,6 @@ class IPSEngine:
         flow_observation_ms = max(0.0, (last_ts - first_ts) / 1e6)
         time_to_verdict_ms = flow_observation_ms + infer_ms
         self.last_lag_ms = max(0.0, (now_ns - last_ts) / 1e6)
-
-        fk = make_flow_key(
-            ev_dict["ip_a"],
-            ev_dict["port_a"],
-            ev_dict["ip_b"],
-            ev_dict["port_b"],
-            ev_dict.get("proto", "TCP"),
-        )
 
         verdict_written = "NONE"
         if self.mode == "enforce":
@@ -732,6 +767,38 @@ class IPSEngine:
         }
         self.watchdog_log.append(entry)
         return entry
+
+    def export_metrics_jsonl(self, out_path: str, extra: Optional[Dict[str, Any]] = None) -> Dict[str, Any]:
+        """Export structured user-space + fast-path engine metrics as a JSON Lines record (P10.5 §5.1)."""
+        infer_vals = [float(d["inference_ms"]) for d in self.decisions_log if "inference_ms" in d]
+        verdict_counts: Dict[str, int] = {}
+        for d in self.decisions_log:
+            vw = str(d.get("verdict_written", "NONE"))
+            verdict_counts[vw] = verdict_counts.get(vw, 0) + 1
+
+        record: Dict[str, Any] = {
+            "schema_version": SCHEMA_VERSION,
+            "timestamp_ns": time.monotonic_ns(),
+            "mode": self.mode,
+            "bypass_enabled": self.bypass_enabled,
+            "checkpoints": list(self.checkpoints),
+            "shed_active": self.shed_active,
+            "decisions_count": len(self.decisions_log),
+            "anomalies_detected": sum(1 for d in self.decisions_log if d.get("is_anomaly")),
+            "verdict_counts": verdict_counts,
+            "dedup_skipped_count": self.dedup_skipped_count,
+            "schema_mismatch_count": self.schema_mismatch_count,
+            "mean_inference_ms": round(float(np.mean(infer_vals)), 4) if infer_vals else 0.0,
+            "p95_inference_ms": round(float(np.percentile(infer_vals, 95)), 4) if infer_vals else 0.0,
+            "backend_stats": self.backend.get_stats(),
+        }
+        if extra:
+            record["extra"] = extra
+
+        os.makedirs(os.path.dirname(os.path.abspath(out_path)), exist_ok=True)
+        with open(out_path, "a", encoding="utf-8") as f:
+            f.write(json.dumps(record, sort_keys=True) + "\n")
+        return record
 
 
 def run_cli():

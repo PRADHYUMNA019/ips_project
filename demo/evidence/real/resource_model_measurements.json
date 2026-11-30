@@ -1,0 +1,77 @@
+{
+  "host_label": "Windows laptop (Python 3.12.3, CPUExecutionProvider, 4 threads) \u2014 NOT an embedded target",
+  "struct_sizes_bytes": {
+    "flow_key": 16,
+    "flow_record_N16": 232,
+    "verdict_entry": 16,
+    "early_flow_event_N16": 224,
+    "cfg_entry": 16,
+    "stats_entry": 72,
+    "tier0_bucket": 24
+  },
+  "map_memory_scaling": [
+    {
+      "max_concurrent_flows": 1024,
+      "flow_state_kib": 304.0,
+      "verdict_map_kib": 88.0,
+      "tier0_and_ringbuf_kib": 149.2,
+      "total_bpf_memory_mib": 0.529
+    },
+    {
+      "max_concurrent_flows": 4096,
+      "flow_state_kib": 1216.0,
+      "verdict_map_kib": 352.0,
+      "tier0_and_ringbuf_kib": 149.2,
+      "total_bpf_memory_mib": 1.677
+    },
+    {
+      "max_concurrent_flows": 16384,
+      "flow_state_kib": 4864.0,
+      "verdict_map_kib": 1408.0,
+      "tier0_and_ringbuf_kib": 149.2,
+      "total_bpf_memory_mib": 6.271
+    },
+    {
+      "max_concurrent_flows": 65536,
+      "flow_state_kib": 19456.0,
+      "verdict_map_kib": 5632.0,
+      "tier0_and_ringbuf_kib": 149.2,
+      "total_bpf_memory_mib": 24.646
+    }
+  ],
+  "checkpoint_inference_latency": [
+    {
+      "checkpoint_k": 4,
+      "input_dim": 20,
+      "int8_kb": 12.43,
+      "fp32_kb": 12.43,
+      "win_laptop_fp32_p50_us": 49.85,
+      "win_laptop_int8_p50_us": 44.8,
+      "win_laptop_int8_p99_us": 1288.41,
+      "rpi4_est_int8_p50_us": 201.6,
+      "rpi4_est_max_events_per_s_30pct_cpu": 1488
+    },
+    {
+      "checkpoint_k": 8,
+      "input_dim": 32,
+      "int8_kb": 13.23,
+      "fp32_kb": 15.48,
+      "win_laptop_fp32_p50_us": 42.8,
+      "win_laptop_int8_p50_us": 44.25,
+      "win_laptop_int8_p99_us": 1032.0,
+      "rpi4_est_int8_p50_us": 199.1,
+      "rpi4_est_max_events_per_s_30pct_cpu": 1506
+    },
+    {
+      "checkpoint_k": 16,
+      "input_dim": 56,
+      "int8_kb": 14.82,
+      "fp32_kb": 21.57,
+      "win_laptop_fp32_p50_us": 38.8,
+      "win_laptop_int8_p50_us": 44.1,
+      "win_laptop_int8_p99_us": 1481.11,
+      "rpi4_est_int8_p50_us": 198.5,
+      "rpi4_est_max_events_per_s_30pct_cpu": 1511
+    }
+  ]
+}

@@ -1,0 +1,2 @@
+REAL PUBLIC DATA (anchor/canary scores from Phase-4 INT8 k=16 model) + Guard-Aware Adaptive Attacker Simulation.
+Shows exact defense boundaries: <60% compromise (1/4, 2/4) is strictly rejected by G2; periodic streams are rejected by G3; at >=60% compromise with aperiodic IATs, shifts degrading canary recall or exceeding anchor FPR eps=0.02 are blocked by G4.

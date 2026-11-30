@@ -1,0 +1,7 @@
+scope_label,evidence_type,attack_goal,min_goodput_kbps,query_budget_Q,min_added_padding_bytes,min_added_delay_ms_per_pkt,bandwidth_overhead_pct,score_ratio_single_k16,max_score_ratio_progressive,det_prob_single_k16,det_prob_progressive_4_8_16,evaded_all_checkpoints
+"white-box, offline, model only",REAL PUBLIC DATA (trained INT8 ONNX models) + WHITE-BOX SEARCH (Q=200),encrypted_exfiltration,0.5,200,85,18.04,482.81,2.6075,2.0239,1.0,1.0,False
+"white-box, offline, model only",REAL PUBLIC DATA (trained INT8 ONNX models) + WHITE-BOX SEARCH (Q=200),encrypted_exfiltration,2.0,200,40,3.86,393.75,2.4261,1.8831,1.0,1.0,False
+"white-box, offline, model only",REAL PUBLIC DATA (trained INT8 ONNX models) + WHITE-BOX SEARCH (Q=200),encrypted_exfiltration,8.0,200,0,0.34,192.19,2.3062,1.7901,1.0,0.9999,False
+"white-box, offline, model only",REAL PUBLIC DATA (trained INT8 ONNX models) + WHITE-BOX SEARCH (Q=200),encrypted_exfiltration,25.0,200,93,0.0,346.15,2.2536,1.7498,1.0,0.9999,False
+"white-box, offline, model only",REAL PUBLIC DATA (trained INT8 ONNX models) + WHITE-BOX SEARCH (Q=200),encrypted_exfiltration,80.0,200,87,0.0,329.69,2.2941,1.7807,1.0,0.9999,False
+"white-box, offline, model only",REAL PUBLIC DATA (trained INT8 ONNX models) + WHITE-BOX SEARCH (Q=200),encrypted_exfiltration,200.0,200,8,0.0,84.97,2.3194,1.8003,1.0,0.9999,False
