@@ -1,0 +1,20 @@
+# Beginner-Friendly Technical Glossary (`review/GLOSSARY.md`)
+
+| Term | Plain-English Definition (Used Consistently Across Paper & Viva) |
+|---|---|
+| **Bidirectional Flow** | All network packets exchanged between two endpoints sharing the same canonical 5-tuple `(IP_A, Port_A, IP_B, Port_B, Protocol)` within an active connection (`flow_idle_s = 120` s). |
+| **Canonical 5-Tuple Key** | A symmetric lookup key ordered numerically so packets travelling `Client -> Server` and `Server -> Client` map to the **exact same** kernel `flow_state` and `verdict_map` entry. |
+| **eBPF (Extended Berkeley Packet Filter)** | A Linux kernel technology that runs small, statically verified sandboxed programs inside the kernel without loading unsafe kernel modules. |
+| **XDP (eXpress Data Path)** | An eBPF hook at the earliest point in the network interface driver (or generic SKB layer on virtual `veth` links) capable of dropping (`XDP_DROP`) or passing (`XDP_PASS`) packets at high speed. |
+| **Progressive Checkpoints (`[4, 8, 16]`)** | Instead of waiting for 16 packets on every flow, the fast path emits feature snapshots after 4, 8, and 16 payload-bearing packets — allowing obvious anomalies to be dropped early (`k=4`) and clean flows to be bypassed at `k=16`. |
+| **Autoencoder (AE)** | An unsupervised neural network trained **strictly on benign traffic** to compress (`encoder`) and reconstruct (`decoder`) the `3N+8` feature vector; abnormal traffic yields high reconstruction error (MSE). |
+| **INT8 Quantization** | Converting 32-bit floating-point (`FP32`) neural-network weights into 8-bit integers (`INT8`), shrinking model size by ~60–75% and reducing CPU inference latency with minimal ranking loss. |
+| **Masked Reconstruction MSE** | Computing reconstruction error **only** over packet slots `< valid_len` actually observed so far, preventing zero-padded trailing slots on short flows from diluting or inverting anomaly scores. |
+| **EVT (Extreme Value Theory — POT / GPD)** | Fitting a Generalized Pareto Distribution (`GPD`) to score exceedances above a high benign quantile (`Peaks-Over-Threshold`) to extrapolate low false-positive-rate thresholds (e.g., $\alpha = 10^{-3}$ or $10^{-4}$). |
+| **Split-Conformal Calibration** | A distribution-free threshold method using order statistic $\lceil (n+1)(1-\alpha) \rceil$ on $n$ held-out benign calibration flows; exact under exchangeability when $\alpha \ge 1/(n+1)$, but hits a sample-size floor below $1/(n+1)$. |
+| **Concept Drift** | Gradual or sudden change in legitimate benign network behaviour over time (for example, a device firmware update or new cloud endpoint) that causes static thresholds to suffer false-positive spikes. |
+| **Data / Threshold Poisoning ("Boiling Frog")** | An adversarial attack in which a compromised device injects subtly escalating traffic so an unguarded adaptive detector inflates its threshold and becomes blind to real attacks. |
+| **Poisoning-Aware Drift Guard (`G1–G4`)** | Our four-gate filter before accepting any threshold update: **G1** multi-window persistence, **G2** cross-device class quorum ($\ge 60\%$), **G3** non-periodicity check, and **G4** shadow validation on frozen benign **Anchor** and attack **Canary** sets, plus bounded step $\gamma$ and rollback. |
+| **`SlowC2Tracker` (Tier-2)** | A host-pair `(src_ip, dst_ip, dst_port)` connection-timestamp tracker that measures inter-connection Coefficient of Variation (`CV <= 0.35`) and FFT spectral peaks across $\ge 8$ connections to catch periodic Command-and-Control beacons. |
+| **Unseen-by-the-Model vs. Zero-Day** | Because our anomaly models train on benign flows only (`is_attack == 0`), any attack family evaluated at test time is **unseen by the model**; we avoid claiming CVE "zero-day exploit detection" unless specifically qualified under this benign-only LOFO definition. |
+| **Fail-Open Policy** | Design choice where overload, ring-buffer exhaustion, or user-space crash defaults to `XDP_PASS` so legitimate smart-system traffic is not black-holed during faults. |

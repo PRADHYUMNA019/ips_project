@@ -49,3 +49,6 @@ types-PyYAML==6.0.12.20261122
 ziglang==0.17.1
 yamllint==1.38.0
 pathspec==1.1.1
+python-pptx==1.0.2
+XlsxWriter==3.3.5
+lxml==6.2.1

@@ -173,3 +173,8 @@
 - **Paper Number Traceability & Citation Verification Tests**:
   - Command: `python -m pytest tests/test_paper_numbers_p10.py -q`
   - Output: `3 passed` (exit code `0`)
+
+### Phase 7 (`P10.7:`) — Guide & Panel Review Materials (`Marp` + `.pptx`, Speaking Script, 42 Q&As)
+- **Render Review Slides / Script & Build 15-Slide PowerPoint Deck (`demo/evidence/logs/p10_build_pptx.log`)**:
+  - Command: `python scripts/build_review_pptx.py`
+  - Output: `[+] Built review/REVIEW_SLIDES.md, review/SPEAKING_SCRIPT.md, and 15-slide deck C:\Users\Dell\finalyr_project\review\review_slides.pptx`
