@@ -75,9 +75,10 @@ This document records architectural, experimental, and empirical limitations of 
 ---
 
 ## 7. Status of Numerical Results in Repository
-- **Synthetic Smoke Data for Pipeline Verification Only (Rule B0 / H1)**:
-  - All numerical results, metrics tables, and CSV exports currently present in `results/smoke/` are generated from synthetic smoke datasets (`ips/smoke/synth.py`) designed strictly to test pipeline execution, data joins, model training loops, and verification scripts.
-  - They do **not** represent final empirical performance, real-world zero-day detection rates, or physical hardware benchmarks. Final research claims require execution on the full physical/real datasets as detailed in `docs/DATASET_PLAN.md`.
+- **Strict Separation of Synthetic Smoke vs. Offline Public Data vs. Pending Linux Runtime (Rules R1 / R2)**:
+  - **Synthetic Smoke (`demo/evidence/smoke/`, `demo/figures/smoke/`)**: Generated from `ips/smoke/synth.py` strictly for pipeline and determinism verification; every smoke figure carries the watermark `"SYNTHETIC SMOKE DATA — NOT A RESULT"`.
+  - **Offline Real Public Data (`demo/evidence/real/`, `demo/figures/real/`, `docs/RESULTS_OFFLINE.md`)**: Pre-registered offline Python evaluations (`V1 / V3-offline`) on `TQH-C2 v1.2.0 Testbed D` (`11,046` flows) and `Aposemat IoT-23` (`1,447` benign flows). They establish offline feature/model/calibration/drift properties and expose concrete failure modes (`36.97%` of C2 flows `< 16` payload packets; `81.8%–100%` zero-shot cross-domain FPR on `IoT-23`; post-`k=16` payload switching after benign handshake replay; `0%` `SlowC2Tracker` recall on `>= 1,800 s` beacons in ~1 h windows).
+  - **Linux Kernel & Live Testbed (`V2` — NOT DONE YET)**: Zero inline XDP packet dropping, ring-buffer wire latency, or cgroup gateway throughput measurements exist yet (`[PENDING — Prompt 7]` in `paper/main.md`).
 
 
 

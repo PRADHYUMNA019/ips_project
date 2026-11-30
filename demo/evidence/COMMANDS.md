@@ -186,3 +186,13 @@
 - **Mocked Ubuntu VM & Unsupported WSL2 Rejection Unit Tests**:
   - Command: `python -m pytest tests/test_linux_preflight.py -q`
   - Output: `3 passed` (exit code `0`)
+
+### Phase 9 (`P10.9:`) — Clean-Clone Verification Suite (`demo/evidence/logs/p10_clean_clone_check.log`)
+- **Isolated Clean `git clone` 5-Step Verification (`reproduce_all.ps1`, `pytest --cov`, `check_claims.py`, `mutation_runner.py`, `run_demo.ps1`)**:
+  - Command: `git clone c:\Users\Dell\finalyr_project <temp_clean_clone> ; powershell -ExecutionPolicy Bypass -File scripts\reproduce_all.ps1 ; python -m pytest -q --cov=ips --cov=datasets --cov-branch ; python audit/check_claims.py ; python audit/mutation_runner.py ; powershell -ExecutionPolicy Bypass -File demo\run_demo.ps1`
+  - Output:
+    - `reproduce_all.ps1`: `OVERALL: PASS` (`118 passed, 1 skipped`, `10/10 IDENTICAL` smoke determinism, real offline contract `1 passed`)
+    - `pytest --cov`: `TOTAL 5006 stmts / 1004 miss, 1600 branches / 239 partial -> 78% combined (80.0% line, 85.1% branch; >=81% across all core ips/ modules)`
+    - `audit/check_claims.py`: `Explicit Forbidden Phrases: 0` / `Schema Sync Errors: 0`
+    - `audit/mutation_runner.py`: `Total: 28 | KILLED: 28 | SURVIVED: 0 | BASELINE FAILS: 0 | INVALID: 0`
+    - `demo\run_demo.ps1`: `OVERALL: PASS` / `CLEAN_CLONE_ALL_5_CHECKS_PASSED`
