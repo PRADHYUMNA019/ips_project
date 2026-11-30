@@ -165,3 +165,11 @@
 - **Phase 5 Engine & Guard Unit Tests**:
   - Command: `python -m pytest tests/test_phase5_gaps_p10.py -q`
   - Output: `4 passed` (exit code `0`)
+
+### Phase 6 (`P10.6:`) — Traceable Research Paper Build & Citation / Placeholder Integrity Suite
+- **Build `paper/main.md` & `paper/main.tex` from Real CSV/JSON Artefacts (`demo/evidence/logs/p10_build_paper.log`)**:
+  - Command: `powershell -ExecutionPolicy Bypass -File scripts\build_paper.ps1`
+  - Output: `[+] Built paper/main.md and paper/main.tex (240 data keys filled, 17 Prompt-7 PENDING markers)`
+- **Paper Number Traceability & Citation Verification Tests**:
+  - Command: `python -m pytest tests/test_paper_numbers_p10.py -q`
+  - Output: `3 passed` (exit code `0`)

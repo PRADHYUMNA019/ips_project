@@ -1,0 +1,33 @@
+\documentclass[conference]{IEEEtran}
+\usepackage[utf8]{inputenc}
+\usepackage{amsmath,amssymb}
+\usepackage{booktabs}
+\usepackage{graphicx}
+\usepackage{hyperref}
+
+\title{Drift-Resilient On-Device Inline Intrusion Prevention for Encrypted Traffic in Resource-Constrained Smart Systems Against Zero-Day Attacks}
+\author{\IEEEauthorblockN{Project Prototype Draft (\texttt{TITLE\_DECISION\_PENDING} --- Branch \texttt{p10-complete})}}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+We present a two-tier encrypted-traffic Intrusion Prevention System (IPS) prototype coupling a stateful eBPF/XDP fast path (\texttt{ebpf/ips\_engine.c}, 572 lines of C, statically compiled to eBPF ELF bytecode as \texttt{V2-compile}; live Linux kernel execution \textbf{[PENDING --- Prompt 7: live Linux kernel XDP attach & namespace testbed]}) with a lightweight Python/ONNX Runtime slow path (9,589 lines of Python). Over the first $N=16$ payload-bearing packets per canonical bidirectional IPv4 5-tuple, progressive checkpoints $k \in \{4, 8, 16\}$ score masked \texttt{3N+8} metadata vectors via dynamic \texttt{INT8} autoencoders (14.82 KB at $k=16$), calibrated with POT/GPD Extreme Value Theory (EVT) and split-conformal prediction, protected by a four-gate poisoning-aware drift guard (\texttt{G1--G4}, step cap $\gamma=1.30$), and paired with host-pair \texttt{SlowC2Tracker}. Across 11,046 real flows from \texttt{TQH-C2 Testbed D} (Merlin HTTP/2-over-TLS) and 1,447 real benign flows from \texttt{Aposemat IoT-23} (5 seeds 42--46, strictly unseen-by-the-model, trained on benign only), \texttt{Autoencoder\_INT8} achieves AUROC 0.9658 ($k=4$), 0.9967 ($k=8$), and 0.9999 ($k=16$), while progressive \texttt{[4, 8, 16]} raises end-to-end C2 recall from 0.6309 to 0.9497 and reduces mean C2 payload packets leaked from 15.01 to 8.15 at 0.01192 benign FPR. Negative findings are reported openly: 36.97\% of Merlin C2 flows end before $k=16$, zero-shot transfer onto UDP-heavy \texttt{IoT-23} incurs 1.0000 FPR, \texttt{SlowC2Tracker} gets 0\% recall at $\ge 1800$ s within 1 h captures, and inline Linux measurements remain \textbf{[PENDING --- Prompt 7: unmeasured pending Linux XDP testbed bring-up]}.
+\end{abstract}
+
+\section{Note on Full Manuscript}
+The complete 12-section manuscript with all tables, equations, threat model, related work citations (\texttt{paper/references.bib}, 34/34 verified), diagnostics, threats to validity, ethics, reproducibility, and appendix is generated identically from \texttt{paper/main.template.md} into \texttt{paper/main.md} by \texttt{paper/fill\_numbers.py} (no \texttt{pdflatex}/\texttt{tectonic}/\texttt{pandoc} binary is installed on this Windows host).
+
+\section{Traceable Key Results Summary}
+\begin{itemize}
+  \item \textbf{Dataset \& Split Integrity}: 11,046 \texttt{TQH-C2 D} flows (100.0\% exact 5-tuple join; train=3,027, calib=2,511, val=524, test=3,589) and 1,447 \texttt{IoT-23} benign flows.
+  \item \textbf{RQ1 Detection ($k=4,8,16$)}: \texttt{Autoencoder\_INT8} AUROC = 0.9658, 0.9967, 0.9999; TPR at $\alpha=0.0100$ = 0.0054, 0.9852, 1.0000.
+  \item \textbf{RQ2 Progressive Delay}: \texttt{progressive\_4\_8\_16\_equal} TPR = 0.9497, achieved benign FPR = 0.01192, leaked C2 packets = 8.15 (saving +6.86 packets vs.\ \texttt{single\_k16}), median TTV = 0.016 s vs.\ 31.022 s.
+  \item \textbf{RQ3 Tail Calibration ($k=16$)}: EVT achieved FPR at $\alpha=0.0010$ = 0.00092, at $\alpha=0.0100$ = 0.01084; Conformal = 0.01043 (floor $1/(n_{\mathrm{cal}}+1) = 0.000512$); Mean+$3\sigma$ = 0.02002.
+  \item \textbf{RQ4 \& Phase 5}: Single-device poisoning canary TPR = 1.0000 (guarded) vs.\ 0.1043 (unguarded ADWIN); BPF map RAM at $N=4096$ = 1.677 MiB; Windows laptop INT8 $k=16$ p50 = 44.1 $\mu$s.
+  \item \textbf{Inline Testbed Shell}: Profile S throughput = \textbf{[PENDING --- Prompt 7: Profile S iperf3 throughput (Mbps)]}, latency = \textbf{[PENDING --- Prompt 7: Profile S forwarding p50/p99 latency (us)]}, leakage = \textbf{[PENDING --- Prompt 7: Profile S live attack packet leakage (\%)]}.
+\end{itemize}
+
+\bibliographystyle{IEEEtran}
+\bibliography{references}
+\end{document}

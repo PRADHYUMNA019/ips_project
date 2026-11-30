@@ -1,0 +1,35 @@
+citation_key,title,authors,venue,year,identifier,verified,verification_source
+hoiland2018xdp,"The eXpress Data Path: Fast Programmable Packet Processing in the Operating System Kernel","Hoiland-Jorgensen et al.",ACM CoNEXT,2018,10.1145/3281411.3281443,yes,WebSearch DOI & ACM CoNEXT metadata
+miano2018ebpf,"Creating Complex Network Services with eBPF: Experience and Lessons Learned","Miano et al.",IEEE HPSR,2018,10.1109/HPSR.2018.8850758,yes,WebSearch DOI & IEEE HPSR metadata
+bachl2021ebpfids,"A Flow-Based IDS using Machine Learning in eBPF","Bachl, Fabini & Zseby",arXiv,2021,10.48550/arXiv.2102.09980,yes,WebSearch arXiv:2102.09980 metadata
+monteiro2024ebpfxdp,"eBPF Intrusion Detection System with XDP Offload Support","Monteiro & Sousa",IEEE NFV-SDN,2024,10.1109/NFV-SDN61811.2024.10807487,yes,WebSearch IEEE NFV-SDN DOI metadata
+siracusano2022n3ic,"Re-architecting Traffic Analysis with Neural Network Interface Cards","Siracusano et al.",USENIX NSDI,2022,https://www.usenix.org/conference/nsdi22/presentation/siracusano,yes,WebSearch USENIX NSDI 2022 proceedings
+barradas2021flowlens,"FlowLens: Enabling Efficient Flow Classification for ML-based Network Security Applications","Barradas et al.",NDSS,2021,10.14722/ndss.2021.24067,yes,WebSearch NDSS 2021 DOI metadata
+mirsky2018kitsune,"Kitsune: An Ensemble of Autoencoders for Online Network Intrusion Detection","Mirsky et al.",NDSS,2018,10.14722/ndss.2018.23204,yes,WebSearch NDSS 2018 & arXiv:1802.09089
+meidan2018nbaiot,"N-BaIoT---Network-Based Detection of IoT Botnet Attacks Using Deep Autoencoders","Meidan et al.",IEEE Pervasive Computing,2018,10.1109/MPRV.2018.03367731,yes,WebSearch IEEE Pervasive Computing DOI
+ruff2018deepsvdd,"Deep One-Class Classification","Ruff et al.",ICML (PMLR v80),2018,https://proceedings.mlr.press/v80/ruff18a.html,yes,WebSearch PMLR v80 bibliographic record
+lin2022etbert,"ET-BERT: A Contextualized Datagram Representation with Pre-training Transformers for Encrypted Traffic Classification","Lin et al.",ACM WWW,2022,10.1145/3485447.3512217,yes,WebSearch ACM WWW 2022 DOI
+anderson2016encrypted,"Identifying Encrypted Malware Traffic with Contextual Flow Data","Anderson & McGrew",ACM AISec,2016,10.1145/2996758.2996768,yes,WebSearch ACM AISec 2016 DOI
+fu2021whisper,"Realtime Robust Malicious Traffic Detection via Frequency Domain Analysis","Fu, Li, Shen & Xu",ACM CCS,2021,10.1145/3460120.3484585,yes,WebSearch ACM CCS 2021 DOI
+fu2023hypervision,"Detecting Unknown Encrypted Malicious Traffic in Real Time via Flow Interaction Graph Analysis","Fu, Li & Xu",NDSS,2023,10.14722/ndss.2023.23080,yes,WebSearch NDSS 2023 DOI & arXiv:2301.13686
+bernaille2006onthefly,"Traffic Classification On The Fly","Bernaille et al.",ACM SIGCOMM CCR,2006,10.1145/1129582.1129589,yes,WebSearch ACM CCR DOI
+aceto2019mobile,"Mobile Encrypted Traffic Classification Using Deep Learning: Experimental Evaluation, Lessons Learned, and Challenges","Aceto et al.",IEEE TNSM,2019,10.1109/TNSM.2019.2899085,yes,WebSearch IEEE TNSM DOI
+lopezmartin2017iot,"Network Traffic Classifier With Convolutional and Recurrent Neural Networks for Internet of Things","Lopez-Martin et al.",IEEE Access,2017,10.1109/ACCESS.2017.2747560,yes,WebSearch IEEE Access DOI
+tegeler2012botfinder,"BotFinder: Finding Bots in Network Traffic Without Deep Packet Inspection","Tegeler et al.",ACM CoNEXT,2012,10.1145/2413176.2413217,yes,WebSearch ACM CoNEXT 2012 DOI
+bilge2012disclosure,"Disclosure: Detecting Botnet Command and Control Servers Through Large-Scale NetFlow Analysis","Bilge et al.",ACM ACSAC,2012,10.1145/2420950.2420969,yes,WebSearch ACM ACSAC 2012 DOI
+althouse2017ja3,"JA3 --- A Method for Profiling SSL/TLS Clients","Althouse et al.",Salesforce / GitHub,2017,https://github.com/salesforce/ja3,yes,WebSearch primary repository & blog
+althouse2023ja4,"JA4+ Network Fingerprinting","Althouse",FoxIO / GitHub,2023,https://github.com/FoxIO-LLC/ja4,yes,WebSearch primary FoxIO repository
+siffer2017spot,"Anomaly Detection in Streams with Extreme Value Theory","Siffer et al.",ACM KDD,2017,10.1145/3097983.3098144,yes,WebSearch ACM KDD 2017 DOI
+vovk2022conformal,"Algorithmic Learning in a Random World (2nd ed.)","Vovk, Gammerman & Shafer",Springer,2022,10.1007/978-3-031-06649-8,yes,WebSearch Springer 2nd edition DOI
+angelopoulos2021conformal,"A Gentle Introduction to Conformal Prediction and Distribution-Free Uncertainty Quantification","Angelopoulos & Bates",arXiv,2021,10.48550/arXiv.2107.07511,yes,WebSearch arXiv:2107.07511 DOI
+jordaney2017transcend,"Transcend: Detecting Concept Drift in Malware Classification Models","Jordaney et al.",USENIX Security,2017,https://www.usenix.org/conference/usenixsecurity17/technical-sessions/presentation/jordaney,yes,WebSearch USENIX Security 17 proceedings
+yang2021cade,"CADE: Detecting and Explaining Concept Drift Samples for Security Applications","Yang et al.",USENIX Security,2021,https://www.usenix.org/conference/usenixsecurity21/presentation/yang-limin,yes,WebSearch USENIX Security 21 proceedings
+barbero2022transcendent,"Transcending TRANSCEND: Revisiting Malware Classification in the Presence of Concept Drift","Barbero et al.",IEEE S&P,2022,10.1109/SP46214.2022.9833659,yes,WebSearch IEEE S&P 2022 DOI
+bifet2007adwin,"Learning from Time-Changing Data with Adaptive Windowing","Bifet & Gavalda",SIAM SDM,2007,10.1137/1.9781611972771.42,yes,WebSearch SIAM SDM 2007 DOI
+gama2014survey,"A Survey on Concept Drift Adaptation","Gama et al.",ACM Computing Surveys,2014,10.1145/2523813,yes,WebSearch ACM CSUR DOI
+rubinstein2009antidote,"ANTIDOTE: Understanding and Defending against Poisoning of Anomaly Detectors","Rubinstein et al.",ACM IMC,2009,10.1145/1644893.1644895,yes,WebSearch ACM IMC 2009 DOI
+soe2020lightweight,"Towards a Lightweight Detection System for Cyber Attacks in the IoT Environment Using Corresponding Features","Soe et al.",Electronics,2020,10.3390/electronics9010144,yes,WebSearch MDPI Electronics DOI
+sharafaldin2018cicids,"Toward Generating a New Intrusion Detection Dataset and Intrusion Traffic Characterization","Sharafaldin, Lashkari & Ghorbani",ICISSP,2018,10.5220/0006639801080116,yes,WebSearch SCITEPRESS DOI
+garcia2020iot23,"IoT-23: A Labeled Dataset with Malicious and Benign IoT Network Traffic","Garcia, Parmisano & Erquiaga",Zenodo (CTU Prague),2020,10.5281/zenodo.4743746,yes,WebSearch & local download verification
+hynek2024cesnet,"CESNET-TLS-Year22: A Year-Spanning TLS Network Traffic Dataset from Backbone Lines","Hynek et al.",Scientific Data,2024,10.1038/s41597-024-03927-4,yes,WebSearch Nature Scientific Data DOI & Zenodo 10608607 API
+jeon2026tqhc2,"TQH-C2: An Encrypted Command-and-Control Traffic Dataset Across Protocols and Encryption Layers (v1.2.0)","Jeon & Park",Zenodo,2026,10.5281/zenodo.21523144,yes,Zenodo 21523144 REST API & downloaded README_v120.md
