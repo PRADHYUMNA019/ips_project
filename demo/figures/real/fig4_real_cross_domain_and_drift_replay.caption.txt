@@ -1,0 +1,2 @@
+REAL PUBLIC DATA (Offline Replay of Real Extracted Features — TQH-C2 D validation benign + Aposemat IoT-23 benign captures 4-1, 5-1, 7-1, seed 42, k=16).
+Comparison of static threshold, unguarded ADWIN retraining, and PoisoningAwareDriftGuard (G1-G4 + bounded step) across benign domain shift and poisoning streams.

@@ -109,6 +109,9 @@ def _finalize_flow(
         "encrypted": bool(flow["encrypted"]),
         "domain": domain,
         "raw_valid_len": len(sizes),
+        "total_payload_pkts": int(flow.get("total_payload_pkts", len(sizes))),
+        "total_pkts": int(flow.get("total_pkts", len(sizes))),
+        "total_bytes": int(flow.get("total_bytes", 0)),
     }
     for fname, val in zip(feat_names, vec):
         rec[fname] = float(val)
@@ -139,6 +142,7 @@ def extract_flows_from_pcap(
     is_attack: int = 0,
     domain: str = "testbed",
     flow_idle_s: Optional[float] = None,
+    fileobj: Optional[Any] = None,
 ) -> pd.DataFrame:
     """Parse pcap into a canonical early-flow DataFrame using kernel-matching idle/SYN/FIN rules."""
     if dpkt is None:
@@ -172,11 +176,15 @@ def extract_flows_from_pcap(
     total_packets = 0
     assigned_packets = 0
 
-    with open(filepath, "rb") as f:
+    from contextlib import nullcontext
+
+    ctx = nullcontext(fileobj) if fileobj is not None else open(filepath, "rb")
+    with ctx as f:
         try:
             reader = dpkt.pcap.Reader(f)
         except Exception:
-            f.seek(0)
+            if hasattr(f, "seek"):
+                f.seek(0)
             reader = dpkt.pcapng.Reader(f)
 
         for ts, buf in reader:
@@ -283,6 +291,9 @@ def extract_flows_from_pcap(
                         "sizes": [],
                         "dirs": [],
                         "timestamps": [],
+                        "total_pkts": 0,
+                        "total_bytes": 0,
+                        "total_payload_pkts": 0,
                         "encrypted": _detect_tls_record(raw_payload, sport, dport),
                         "emitted": False,
                     }
@@ -291,9 +302,13 @@ def extract_flows_from_pcap(
                 flow["end_ts"] = float(ts)
                 flow["last_seen_ts"] = float(ts)
                 flow["flags_seen"] |= tcp_flags
+                flow["total_pkts"] += 1
+                flow["total_bytes"] += max(0, ip_tot_len)
                 if _detect_tls_record(raw_payload, sport, dport):
                     flow["encrypted"] = True
 
+                if payload_len > 0:
+                    flow["total_payload_pkts"] += 1
                 if payload_len > 0 and len(flow["sizes"]) < early_n:
                     direction = 0 if _is_in_lan(src_ip, networks, lan_prefix) else 1
                     flow["sizes"].append(int(payload_len))

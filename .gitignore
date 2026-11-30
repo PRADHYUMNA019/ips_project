@@ -18,6 +18,7 @@ dist/
 # Data / captures
 *.pcap
 *.npy
+!artifacts/models_v1/*.npy
 results/csv/
 results/logs/
 results/raw/

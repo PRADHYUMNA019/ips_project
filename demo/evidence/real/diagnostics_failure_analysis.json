@@ -1,0 +1,118 @@
+{
+  "evidence_type": "REAL PUBLIC DATA (pre-planned diagnostics, zero test tuning)",
+  "validation_k16_base_auroc": 0.9439,
+  "top_10_validation_permutation_features": [
+    {
+      "feature": "dir_6",
+      "auroc_drop_val": -0.02278
+    },
+    {
+      "feature": "valid_len",
+      "auroc_drop_val": -0.02084
+    },
+    {
+      "feature": "dir_3",
+      "auroc_drop_val": -0.0095
+    },
+    {
+      "feature": "size_6",
+      "auroc_drop_val": 0.00863
+    },
+    {
+      "feature": "log_iat_4",
+      "auroc_drop_val": -0.00679
+    },
+    {
+      "feature": "dir_8",
+      "auroc_drop_val": -0.00627
+    },
+    {
+      "feature": "log_iat_8",
+      "auroc_drop_val": -0.0053
+    },
+    {
+      "feature": "size_3",
+      "auroc_drop_val": -0.00503
+    },
+    {
+      "feature": "dir_5",
+      "auroc_drop_val": -0.00481
+    },
+    {
+      "feature": "size_15",
+      "auroc_drop_val": -0.00436
+    }
+  ],
+  "score_quantiles_k16_seed42": {
+    "calib_benign_p50_p90_p99": [
+      0.006452,
+      0.02099,
+      0.048845
+    ],
+    "test_benign_p50_p90_p99": [
+      0.008996,
+      0.10727,
+      0.198966
+    ],
+    "test_c2_p50_p90_p99": [
+      0.150687,
+      0.206608,
+      0.245459
+    ],
+    "iot23_benign_p50_p90_p99": [
+      0.224474,
+      0.269646,
+      0.300264
+    ]
+  },
+  "per_cell_test_breakdown": [
+    {
+      "capture_cell": "D_i1800_j30",
+      "interval_s": 1800,
+      "jitter_pct": 30,
+      "n_benign": 757,
+      "n_c2": 35,
+      "ae_k16_auroc": 0.9472,
+      "ae_k16_tpr_1e2": 1.0,
+      "ae_k16_benign_fpr_1e2": 0.2206,
+      "tracker_tpr": 0.0,
+      "tracker_benign_fpr": 0.0
+    },
+    {
+      "capture_cell": "D_i300_j70",
+      "interval_s": 300,
+      "jitter_pct": 70,
+      "n_benign": 536,
+      "n_c2": 99,
+      "ae_k16_auroc": 0.9563,
+      "ae_k16_tpr_1e2": 1.0,
+      "ae_k16_benign_fpr_1e2": 0.1847,
+      "tracker_tpr": 0.0101,
+      "tracker_benign_fpr": 0.0
+    },
+    {
+      "capture_cell": "D_i30_j70",
+      "interval_s": 30,
+      "jitter_pct": 70,
+      "n_benign": 630,
+      "n_c2": 411,
+      "ae_k16_auroc": 0.9471,
+      "ae_k16_tpr_1e2": 1.0,
+      "ae_k16_benign_fpr_1e2": 0.1952,
+      "tracker_tpr": 0.7129,
+      "tracker_benign_fpr": 0.0
+    },
+    {
+      "capture_cell": "D_i3600_j0",
+      "interval_s": 3600,
+      "jitter_pct": 0,
+      "n_benign": 1097,
+      "n_c2": 24,
+      "ae_k16_auroc": 0.961,
+      "ae_k16_tpr_1e2": 1.0,
+      "ae_k16_benign_fpr_1e2": 0.1923,
+      "tracker_tpr": 0.0,
+      "tracker_benign_fpr": 0.0
+    }
+  ]
+}

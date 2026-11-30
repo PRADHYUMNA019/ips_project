@@ -1,0 +1,16 @@
+evidence_type,ablation,checkpoint_k,n_seeds,auroc_mean,auroc_std,auprc_mean,tpr_at_1e2_mean,achieved_fpr_at_1e2_mean,iot23_zero_shot_fpr_1e2_mean
+REAL PUBLIC DATA,full_AE_INT8_EVT_masked,4,5,0.9667,0.0058,0.6891,0.0316,0.01934,0.8183
+REAL PUBLIC DATA,ablation_no_mask,4,5,0.8544,0.1052,0.4433,0.0316,0.01556,0.9424
+REAL PUBLIC DATA,ablation_no_log_iat_norm,4,5,0.9777,0.012,0.7744,0.3852,0.01483,0.8691
+REAL PUBLIC DATA,ablation_no_evt_conformal,4,5,0.9667,0.0058,0.6891,0.0054,0.01642,0.8101
+REAL PUBLIC DATA,ablation_no_evt_3sigma,4,5,0.9667,0.0058,0.6891,0.0054,0.02841,0.8384
+REAL PUBLIC DATA,full_AE_INT8_EVT_masked,8,5,0.9968,0.0005,0.971,0.9856,0.01417,1.0
+REAL PUBLIC DATA,ablation_no_mask,8,5,0.9941,0.0017,0.9443,0.9536,0.01669,0.9939
+REAL PUBLIC DATA,ablation_no_log_iat_norm,8,5,0.9654,0.0328,0.7555,0.483,0.01238,0.8908
+REAL PUBLIC DATA,ablation_no_evt_conformal,8,5,0.9968,0.0005,0.971,0.9859,0.01642,1.0
+REAL PUBLIC DATA,ablation_no_evt_3sigma,8,5,0.9968,0.0005,0.971,0.9949,0.03278,1.0
+REAL PUBLIC DATA,full_AE_INT8_EVT_masked,16,5,0.9583,0.0151,0.7242,1.0,0.19166,1.0
+REAL PUBLIC DATA,ablation_no_mask,16,5,0.9988,0.0003,0.9913,0.9902,0.01291,0.5439
+REAL PUBLIC DATA,ablation_no_log_iat_norm,16,5,0.9337,0.0078,0.6136,0.8889,0.13126,0.9885
+REAL PUBLIC DATA,ablation_no_evt_conformal,16,5,0.9583,0.0151,0.7242,1.0,0.01043,1.0
+REAL PUBLIC DATA,ablation_no_evt_3sigma,16,5,0.9583,0.0151,0.7242,1.0,0.02002,1.0

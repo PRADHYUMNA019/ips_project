@@ -1,0 +1,30 @@
+[*] TQH-C2 Zenodo record 21523144 -> D:\ips_data\tqh_c2
+  [skip] Already exists: D:\ips_data\tqh_c2\SHA256SUMS_v120.txt (906 bytes)
+  [skip] Already exists: D:\ips_data\tqh_c2\README_v120.md (17614 bytes)
+  [skip] Already exists: D:\ips_data\tqh_c2\TQH-C2_features_D.zip (1222048 bytes)
+  [skip] Already exists: D:\ips_data\tqh_c2\TQH-C2_labels_D.zip (791480 bytes)
+[*] Size check for TQH-C2_pcap_D_merlin_h2.zip: 1,823,494,055 bytes (1.698 GiB) | Free space in D:\ips_data\tqh_c2: 285.72 GiB
+  [resume attempt 1] Starting from 181.6 MiB ...
+    ... downloaded 182.6 MiB
+    ... downloaded 282.6 MiB
+    ... downloaded 382.6 MiB
+    ... downloaded 482.6 MiB
+    ... downloaded 582.6 MiB
+    ... downloaded 682.6 MiB
+    ... downloaded 782.6 MiB
+    ... downloaded 882.6 MiB
+    ... downloaded 982.6 MiB
+    ... downloaded 1082.6 MiB
+    ... downloaded 1182.6 MiB
+    ... downloaded 1282.6 MiB
+    ... downloaded 1382.6 MiB
+    ... downloaded 1482.6 MiB
+    ... downloaded 1582.6 MiB
+    ... downloaded 1682.6 MiB
+  [ok] Downloaded D:\ips_data\tqh_c2\TQH-C2_pcap_D_merlin_h2.zip (1,823,494,055 bytes)
+[*] Verifying SHA-256 against D:\ips_data\tqh_c2\SHA256SUMS_v120.txt (10 entries in checksum file):
+  [PASS] README_v120.md: sha256=aa0dd75211670ca87b17d0097a39f52bca0aa849deb494600b20843f182f23f5
+  [PASS] TQH-C2_features_D.zip: sha256=5f1c6c26329f2d68079514b3cfc926931f4fcfe34284862b2681bf213d11a412
+  [PASS] TQH-C2_labels_D.zip: sha256=b91e9ebe36a94cf8ffc5b4209a2670443e1e0b45b0215147f20487f60f1777e6
+  [PASS] TQH-C2_pcap_D_merlin_h2.zip: sha256=24373cccdea15318703fdbb52cacbc100eda2ffff9bbdcd407324fe1767e1f27
+[+] TQH-C2 Testbed D requested files downloaded and SHA-256 verified.

@@ -140,3 +140,20 @@
 - **Fresh Temporary Virtual Environment Quickstart (`demo/evidence/logs/p10_fresh_venv_quickstart.log`)**:
   - Command: `python -m venv "$env:TEMP\ips_p10_venv_test" ; & "$env:TEMP\ips_p10_venv_test\Scripts\python.exe" -m pip install -r requirements.txt -c constraints.txt ; & "$env:TEMP\ips_p10_venv_test\Scripts\python.exe" audit/check_claims.py ; & "$env:TEMP\ips_p10_venv_test\Scripts\python.exe" -m pytest tests/test_features.py tests/test_schema_and_equivalence.py -q`
   - Output: `PIP_EXIT=0` / `CLAIMS_EXIT=0` / `PYTEST_EXIT=0` (`19 passed`)
+
+### Phase 4 (`P10.4:`) — Pre-Registered Real-Data Download, Streaming Pcap Extraction & Offline `RQ1`–`RQ4` Evaluation
+- **Resumable Download & SHA-256 Verification of `TQH-C2_pcap_D_merlin_h2.zip` (`demo/evidence/logs/p10_download_tqh_pcap.log`)**:
+  - Command: `python -u datasets/download_tqh_c2_win.py --include-pcap --dest D:\ips_data\tqh_c2`
+  - Output: `[OK] Downloaded & verified TQH-C2_pcap_D_merlin_h2.zip (1,823,494,055 bytes, SHA-256 24373cccdea15318703fdbb52cacbc100eda2ffff9bbdcd407324fe1767e1f27)`
+- **Zenodo API Size Check for `CESNET-TLS-Year22` (`demo/evidence/logs/p10_cesnet_check.log`)**:
+  - Command: `python datasets/download_cesnet.py --check-only`
+  - Output: `CESNET-TLS-Year22.zip: 28.397 GiB (exceeds <= 3.0 GiB single-file limit; deferred to Linux VM)`
+- **Streaming Raw-Pcap Feature Extraction & Exact Label Join (`demo/evidence/logs/p10_extract_real_flows.log`)**:
+  - Command: `python -u datasets/extract_real_flows_p10.py`
+  - Output: `Extracted 11046 TQH-C2 D flows (exact_5tuple_matches=11046, unmatched=0, capture_overlap=0) and 1447 IoT-23 benign flows in 26.2s`
+- **Pre-Registered Offline `RQ1`–`RQ4` Suite (`demo/evidence/logs/p10_real_offline_run.log`)**:
+  - Command: `python -u demo/run_real_offline_p10.py --epochs 50`
+  - Output: `Loaded splits: train=3027, calib=2511, val_benign=524, test=3589 (C2=569, benign=3020), iot23_benign=1447` / `[DONE] Wrote all RQ1–RQ4 CSVs and Figures 1–5 in 221.9s`
+- **Real-Pipeline Parquet Schema Contract Test**:
+  - Command: `python -m pytest tests/test_real_pipeline_contract.py -q`
+  - Output: `1 passed` (exit code `0`)

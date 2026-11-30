@@ -1,0 +1,2 @@
+REAL PUBLIC DATA (TQH-C2 Testbed D held-out test captures: D_i30_j70, D_i300_j70, D_i1800_j30, D_i3600_j0; seeds 42–46 mean for AE INT8).
+Illustrates complementarity and limits: SlowC2Tracker requires >=8 connections and therefore achieves 0 recall on 1800s and 3600s captures within ~1.2h windows, whereas per-flow k=16 scoring inspects each connection independently.

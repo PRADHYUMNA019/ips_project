@@ -1,0 +1,2 @@
+REAL PUBLIC DATA (Offline Evaluation — TQH-C2 v1.2.0 Testbed D, CC BY 4.0).
+Capture-disjoint test split (4 captures: D_i30_j70, D_i300_j70, D_i1800_j30, D_i3600_j0; total n=3589 flows). Curves show seed-42 INT8 Autoencoder trajectories; legend reports 5-seed mean±SD (seeds 42–46) trained strictly on benign flows.

@@ -1,0 +1,2 @@
+REAL PUBLIC DATA (TQH-C2 Testbed D capture-disjoint test split, seeds 42–46, target FPR=0.01).
+Comparison of single fixed checkpoints (k=4, 8, 16) against progressive [4, 8, 16] early-drop schemes on unseen Merlin HTTP/2-over-TLS C2 flows.

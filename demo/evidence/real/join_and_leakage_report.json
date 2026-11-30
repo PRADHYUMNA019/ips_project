@@ -1,0 +1,214 @@
+{
+  "c2_checkpoint_reachability_overall": {
+    "fraction_reaching_k16": 0.6303,
+    "fraction_reaching_k4": 0.9776,
+    "fraction_reaching_k8": 0.9771,
+    "total_c2_flows": 1964
+  },
+  "capture_overlap_count": 0,
+  "captures_by_split": {
+    "calibration": [
+      "D_i1800_j70",
+      "D_i30_j30",
+      "D_i3600_j70"
+    ],
+    "test": [
+      "D_i1800_j30",
+      "D_i300_j70",
+      "D_i30_j70",
+      "D_i3600_j0"
+    ],
+    "train": [
+      "D_i1800_j0",
+      "D_i300_j0",
+      "D_i30_j0",
+      "D_i3600_j30"
+    ],
+    "validation": [
+      "D_i300_j30"
+    ]
+  },
+  "evidence_type": "REAL PUBLIC DATA (TQH-C2 Testbed D raw pcap extraction & split audit)",
+  "join_totals": {
+    "exact_5tuple_matches": 11046,
+    "topology_fallback_matches": 0,
+    "unmatched_flows": 0
+  },
+  "note_on_hosts_and_ports": "All 12 TQH-C2 D cells use Docker bridge subnet 172.30.0.0/24 (benign_gen 172.30.0.30 -> external 443/53; victims 172.30.0.40..51 -> C2 172.30.0.10:443/8443). All IPs, ports, SNI, JA3, and JA4 are excluded from the 3N+8 model input matrix (assert_no_forbidden_features).",
+  "packet_conservation_by_cell": {
+    "D_i1800_j0": {
+      "assigned_packets": 94788,
+      "skipped": {
+        "arp": 1970,
+        "corrupt_frame": 0,
+        "ip_fragment": 0,
+        "ipv6": 0,
+        "non_ipv4": 0,
+        "non_tcp_udp": 120
+      },
+      "total_packets": 96878
+    },
+    "D_i1800_j30": {
+      "assigned_packets": 97763,
+      "skipped": {
+        "arp": 1928,
+        "corrupt_frame": 0,
+        "ip_fragment": 0,
+        "ipv6": 0,
+        "non_ipv4": 0,
+        "non_tcp_udp": 87
+      },
+      "total_packets": 99778
+    },
+    "D_i1800_j70": {
+      "assigned_packets": 98170,
+      "skipped": {
+        "arp": 1876,
+        "corrupt_frame": 0,
+        "ip_fragment": 0,
+        "ipv6": 0,
+        "non_ipv4": 0,
+        "non_tcp_udp": 109
+      },
+      "total_packets": 100155
+    },
+    "D_i300_j0": {
+      "assigned_packets": 73368,
+      "skipped": {
+        "arp": 1843,
+        "corrupt_frame": 0,
+        "ip_fragment": 0,
+        "ipv6": 0,
+        "non_ipv4": 0,
+        "non_tcp_udp": 49
+      },
+      "total_packets": 75260
+    },
+    "D_i300_j30": {
+      "assigned_packets": 66495,
+      "skipped": {
+        "arp": 1787,
+        "corrupt_frame": 0,
+        "ip_fragment": 0,
+        "ipv6": 0,
+        "non_ipv4": 0,
+        "non_tcp_udp": 49
+      },
+      "total_packets": 68331
+    },
+    "D_i300_j70": {
+      "assigned_packets": 65294,
+      "skipped": {
+        "arp": 1761,
+        "corrupt_frame": 0,
+        "ip_fragment": 0,
+        "ipv6": 0,
+        "non_ipv4": 0,
+        "non_tcp_udp": 85
+      },
+      "total_packets": 67140
+    },
+    "D_i30_j0": {
+      "assigned_packets": 110885,
+      "skipped": {
+        "arp": 1025,
+        "corrupt_frame": 0,
+        "ip_fragment": 0,
+        "ipv6": 0,
+        "non_ipv4": 0,
+        "non_tcp_udp": 71
+      },
+      "total_packets": 111981
+    },
+    "D_i30_j30": {
+      "assigned_packets": 88778,
+      "skipped": {
+        "arp": 1231,
+        "corrupt_frame": 0,
+        "ip_fragment": 0,
+        "ipv6": 0,
+        "non_ipv4": 0,
+        "non_tcp_udp": 76
+      },
+      "total_packets": 90085
+    },
+    "D_i30_j70": {
+      "assigned_packets": 92650,
+      "skipped": {
+        "arp": 1301,
+        "corrupt_frame": 0,
+        "ip_fragment": 0,
+        "ipv6": 0,
+        "non_ipv4": 0,
+        "non_tcp_udp": 67
+      },
+      "total_packets": 94018
+    },
+    "D_i3600_j0": {
+      "assigned_packets": 132672,
+      "skipped": {
+        "arp": 2738,
+        "corrupt_frame": 0,
+        "ip_fragment": 0,
+        "ipv6": 0,
+        "non_ipv4": 0,
+        "non_tcp_udp": 137
+      },
+      "total_packets": 135547
+    },
+    "D_i3600_j30": {
+      "assigned_packets": 139326,
+      "skipped": {
+        "arp": 2736,
+        "corrupt_frame": 0,
+        "ip_fragment": 0,
+        "ipv6": 0,
+        "non_ipv4": 0,
+        "non_tcp_udp": 151
+      },
+      "total_packets": 142213
+    },
+    "D_i3600_j70": {
+      "assigned_packets": 128440,
+      "skipped": {
+        "arp": 2712,
+        "corrupt_frame": 0,
+        "ip_fragment": 0,
+        "ipv6": 0,
+        "non_ipv4": 0,
+        "non_tcp_udp": 185
+      },
+      "total_packets": 131337
+    }
+  },
+  "shared_external_benign_dst_ips_train_vs_test": 62,
+  "split_integrity_passed": true,
+  "split_row_counts": {
+    "all_extracted": 11046,
+    "calibration_benign": 2511,
+    "test_benign": 3020,
+    "test_c2": 569,
+    "test_total": 3589,
+    "train_benign": 3027,
+    "validation_benign": 524,
+    "validation_c2_for_tracker_only": 115
+  },
+  "time_ranges_epoch_s": {
+    "calibration": [
+      1784784342.072,
+      1784826495.95
+    ],
+    "test": [
+      1784785496.286,
+      1784814041.436
+    ],
+    "train": [
+      1784783182.368,
+      1784820271.594
+    ],
+    "validation": [
+      1784789355.18,
+      1784791873.107
+    ]
+  }
+}

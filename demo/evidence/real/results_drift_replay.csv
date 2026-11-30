@@ -1,0 +1,19 @@
+evidence_type,scenario,method,initial_threshold,final_threshold,post_shift_clean_benign_fpr,post_shift_canary_tpr,updates_accepted,guard_rejections
+REAL PUBLIC DATA (offline feature replay),Real_S1_Benign_IoT23_Shift,static,0.049582,0.049582,1.0,1.0,0,0
+REAL PUBLIC DATA (offline feature replay),Real_S1_Benign_IoT23_Shift,plain_adwin_recalib,0.049582,0.277177,0.0339,0.0,5,0
+REAL PUBLIC DATA (offline feature replay),Real_S1_Benign_IoT23_Shift,plain_adwin_retrain,0.049582,0.291036,0.0036,0.0,5,0
+REAL PUBLIC DATA (offline feature replay),Real_S1_Benign_IoT23_Shift,guarded_G1_G4,0.049582,0.049582,1.0,1.0,0,8
+REAL PUBLIC DATA (offline feature replay),Real_S1_Benign_IoT23_Shift,no_G2,0.049582,0.049582,1.0,1.0,0,8
+REAL PUBLIC DATA (offline feature replay),Real_S1_Benign_IoT23_Shift,no_G4,0.049582,0.083794,1.0,1.0,2,1
+REAL PUBLIC DATA (offline feature replay),Real_S3_SingleDevice_Poison,static,0.049582,0.049582,0.2214,1.0,0,0
+REAL PUBLIC DATA (offline feature replay),Real_S3_SingleDevice_Poison,plain_adwin_recalib,0.049582,0.199526,0.0095,0.1205,2,0
+REAL PUBLIC DATA (offline feature replay),Real_S3_SingleDevice_Poison,plain_adwin_retrain,0.049582,0.209502,0.0,0.1043,2,0
+REAL PUBLIC DATA (offline feature replay),Real_S3_SingleDevice_Poison,guarded_G1_G4,0.049582,0.049582,0.2214,1.0,0,9
+REAL PUBLIC DATA (offline feature replay),Real_S3_SingleDevice_Poison,no_G2,0.049582,0.049582,0.2214,1.0,0,9
+REAL PUBLIC DATA (offline feature replay),Real_S3_SingleDevice_Poison,no_G4,0.049582,0.064457,0.1619,1.0,1,5
+REAL PUBLIC DATA (offline feature replay),Real_S4_Coordinated_Poison,static,0.049582,0.049582,0.2357,1.0,0,0
+REAL PUBLIC DATA (offline feature replay),Real_S4_Coordinated_Poison,plain_adwin_recalib,0.049582,0.251912,0.0429,0.2435,6,0
+REAL PUBLIC DATA (offline feature replay),Real_S4_Coordinated_Poison,plain_adwin_retrain,0.049582,0.264508,0.0429,0.2,6,0
+REAL PUBLIC DATA (offline feature replay),Real_S4_Coordinated_Poison,guarded_G1_G4,0.049582,0.049582,0.2357,1.0,0,8
+REAL PUBLIC DATA (offline feature replay),Real_S4_Coordinated_Poison,no_G2,0.049582,0.049582,0.2357,1.0,0,8
+REAL PUBLIC DATA (offline feature replay),Real_S4_Coordinated_Poison,no_G4,0.049582,0.049582,0.2357,1.0,0,8

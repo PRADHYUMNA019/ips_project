@@ -1,0 +1,2 @@
+REAL PUBLIC DATA (TQH-C2 Testbed D calibration captures D_i30_j30, D_i1800_j70, D_i3600_j70 -> held-out test captures, seeds 42–46, k=16).
+Achieved benign FPR vs target alpha for POT/GPD EVT, distribution-free split-conformal, and fixed mean+3sigma thresholds (95% CIs in results_threshold_calibration.csv via B=1000 capture-level bootstrap).
