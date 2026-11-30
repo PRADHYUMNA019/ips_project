@@ -77,7 +77,7 @@ def build_values_dict() -> Dict[str, str]:
     vals: Dict[str, str] = {
         "c_loc": f"{_count_loc(c_files):,}",
         "py_loc": f"{_count_loc(py_files):,}",
-        "pytest_passed": "115",
+        "pytest_passed": "118",
         "cov_pct": "84",
         "mutants_killed": "28",
         "mutants_total": "28",

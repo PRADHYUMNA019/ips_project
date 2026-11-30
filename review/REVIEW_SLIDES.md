@@ -85,7 +85,7 @@ size: 16:9
 
 | Component | Verification Class | Evidence in Repository |
 |---|---|---|
-| Python pipeline (`ips/`, `datasets/`) | **V1 — Ran on Windows** | `115` tests passed, `84%+` branch coverage, `10/10` deterministic smoke hashes |
+| Python pipeline (`ips/`, `datasets/`) | **V1 — Ran on Windows** | `118` tests passed, `84%+` branch coverage, `10/10` deterministic smoke hashes |
 | C fast path (`ebpf/ips_engine.c`) | **V2-compile — Compiled only** | `zig cc -target bpfel-freestanding` (`0` warnings), 9 BPF AST guards, 50-trace C↔Mock parity |
 | Offline public-data evaluation | **V1 / V3-offline — Real pcaps** | Pre-registered `TQH-C2 D` + `IoT-23` (`demo/evidence/real/*.csv`) |
 | Live Linux XDP drop, latency & cgroups | **V2 — NOT DONE YET** | Ready-to-run `docs/LINUX_RUNBOOK.md` + `scripts/verify_linux.sh` (Prompt 7) |

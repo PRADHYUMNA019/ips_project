@@ -178,3 +178,11 @@
 - **Render Review Slides / Script & Build 15-Slide PowerPoint Deck (`demo/evidence/logs/p10_build_pptx.log`)**:
   - Command: `python scripts/build_review_pptx.py`
   - Output: `[+] Built review/REVIEW_SLIDES.md, review/SPEAKING_SCRIPT.md, and 15-slide deck C:\Users\Dell\finalyr_project\review\review_slides.pptx`
+
+### Phase 8 (`P10.8:`) — Linux VM Readiness Pack, Preflight Gate & `artifacts/models_v1/` Export
+- **Live Windows Host Execution of `linux_preflight.py` (`demo/evidence/logs/p10_linux_preflight_win.log`)**:
+  - Command: `python scripts/linux_preflight.py`
+  - Output: `[FAIL] os_native_linux: Host OS is Windows, not Linux` / `PREFLIGHT STATUS: NOT READY` (expected non-zero exit `1` on Windows)
+- **Mocked Ubuntu VM & Unsupported WSL2 Rejection Unit Tests**:
+  - Command: `python -m pytest tests/test_linux_preflight.py -q`
+  - Output: `3 passed` (exit code `0`)
