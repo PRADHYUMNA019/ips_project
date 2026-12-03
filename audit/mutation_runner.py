@@ -332,7 +332,7 @@ MUTATIONS: List[Dict[str, Any]] = [
     {
         "id": "M31",
         "file": "scripts/verify_linux.sh",
-        "target": "--time-scale 0.02 \\",
+        "target": "--time-scale 0.005 \\",
         "replacement": "--time-scale 50 \\",
         "tests": ["tests/test_linux_scripts_static.py::test_all_generator_invocations_bounded_and_time_scale_le_1"],
         "desc": "Reintroduce 50x-slower `--time-scale 50` in scripts/verify_linux.sh S6c (D4)",

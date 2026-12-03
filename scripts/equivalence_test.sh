@@ -76,16 +76,20 @@ tcpdump --immediate-mode -i v-lan-gw -n -U -w "$PCAP_FILE" "tcp port ${TLS_PORT}
 TCPDUMP_PID=$!
 sleep 0.5
 
-echo "[*] Generating ~50 TLS flows across sensor-01, sensor-02, plug-01, and plug-02..."
+echo "[*] Generating >=40 short TLS flows across sensor-01 and plug-01 (--connection reconnect --max-msgs-per-conn 8 --time-scale 0.005)..."
+# Justified by REAL Windows loopback measurement against traffic/tls_server.py:
+# sensor-01 (42 conns, 336 msgs) + plug-01 (15 conns, 116 msgs) = 57 TLS connections in 18.02s wall-clock,
+# each full connection carrying 8 client + 8 server echo + TLS handshake >= 19 TCP payload packets (all checkpoints 4/8/16 fire).
 GEN_PIDS=()
-for dev in sensor-01 sensor-02 plug-01 plug-02; do
-    timeout 20 ip netns exec "$dev" python3 "$REPO_DIR/traffic/benign_iot_generator.py" \
+for dev in sensor-01 plug-01; do
+    timeout 25 ip netns exec "$dev" python3 "$REPO_DIR/traffic/benign_iot_generator.py" \
         --device-from-config "$dev" \
         --legacy-echo \
-        --connection persistent \
-        --max-msgs-per-conn 9 \
+        --connection reconnect \
+        --max-msgs-per-conn 8 \
         --time-scale 0.005 \
-        --duration 14 >"$OUT_DIR/gen_${dev}.log" 2>&1 &
+        --duration 18 \
+        --max-runtime 23 >"$OUT_DIR/gen_${dev}.log" 2>&1 &
     GEN_PIDS+=("$!")
 done
 

@@ -152,9 +152,45 @@ def _make_payload(device_id: str, profile_name: str, msg_count: int, size: int) 
 
 def _sleep_capped(wait_s: float, start: float, duration_s: float) -> None:
     """Sleep at most wait_s without overshooting the remaining device duration."""
-    remaining = duration_s - (time.time() - start)
-    if remaining > 0 and wait_s > 0:
-        time.sleep(min(wait_s, remaining))
+    time.sleep(min(max(0.0, float(wait_s)), max(0.0, float(duration_s) - (time.time() - start))))
+
+
+def _close_socket_bounded(sock) -> None:
+    """Close a socket/SSLSocket without blocking on linger or TLS close_notify."""
+    if sock is None:
+        return
+    try:
+        sock.settimeout(0.5)
+    except Exception:
+        pass
+    try:
+        sock.shutdown(socket.SHUT_RDWR)
+    except Exception:
+        pass
+    try:
+        sock.close()
+    except Exception:
+        pass
+
+
+def _close_mqtt_bounded(client, timeout_s: float = 1.5) -> None:
+    """Stop paho-mqtt background loop and disconnect within a strict wall-clock bound."""
+    if client is None:
+        return
+
+    def _do_stop():
+        try:
+            client.disconnect()
+        except Exception:
+            pass
+        try:
+            client.loop_stop()
+        except Exception:
+            pass
+
+    stopper = threading.Thread(target=_do_stop, daemon=True)
+    stopper.start()
+    stopper.join(timeout=timeout_s)
 
 
 def run_iot_device(
@@ -214,11 +250,14 @@ def run_iot_device(
 
                 try:
                     while (msgs_in_conn == 0 or time.time() - start < duration_s) and msgs_in_conn < max_msgs_this_conn:
+                        if msgs_in_conn > 0 and (time.time() - start) >= duration_s:
+                            break
                         size = random.randint(*profile["payload_size"])
                         payload = _make_payload(device_id, profile_name, msg_count, size)
                         topic = f"iot/{profile_name}/{device_id}"
+                        pub_timeout = min(5.0, max(0.2, duration_s - (time.time() - start)))
                         info = client.publish(topic, payload, qos=1)
-                        info.wait_for_publish(timeout=5.0)
+                        info.wait_for_publish(timeout=pub_timeout)
                         msg_count += 1
                         msgs_in_conn += 1
 
@@ -227,18 +266,20 @@ def run_iot_device(
                         if time.time() - start < duration_s:
                             _sleep_capped(wait, start, duration_s)
                 finally:
-                    client.loop_stop()
-                    client.disconnect()
+                    _close_mqtt_bounded(client)
 
             elif active_proto == "https":
                 raw = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
-                raw.settimeout(10)
+                raw.settimeout(min(5.0, max(0.5, duration_s - (time.time() - start))))
                 tls = ctx.wrap_socket(raw, server_hostname=server_ip)
                 tls.connect((server_ip, server_port))
                 connections += 1
 
                 try:
                     while (msgs_in_conn == 0 or time.time() - start < duration_s) and msgs_in_conn < max_msgs_this_conn:
+                        if msgs_in_conn > 0 and (time.time() - start) >= duration_s:
+                            break
+                        tls.settimeout(min(5.0, max(0.3, duration_s - (time.time() - start) + 0.5)))
                         size = random.randint(*profile["payload_size"])
                         body = _make_payload(device_id, profile_name, msg_count, size)
                         conn_hdr = "close" if (connection_type == "reconnect" or msgs_in_conn + 1 >= max_msgs_this_conn) else "keep-alive"
@@ -261,21 +302,21 @@ def run_iot_device(
                         if time.time() - start < duration_s:
                             _sleep_capped(wait, start, duration_s)
                 finally:
-                    try:
-                        tls.close()
-                    except Exception:
-                        pass
+                    _close_socket_bounded(tls)
 
             else:
                 # Legacy raw-TLS echo mode (--legacy-echo)
                 raw = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
-                raw.settimeout(10)
+                raw.settimeout(min(5.0, max(0.5, duration_s - (time.time() - start))))
                 tls = ctx.wrap_socket(raw, server_hostname=server_ip)
                 tls.connect((server_ip, server_port))
                 connections += 1
 
                 try:
                     while (msgs_in_conn == 0 or time.time() - start < duration_s) and msgs_in_conn < max_msgs_this_conn:
+                        if msgs_in_conn > 0 and (time.time() - start) >= duration_s:
+                            break
+                        tls.settimeout(min(5.0, max(0.3, duration_s - (time.time() - start) + 0.5)))
                         sz_range = profile.get("legacy_payload_size", profile["payload_size"])
                         size = random.randint(*sz_range)
                         payload = _make_payload(device_id, profile_name, msg_count, size)
@@ -302,20 +343,19 @@ def run_iot_device(
                         if time.time() - start < duration_s:
                             _sleep_capped(wait, start, duration_s)
                 finally:
-                    try:
-                        tls.close()
-                    except Exception:
-                        pass
+                    _close_socket_bounded(tls)
 
         except Exception as e:
             exceptions.append(str(e))
             logger.warning(f"[{device_id}] connection error: {e}")
             _sleep_capped(max(0.5, 2.0 * time_scale), start, duration_s)
 
-    logger.info(f"[{device_id}] done, sent {msg_count} messages in {connections} connection(s)")
+    elapsed = time.time() - start
+    logger.info(f"[{device_id}] EXIT: msgs={msg_count} connections={connections} elapsed={elapsed:.2f}s")
     if result_holder is not None:
         result_holder["msg_count"] = msg_count
         result_holder["connections"] = connections
+        result_holder["elapsed_s"] = elapsed
         result_holder["exceptions"] = exceptions
         result_holder["protocol"] = active_proto
 
@@ -378,7 +418,13 @@ if __name__ == "__main__":
         "--time-scale",
         type=float,
         default=1.0,
-        help="Interval multiplier (< 1.0 speeds up, e.g. 0.1 = 10x faster; > 1.0 slows down; default 1.0)",
+        help="MULTIPLIES inter-message intervals (interval = raw_interval * time_scale; smaller = faster, e.g. 0.05 is 20x faster; >1 slows down; default 1.0)",
+    )
+    parser.add_argument(
+        "--max-runtime",
+        type=float,
+        default=None,
+        help="Hard wall-clock guard in seconds (defaults to duration + 5s); calls os._exit(124) if exceeded",
     )
     parser.add_argument("--max-msgs-per-conn", type=int, default=None, help="Override messages per connection before reconnecting")
     parser.add_argument("--legacy-echo", action="store_true", help="Use legacy raw-TLS echo mode instead of MQTT/HTTPS")
@@ -387,44 +433,56 @@ if __name__ == "__main__":
     args = parser.parse_args()
 
     duration = args.legacy_duration if args.legacy_duration else args.duration
+    hard_limit_s = float(args.max_runtime) if args.max_runtime is not None else (float(duration) + 5.0)
 
-    if args.device_from_config:
-        cfg = get_device_config(args.device_from_config)
-        if not cfg:
-            logger.error(f"Device '{args.device_from_config}' not found in configs/devices.yaml")
-            exit(1)
-        prof = cfg["profile"]
-        default_port = args.https_port if (prof == "smart_camera" and not args.legacy_echo) else DEFAULT_TLS_PORT
-        run_iot_device(
-            device_id=cfg["device_id"],
-            profile_name=prof,
-            server_ip=args.server,
-            server_port=args.port or default_port,
-            duration_s=duration,
-            connection_type=args.connection or cfg.get("connection", "persistent"),
-            time_scale=args.time_scale,
-            legacy_echo=args.legacy_echo,
-            max_msgs_per_conn=args.max_msgs_per_conn,
-        )
-    elif args.device_id and args.profile:
-        default_port = args.https_port if (args.profile == "smart_camera" and not args.legacy_echo) else DEFAULT_TLS_PORT
-        run_iot_device(
-            device_id=args.device_id,
-            profile_name=args.profile,
-            server_ip=args.server,
-            server_port=args.port or default_port,
-            duration_s=duration,
-            connection_type=args.connection or "persistent",
-            time_scale=args.time_scale,
-            legacy_echo=args.legacy_echo,
-            max_msgs_per_conn=args.max_msgs_per_conn,
-        )
-    else:
-        generate_benign_traffic(
-            server_ip=args.server,
-            server_port=args.port or DEFAULT_TLS_PORT,
-            https_port=args.https_port,
-            duration_s=duration,
-            time_scale=args.time_scale,
-            legacy_echo=args.legacy_echo,
-        )
+    def _hard_runtime_guard():
+        logger.error(f"Hard max-runtime ({hard_limit_s:.1f}s) exceeded; forcing os._exit(124)")
+        os._exit(124)
+
+    guard_timer = threading.Timer(max(0.5, hard_limit_s), _hard_runtime_guard)
+    guard_timer.daemon = True
+    guard_timer.start()
+
+    try:
+        if args.device_from_config:
+            cfg = get_device_config(args.device_from_config)
+            if not cfg:
+                logger.error(f"Device '{args.device_from_config}' not found in configs/devices.yaml")
+                exit(1)
+            prof = cfg["profile"]
+            default_port = args.https_port if (prof == "smart_camera" and not args.legacy_echo) else DEFAULT_TLS_PORT
+            run_iot_device(
+                device_id=cfg["device_id"],
+                profile_name=prof,
+                server_ip=args.server,
+                server_port=args.port or default_port,
+                duration_s=duration,
+                connection_type=args.connection or cfg.get("connection", "persistent"),
+                time_scale=args.time_scale,
+                legacy_echo=args.legacy_echo,
+                max_msgs_per_conn=args.max_msgs_per_conn,
+            )
+        elif args.device_id and args.profile:
+            default_port = args.https_port if (args.profile == "smart_camera" and not args.legacy_echo) else DEFAULT_TLS_PORT
+            run_iot_device(
+                device_id=args.device_id,
+                profile_name=args.profile,
+                server_ip=args.server,
+                server_port=args.port or default_port,
+                duration_s=duration,
+                connection_type=args.connection or "persistent",
+                time_scale=args.time_scale,
+                legacy_echo=args.legacy_echo,
+                max_msgs_per_conn=args.max_msgs_per_conn,
+            )
+        else:
+            generate_benign_traffic(
+                server_ip=args.server,
+                server_port=args.port or DEFAULT_TLS_PORT,
+                https_port=args.https_port,
+                duration_s=duration,
+                time_scale=args.time_scale,
+                legacy_echo=args.legacy_echo,
+            )
+    finally:
+        guard_timer.cancel()

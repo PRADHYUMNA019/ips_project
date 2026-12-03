@@ -207,7 +207,7 @@ stage_S6c() {
         --config "$REPO_DIR/configs/system.yaml" \
         --mode observe \
         --events-out "$ev_file" \
-        --duration 14 >"$eng_log" 2>&1 &
+        --duration 24 >"$eng_log" 2>&1 &
     local eng_pid=$!
 
     local ready=0
@@ -231,12 +231,21 @@ stage_S6c() {
         return 1
     fi
 
-    timeout 15 ip netns exec sensor-01 python3 traffic/benign_iot_generator.py \
-        --device-from-config sensor-01 \
-        --legacy-echo \
-        --connection persistent \
-        --time-scale 0.02 \
-        --duration 6 >"$VERIFY_DIR/s6c_sensor01.log" 2>&1 || true
+    local s6c_pids=()
+    for dev in sensor-01 plug-01; do
+        timeout 25 ip netns exec "$dev" python3 traffic/benign_iot_generator.py \
+            --device-from-config "$dev" \
+            --legacy-echo \
+            --connection reconnect \
+            --max-msgs-per-conn 8 \
+            --time-scale 0.005 \
+            --duration 18 \
+            --max-runtime 23 >"$VERIFY_DIR/s6c_${dev}.log" 2>&1 &
+        s6c_pids+=("$!")
+    done
+    for gp in "${s6c_pids[@]}"; do
+        wait "$gp" || true
+    done
 
     wait "$eng_pid" || true
     kill "$srv_pid" 2>/dev/null || true

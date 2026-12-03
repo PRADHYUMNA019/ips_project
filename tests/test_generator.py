@@ -374,3 +374,75 @@ def test_max_msgs_per_conn_cycles_connections(tls_server):
 
     assert res["msg_count"] >= 4, f"Expected >= 4 msgs, got {res.get('msg_count')}"
     assert res["connections"] >= 2, f"Expected >= 2 connections with max_msgs_per_conn=3, got {res.get('connections')}"
+
+
+def test_p11_2c_time_scale_50_duration_3_returns_promptly(tls_server):
+    """Prompt 11 Item 2c(i): time_scale=50, duration_s=3 returns in <= 3 + grace seconds."""
+    PROFILES["_test_p11_s50"] = {
+        "interval_s": (10.0, 1.0),
+        "payload_size": (32, 64),
+        "burst_probability": 0.0,
+        "burst_count": (0, 0),
+        "reconnect_after_msgs": (20, 20),
+    }
+    res = {}
+    t0 = time.time()
+    t = threading.Thread(
+        target=run_iot_device,
+        args=("p11-s50", "_test_p11_s50", tls_server.host, tls_server.port),
+        kwargs={"duration_s": 3.0, "result_holder": res, "time_scale": 50.0},
+    )
+    t.start()
+    t.join(timeout=6.0)
+    elapsed = time.time() - t0
+    assert not t.is_alive(), "Generator hung beyond timeout with time_scale=50, duration_s=3!"
+    assert elapsed <= 4.5, f"Expected return within 3.0 + 1.5s grace, took {elapsed:.2f}s"
+    assert res["msg_count"] >= 1
+
+
+def test_p11_2c_time_scale_005_duration_3_produces_messages(tls_server):
+    """Prompt 11 Item 2c(ii): time_scale=0.05, duration_s=3 produces >= 5 messages."""
+    PROFILES["_test_p11_fast"] = {
+        "interval_s": (4.0, 0.4),
+        "payload_size": (32, 64),
+        "burst_probability": 0.0,
+        "burst_count": (0, 0),
+        "reconnect_after_msgs": (50, 50),
+    }
+    res = {}
+    t = threading.Thread(
+        target=run_iot_device,
+        args=("p11-fast", "_test_p11_fast", tls_server.host, tls_server.port),
+        kwargs={"duration_s": 3.0, "result_holder": res, "time_scale": 0.05},
+    )
+    t.start()
+    t.join(timeout=8.0)
+    assert not t.is_alive()
+    assert res["msg_count"] >= 5, f"Expected >= 5 messages, got {res.get('msg_count')}"
+
+
+def test_p11_2c_reconnect_yields_at_least_3_distinct_connections(tls_server):
+    """Prompt 11 Item 2c(iii): connection_type='reconnect' yields >= 3 distinct TCP connections."""
+    PROFILES["_test_p11_reconn"] = {
+        "interval_s": (2.0, 0.2),
+        "payload_size": (32, 64),
+        "burst_probability": 0.0,
+        "burst_count": (0, 0),
+        "reconnect_after_msgs": (20, 20),
+    }
+    res = {}
+    t = threading.Thread(
+        target=run_iot_device,
+        args=("p11-reconn", "_test_p11_reconn", tls_server.host, tls_server.port),
+        kwargs={
+            "duration_s": 2.0,
+            "result_holder": res,
+            "connection_type": "reconnect",
+            "time_scale": 0.05,
+        },
+    )
+    t.start()
+    t.join(timeout=8.0)
+    assert not t.is_alive()
+    assert res["connections"] >= 3, f"Expected >= 3 distinct TCP connections, got {res.get('connections')}"
+    assert res["msg_count"] == res["connections"]
