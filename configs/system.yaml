@@ -44,8 +44,10 @@ system:
   # Model path (relative to repo root)
   model_path: models/autoencoder_int8.onnx
 
-  # Device registry
+  # Device registry and canonical testbed service ports
   devices_path: configs/devices.yaml
+  tls_port: 8883
+  https_port: 8443
 
 engine:
   # Placeholder threshold (WP5 replaces with EVT-calibrated)

@@ -2,7 +2,7 @@
 # scripts/equivalence_test.sh — Live 50-flow Kernel-vs-Offline Equivalence Test (N6, WP6).
 #
 # Runs on Linux inside the network namespace testbed:
-#   1. Starts TLS server on srv (10.0.2.10:8883)
+#   1. Starts TLS server on srv (10.0.2.10:${TLS_PORT})
 #   2. Attaches ips.engine in observe mode logging EARLY_FLOW events to JSONL
 #   3. Captures packets on v-lan-gw with tcpdump
 #   4. Generates ~50 short TLS flows from sensor-01, sensor-02, plug-01, and plug-02
@@ -11,6 +11,8 @@ set -euo pipefail
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 REPO_DIR="$(cd "$SCRIPT_DIR/.." && pwd)"
+# shellcheck source=scripts/lib_common.sh
+source "$SCRIPT_DIR/lib_common.sh"
 OUT_DIR="$REPO_DIR/results/equivalence"
 mkdir -p "$OUT_DIR"
 
@@ -38,7 +40,7 @@ cleanup() {
 }
 trap cleanup EXIT
 
-echo "[*] Starting TLS server in srv namespace (10.0.2.10:8883)..."
+echo "[*] Starting TLS server in srv namespace (10.0.2.10:${TLS_PORT})..."
 ip netns exec srv python3 "$REPO_DIR/traffic/tls_server.py" >"$TLS_LOG" 2>&1 &
 sleep 1
 
@@ -69,15 +71,15 @@ if [[ "$READY" -ne 1 ]]; then
     exit 1
 fi
 
-echo "[*] Starting tcpdump on v-lan-gw (tcp port 8883)..."
-tcpdump --immediate-mode -i v-lan-gw -n -U -w "$PCAP_FILE" "tcp port 8883" >"$TCPDUMP_LOG" 2>&1 &
+echo "[*] Starting tcpdump on v-lan-gw (host namespace, tcp port ${TLS_PORT})..."
+tcpdump --immediate-mode -i v-lan-gw -n -U -w "$PCAP_FILE" "tcp port ${TLS_PORT}" >"$TCPDUMP_LOG" 2>&1 &
 TCPDUMP_PID=$!
 sleep 0.5
 
 echo "[*] Generating ~50 TLS flows across sensor-01, sensor-02, plug-01, and plug-02..."
 GEN_PIDS=()
 for dev in sensor-01 sensor-02 plug-01 plug-02; do
-    ip netns exec "$dev" python3 "$REPO_DIR/traffic/benign_iot_generator.py" \
+    timeout 20 ip netns exec "$dev" python3 "$REPO_DIR/traffic/benign_iot_generator.py" \
         --device-from-config "$dev" \
         --legacy-echo \
         --connection persistent \

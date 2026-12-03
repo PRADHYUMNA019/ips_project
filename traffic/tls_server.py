@@ -17,10 +17,28 @@ import os
 import subprocess
 
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
+REPO_DIR = os.path.abspath(os.path.join(BASE_DIR, ".."))
 CERTS_DIR = os.path.join(BASE_DIR, "certs")
 CERT = os.path.join(CERTS_DIR, "server.crt")
 KEY = os.path.join(CERTS_DIR, "server.key")
-HOST, PORT = "0.0.0.0", 8883
+
+
+def load_configured_tls_port() -> int:
+    """Read canonical TLS port from configs/system.yaml (fallback 8883)."""
+    cfg_path = os.path.join(REPO_DIR, "configs", "system.yaml")
+    if os.path.exists(cfg_path):
+        try:
+            import yaml
+
+            with open(cfg_path, "r", encoding="utf-8") as f:
+                data = yaml.safe_load(f) or {}
+            return int(data.get("system", {}).get("tls_port", 8883))
+        except Exception:
+            return 8883
+    return 8883
+
+
+HOST, PORT = "0.0.0.0", load_configured_tls_port()
 
 
 def ensure_certs():

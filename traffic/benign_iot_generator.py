@@ -110,6 +110,24 @@ def load_devices(yaml_path=None):
     return cfg.get("devices", [])
 
 
+def load_configured_ports():
+    """Read canonical (tls_port, https_port) from configs/system.yaml."""
+    cfg_path = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "configs", "system.yaml"))
+    if os.path.exists(cfg_path):
+        try:
+            import yaml
+
+            with open(cfg_path, "r", encoding="utf-8") as f:
+                sys_cfg = (yaml.safe_load(f) or {}).get("system", {})
+            return int(sys_cfg.get("tls_port", 8883)), int(sys_cfg.get("https_port", 443))
+        except Exception:
+            return 8883, 443
+    return 8883, 443
+
+
+DEFAULT_TLS_PORT, _CFG_HTTPS_PORT = load_configured_ports()
+
+
 def get_device_config(device_id, yaml_path=None):
     """Look up a single device by ID in configs/devices.yaml."""
     for dev in load_devices(yaml_path):
@@ -376,7 +394,7 @@ if __name__ == "__main__":
             logger.error(f"Device '{args.device_from_config}' not found in configs/devices.yaml")
             exit(1)
         prof = cfg["profile"]
-        default_port = args.https_port if (prof == "smart_camera" and not args.legacy_echo) else 8883
+        default_port = args.https_port if (prof == "smart_camera" and not args.legacy_echo) else DEFAULT_TLS_PORT
         run_iot_device(
             device_id=cfg["device_id"],
             profile_name=prof,
@@ -389,7 +407,7 @@ if __name__ == "__main__":
             max_msgs_per_conn=args.max_msgs_per_conn,
         )
     elif args.device_id and args.profile:
-        default_port = args.https_port if (args.profile == "smart_camera" and not args.legacy_echo) else 8883
+        default_port = args.https_port if (args.profile == "smart_camera" and not args.legacy_echo) else DEFAULT_TLS_PORT
         run_iot_device(
             device_id=args.device_id,
             profile_name=args.profile,
@@ -404,7 +422,7 @@ if __name__ == "__main__":
     else:
         generate_benign_traffic(
             server_ip=args.server,
-            server_port=args.port or 8883,
+            server_port=args.port or DEFAULT_TLS_PORT,
             https_port=args.https_port,
             duration_s=duration,
             time_scale=args.time_scale,

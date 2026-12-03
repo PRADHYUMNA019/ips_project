@@ -2,7 +2,7 @@
 # scripts/run_experiment.sh — YAML-driven Multi-Phase Experiment Runner (A5, A6).
 #
 # Reads a scenario YAML (e.g. configs/experiments/demo_scenario.yaml):
-#   - Starts real mosquitto (8883) and HTTPS server (443) in srv namespace
+#   - Starts real mosquitto (${TLS_PORT}) and HTTPS server (443) in srv namespace
 #   - Optionally starts ips.engine when scenario YAML sets ips_engine.enabled: true
 #   - Executes each phase (benign warm-up + attacks A1..A5) with process-group cleanup (setsid)
 #   - Uses hping3 for A1 SYN flood when available, falling back to traffic/attacks/a1_flood.py
@@ -11,6 +11,8 @@ set -euo pipefail
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 REPO_DIR="$(cd "$SCRIPT_DIR/.." && pwd)"
+# shellcheck source=scripts/lib_common.sh
+source "$SCRIPT_DIR/lib_common.sh"
 SCENARIO_YAML="${1:-$REPO_DIR/configs/experiments/demo_scenario.yaml}"
 RUN_ID="${2:-exp_$(date +%Y%m%d_%H%M%S)}"
 OUT_DIR="$REPO_DIR/results/$RUN_ID"
@@ -40,7 +42,7 @@ trap cleanup EXIT
 bash "$REPO_DIR/scripts/gen_certs.sh"
 bash "$REPO_DIR/scripts/topology.sh" create
 
-echo "[*] Starting services in srv namespace (Mosquitto TLS 8883 + HTTPS 443)..."
+echo "[*] Starting services in srv namespace (Mosquitto TLS ${TLS_PORT} + HTTPS 443)..."
 LEGACY_ECHO=0
 if command -v mosquitto >/dev/null 2>&1; then
     setsid ip netns exec srv mosquitto -c "$REPO_DIR/traffic/services/mosquitto.conf" >"$OUT_DIR/mosquitto.log" 2>&1 &
@@ -109,6 +111,7 @@ while read -r dev_id dev_ip dev_cls dev_prof dev_conn; do
     [[ -z "$dev_id" ]] && continue
     setsid ip netns exec "$dev_id" python3 "$REPO_DIR/traffic/benign_iot_generator.py" \
         --device-from-config "$dev_id" \
+        --time-scale 1.0 \
         --duration "$TOTAL_DUR" \
         $ECHO_FLAG >"$OUT_DIR/gen_${dev_id}.log" 2>&1 &
     PGIDS+=("$!")
@@ -118,7 +121,8 @@ MANIFEST_PATH="$OUT_DIR/manifest.csv"
 
 # Iterate through YAML phases
 python3 - "$SCENARIO_YAML" <<'PYEOF' | while IFS="|" read -r p_name p_dur p_type p_target p_port p_int p_jit; do
-import sys, yaml
+import os, sys, yaml
+default_tls_port = int(os.environ["TLS_PORT"])
 with open(sys.argv[1], "r", encoding="utf-8") as f:
     cfg = yaml.safe_load(f) or {}
 for p in cfg.get("phases", []):
@@ -126,7 +130,7 @@ for p in cfg.get("phases", []):
     dur = p.get("duration_s", 10)
     atk = p.get("attack", p.get("traffic", "benign"))
     tip = p.get("target_ip", "10.0.2.10")
-    tport = p.get("target_port", 8883)
+    tport = p.get("target_port", default_tls_port)
     params = p.get("params", {}) or {}
     interval = params.get("interval", 5.0)
     jitter = params.get("jitter", 0.2)

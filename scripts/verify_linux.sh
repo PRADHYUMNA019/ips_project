@@ -8,6 +8,8 @@ set -uo pipefail
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 REPO_DIR="$(cd "$SCRIPT_DIR/.." && pwd)"
+# shellcheck source=scripts/lib_common.sh
+source "$SCRIPT_DIR/lib_common.sh"
 VERIFY_DIR="$REPO_DIR/results/verify"
 REPORT_FILE="$VERIFY_DIR/REPORT.md"
 mkdir -p "$VERIFY_DIR"
@@ -117,21 +119,21 @@ stage_S3() {
     local sensor_log="$VERIFY_DIR/s3_sensor01.log"
     rm -f "$https_log" "$tls_log" "$cam_log" "$sensor_log"
 
-    ip netns exec srv python3 traffic/services/https_server.py --port 8443 >"$https_log" 2>&1 &
+    ip netns exec srv python3 traffic/services/https_server.py --port "$HTTPS_PORT" >"$https_log" 2>&1 &
     local https_pid=$!
     ip netns exec srv python3 traffic/tls_server.py >"$tls_log" 2>&1 &
     local tls_pid=$!
     sleep 1
 
-    ip netns exec cam-01 python3 traffic/benign_iot_generator.py \
+    timeout 15 ip netns exec cam-01 python3 traffic/benign_iot_generator.py \
         --device-from-config cam-01 \
-        --https-port 8443 \
+        --https-port "$HTTPS_PORT" \
         --connection persistent \
         --time-scale 0.1 \
         --duration 4 >"$cam_log" 2>&1
     local cam_rc=$?
 
-    ip netns exec sensor-01 python3 traffic/benign_iot_generator.py \
+    timeout 15 ip netns exec sensor-01 python3 traffic/benign_iot_generator.py \
         --device-from-config sensor-01 \
         --legacy-echo \
         --connection persistent \
@@ -156,7 +158,7 @@ stage_S3() {
         cat "$sensor_log" "$tls_log" || true
         return 1
     fi
-    echo "Persistent TLS echo (8883) and HTTPS POST (8443) services verified."
+    echo "Persistent TLS echo (${TLS_PORT}) and HTTPS POST (${HTTPS_PORT}) services verified."
 }
 
 stage_S4() {
@@ -229,7 +231,7 @@ stage_S6c() {
         return 1
     fi
 
-    ip netns exec sensor-01 python3 traffic/benign_iot_generator.py \
+    timeout 15 ip netns exec sensor-01 python3 traffic/benign_iot_generator.py \
         --device-from-config sensor-01 \
         --legacy-echo \
         --connection persistent \
@@ -281,14 +283,15 @@ PYEOF
 stage_S6d() {
     cd "$REPO_DIR"
     python3 -c "
-import threading, time
+import os, threading, time
 from ips.engine.engine import MockBPFBackend
+tls_port = int(os.environ['TLS_PORT'])
 b = MockBPFBackend(16, [4, 8, 16])
 errs = []
 def w(t):
     try:
         for i in range(50):
-            b.simulate_packet('10.0.1.11', 50000+t, '10.0.2.10', 8443, 'TCP', 100, 0, int(time.time()*1e9)+i*1000)
+            b.simulate_packet('10.0.1.11', 50000+t, '10.0.2.10', tls_port, 'TCP', 100, 0, int(time.time()*1e9)+i*1000)
     except Exception as e:
         errs.append(e)
 th = [threading.Thread(target=w, args=(i,)) for i in range(4)]
@@ -348,9 +351,10 @@ try:
     vmap = b.get_table("verdict_map")
     smap = b.get_table("stats_map")
     # Pairs where string ('10.0.1.11' < '10.0.1.9'), numeric (10.0.1.11 < 10.0.2.10),
-    # and little-endian byte orders differ across IPs and ports (e.g. 256 vs 1, 50000 vs 8443)
+    # and little-endian byte orders differ across IPs and ports (e.g. 256 vs 1, 50000 vs TLS_PORT)
+    tls_port = int(os.environ["TLS_PORT"])
     test_pairs = [
-        ("10.0.1.10", 50000, "10.0.2.10", 8443),
+        ("10.0.1.10", 50000, "10.0.2.10", tls_port),
         ("10.0.1.10", 256,   "10.0.2.10", 1),
         ("10.0.1.10", 80,    "10.0.2.10", 60000),
     ]

@@ -11,6 +11,8 @@ set -euo pipefail
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 REPO_DIR="$(cd "$SCRIPT_DIR/.." && pwd)"
+# shellcheck source=scripts/lib_common.sh
+source "$SCRIPT_DIR/lib_common.sh"
 
 if [[ $EUID -ne 0 ]]; then
     echo "ERROR: scripts/xdp_selftest.sh requires root on Linux." >&2
@@ -75,9 +77,9 @@ try:
     )
     cfg_map[ctypes.c_int(0)] = c_entry
 
-    # Insert a 2-second DROP verdict for flow (10.0.1.11:55555 <-> 10.0.2.10:8443, TCP)
+    # Insert a 2-second DROP verdict for flow (10.0.1.11:55555 <-> 10.0.2.10:TLS_PORT, TCP)
     vmap = b.get_table("verdict_map")
-    fk = make_flow_key("10.0.1.11", 55555, "10.0.2.10", 8443, "TCP")
+    fk = make_flow_key("10.0.1.11", 55555, "10.0.2.10", int(os.environ["TLS_PORT"]), "TCP")
     now_ns = time.monotonic_ns()
     ventry = schemas.VerdictEntry(action=VERDICT_DROP, expiry_ns=now_ns + int(2e9))
     vmap[fk] = ventry

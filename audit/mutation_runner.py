@@ -299,6 +299,45 @@ MUTATIONS: List[Dict[str, Any]] = [
         "desc": "Invert order-statistic index in split-conformal quantile (violating alpha monotonicity)",
         "should_catch": "tests/test_prop_thresholds.py::test_prop_evt_finiteness_conformal_monotonicity_and_3sigma",
     },
+    {
+        "id": "M28",
+        "file": "scripts/equivalence_test.sh",
+        "target": "python3 -m ips.engine \\",
+        "replacement": "ip netns exec gw python3 -m ips.engine \\",
+        "tests": [
+            "tests/test_linux_scripts_static.py::test_no_netns_exec_gw_in_scripts",
+            "tests/test_linux_scripts_static.py::test_all_netns_exec_targets_are_valid_topology_namespaces",
+        ],
+        "desc": "Reintroduce non-existent `ip netns exec gw` in scripts/equivalence_test.sh (D1)",
+        "should_catch": "tests/test_linux_scripts_static.py::test_no_netns_exec_gw_in_scripts",
+    },
+    {
+        "id": "M29",
+        "file": "scripts/xdp_selftest.sh",
+        "target": "b = BPF(text=c_src, cflags=[f\"-I{os.path.join(repo_dir, 'ebpf')}\"])",
+        "replacement": "b = BPF(text=c_src)",
+        "tests": ["tests/test_linux_scripts_static.py::test_all_bpf_text_invocations_include_ebpf_header_cflags"],
+        "desc": "Drop `-I.../ebpf` cflags from BPF(text=c_src) in scripts/xdp_selftest.sh (D2)",
+        "should_catch": "tests/test_linux_scripts_static.py::test_all_bpf_text_invocations_include_ebpf_header_cflags",
+    },
+    {
+        "id": "M30",
+        "file": "scripts/equivalence_test.sh",
+        "target": '"tcp port ${TLS_PORT}"',
+        "replacement": '"tcp port 8443"',
+        "tests": ["tests/test_linux_scripts_static.py::test_tls_port_single_source_of_truth_and_tcpdump_filter"],
+        "desc": "Revert tcpdump filter port to stale hard-coded 8443 in scripts/equivalence_test.sh (D3)",
+        "should_catch": "tests/test_linux_scripts_static.py::test_tls_port_single_source_of_truth_and_tcpdump_filter",
+    },
+    {
+        "id": "M31",
+        "file": "scripts/verify_linux.sh",
+        "target": "--time-scale 0.02 \\",
+        "replacement": "--time-scale 50 \\",
+        "tests": ["tests/test_linux_scripts_static.py::test_all_generator_invocations_bounded_and_time_scale_le_1"],
+        "desc": "Reintroduce 50x-slower `--time-scale 50` in scripts/verify_linux.sh S6c (D4)",
+        "should_catch": "tests/test_linux_scripts_static.py::test_all_generator_invocations_bounded_and_time_scale_le_1",
+    },
 ]
 
 

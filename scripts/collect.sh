@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # scripts/collect.sh — Collect benign testbed traffic across the 12-device fleet (A5, A6).
 #
-# Starts real mosquitto (TLS 8883) and HTTPS server (port 443) in srv namespace,
+# Starts real mosquitto (TLS ${TLS_PORT}) and HTTPS server (port 443) in srv namespace,
 # runs all 12 devices in their respective namespaces using process groups (setsid),
 # captures pcap on v-lan-gw and v-wan-gw, extracts flows, and writes
 # results/data/<split>/meta.json with target/achieved flow counts and git provenance.
@@ -9,6 +9,8 @@ set -euo pipefail
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 REPO_DIR="$(cd "$SCRIPT_DIR/.." && pwd)"
+# shellcheck source=scripts/lib_common.sh
+source "$SCRIPT_DIR/lib_common.sh"
 
 SPLIT="train"
 SESSION_ID="benign_s1"
@@ -57,7 +59,7 @@ GIT_COMMIT="$(git -C "$REPO_DIR" rev-parse --short HEAD 2>/dev/null || echo 'unk
 bash "$REPO_DIR/scripts/gen_certs.sh"
 bash "$REPO_DIR/scripts/topology.sh" create
 
-echo "[*] Starting Mosquitto (TLS 8883) and HTTPS server (443) in srv namespace..."
+echo "[*] Starting Mosquitto (TLS ${TLS_PORT}) and HTTPS server (443) in srv namespace..."
 if command -v mosquitto >/dev/null 2>&1; then
     setsid ip netns exec srv mosquitto -c "$REPO_DIR/traffic/services/mosquitto.conf" >"$OUT_DIR/mosquitto_${SESSION_ID}.log" 2>&1 &
     PGIDS+=("$!")
@@ -72,6 +74,7 @@ PGIDS+=("$!")
 sleep 1.5
 
 PCAP_LAN="$OUT_DIR/${SESSION_ID}_lan.pcap"
+echo "[*] Starting tcpdump on v-lan-gw (host namespace)..."
 setsid tcpdump -i v-lan-gw -n -U -w "$PCAP_LAN" >"$OUT_DIR/tcpdump_${SESSION_ID}.log" 2>&1 &
 TCPDUMP_PGID="$!"
 PGIDS+=("$TCPDUMP_PGID")

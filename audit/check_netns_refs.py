@@ -17,6 +17,7 @@ import yaml
 REPO_ROOT = Path(__file__).resolve().parent.parent
 
 SCRIPTS = [
+    "scripts/lib_common.sh",
     "scripts/demo.sh",
     "scripts/baseline.sh",
     "scripts/monitor.sh",
@@ -58,14 +59,17 @@ NETNS_EXEC_RE = re.compile(r"ip\s+netns\s+exec\s+([A-Za-z0-9_\-\$\{\}]+)")
 IP_RE = re.compile(r"\b(10\.0\.[0-9]+\.[0-9]+)\b")
 
 
-def check_references():
+def check_references(script_paths: list[Path] | None = None):
     findings = []
+    if script_paths is None:
+        targets = [(s, REPO_ROOT / s) for s in SCRIPTS]
+    else:
+        targets = [(str(p), Path(p)) for p in script_paths]
     print("=== Auditing NetNS and IP References across scripts ===")
     print(f"Known expected netns ({len(EXPECTED_NETNS)}): {sorted(EXPECTED_NETNS)}")
     print(f"Known registered IPs ({len(REGISTERED_IPS)}): {sorted(REGISTERED_IPS)}")
 
-    for script_rel in SCRIPTS:
-        script_path = REPO_ROOT / script_rel
+    for script_rel, script_path in targets:
         if not script_path.exists():
             findings.append((script_rel, 0, f"File missing: {script_rel}", "MAJOR"))
             continue

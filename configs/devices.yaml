@@ -97,4 +97,6 @@ server:
   device_id: srv
   ip: "10.0.2.10"
   subnet: wan
+  tls_port: 8883
+  https_port: 8443
 

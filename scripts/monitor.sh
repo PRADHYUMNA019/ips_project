@@ -2,6 +2,9 @@
 # scripts/monitor.sh — Real-time Bird's-Eye-View Network Traffic Monitor on Gateway (v-lan-gw)
 set -euo pipefail
 
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+# shellcheck source=scripts/lib_common.sh
+source "$SCRIPT_DIR/lib_common.sh"
 IFACE="v-lan-gw"
 
 if ! ip link show "$IFACE" >/dev/null 2>&1; then
@@ -16,7 +19,7 @@ echo -e "\033[1mNetwork Map:\033[0m"
 echo -e "  - Benign Devices : \033[32m10.0.1.10-10.0.1.41 (Fleet defined in configs/devices.yaml)\033[0m"
 echo -e "  - Attacker Device: \033[31m10.0.1.4 (attacker - periodic C2 beaconing)\033[0m"
 echo -e "  - Gateway Router : \033[33m10.0.1.1 (v-lan-gw) <--> 10.0.2.1 (v-wan-gw)\033[0m"
-echo -e "  - WAN Server     : \033[34m10.0.2.10:8883 (srv - TLS Echo Service)\033[0m"
+echo -e "  - WAN Server     : \033[34m10.0.2.10:${TLS_PORT} (srv - TLS Echo Service)\033[0m"
 echo -e "\033[1;36m----------------------------------------------------------------------------------------\033[0m"
 printf "%-10s %-23s %-4s %-23s %-6s %-7s %s\n" "[TIME]" "[SOURCE]" "DIR" "[DESTINATION]" "[PROTO]" "[LEN]" "[DATA FLOW IDENTIFICATION]"
 echo -e "\033[1;36m----------------------------------------------------------------------------------------\033[0m"

@@ -1,0 +1,249 @@
+#!/usr/bin/env python3
+"""tests/test_linux_scripts_static.py — Pure-Python static verification of Linux scripts (Prompt 11 Item 1c).
+
+Runs on Windows without Linux, root, or bash:
+1. No script under scripts/ contains `netns exec gw`.
+2. Every `ip netns exec <ns>` target (literal or assigned shell variable) is in topology.sh's namespace set.
+3. Every `BPF(text=` call in scripts/ and ips/ passes `cflags` containing `-I` and `ebpf`.
+4. Canonical TLS port agrees across configs/system.yaml, configs/devices.yaml, traffic/tls_server.py,
+   traffic/benign_iot_generator.py, scripts/lib_common.sh, and tcpdump filters; no hard-coded 8443/8883 in scripts/*.sh.
+5. Every `benign_iot_generator.py` invocation in scripts/*.sh is bounded (`timeout` or backgrounded + EXIT trap)
+   AND uses `--time-scale <= 1.0`.
+6. Negative test proving `audit/check_netns_refs.py` detects `ip netns exec gw` on a fake script.
+"""
+
+from __future__ import annotations
+
+import importlib.util
+import re
+from pathlib import Path
+from typing import List
+
+import yaml
+
+REPO_ROOT = Path(__file__).resolve().parent.parent
+
+
+def _iter_logical_sh_lines(text: str) -> List[tuple[int, str]]:
+    """Strip pure comment lines and join backslash-continued shell lines."""
+    logical: List[tuple[int, str]] = []
+    acc = ""
+    start_ln = 1
+    for idx, raw in enumerate(text.splitlines(), 1):
+        stripped = raw.strip()
+        if not acc and stripped.startswith("#"):
+            continue
+        if not acc:
+            start_ln = idx
+        if stripped.endswith("\\"):
+            acc += stripped[:-1] + " "
+        else:
+            acc += stripped
+            if acc.strip():
+                logical.append((start_ln, acc.strip()))
+            acc = ""
+    if acc.strip():
+        logical.append((start_ln, acc.strip()))
+    return logical
+
+
+def check_no_gw_netns(repo_root: Path = REPO_ROOT) -> List[str]:
+    errors: List[str] = []
+    gw_re = re.compile(r"\bnetns\s+exec\s+[\"\']?gw\b")
+    for sh in sorted((repo_root / "scripts").glob("*.sh")):
+        for ln, line in _iter_logical_sh_lines(sh.read_text(encoding="utf-8")):
+            if gw_re.search(line):
+                errors.append(f"{sh.name}:{ln}: forbidden 'netns exec gw': {line}")
+    return errors
+
+
+def check_valid_netns_targets(repo_root: Path = REPO_ROOT) -> List[str]:
+    errors: List[str] = []
+    dev_cfg = yaml.safe_load((repo_root / "configs" / "devices.yaml").read_text(encoding="utf-8")) or {}
+    valid_ns = {"srv", "attacker"}
+    for dev in dev_cfg.get("devices", []):
+        valid_ns.add(str(dev["device_id"]))
+    if "attacker" in dev_cfg:
+        valid_ns.add(str(dev_cfg["attacker"]["device_id"]))
+    if "server" in dev_cfg:
+        valid_ns.add(str(dev_cfg["server"]["device_id"]))
+
+    exec_re = re.compile(r"\bip\s+netns\s+exec\s+([\"\']?[A-Za-z0-9_\-\$\{\}]+[\"\']?)")
+    assign_re = re.compile(r"^([A-Za-z_][A-Za-z0-9_]*)=[\"\']?([A-Za-z0-9_\-]+)[\"\']?$")
+
+    for sh in sorted((repo_root / "scripts").glob("*.sh")):
+        text = sh.read_text(encoding="utf-8")
+        var_map = {}
+        for _ln, line in _iter_logical_sh_lines(text):
+            m_asg = assign_re.match(line)
+            if m_asg:
+                var_map[m_asg.group(1)] = m_asg.group(2)
+
+        for ln, line in _iter_logical_sh_lines(text):
+            for m in exec_re.finditer(line):
+                raw_target = m.group(1).strip("\"'")
+                if raw_target.startswith("$"):
+                    vname = raw_target.lstrip("$").strip("{}")
+                    if vname in var_map and var_map[vname] not in valid_ns:
+                        errors.append(f"{sh.name}:{ln}: variable {raw_target}={var_map[vname]!r} not in topology namespaces")
+                    continue
+                if raw_target not in valid_ns:
+                    errors.append(f"{sh.name}:{ln}: netns {raw_target!r} not in {sorted(valid_ns)}")
+    return errors
+
+
+def check_bpf_text_cflags(repo_root: Path = REPO_ROOT) -> List[str]:
+    errors: List[str] = []
+    candidates = list((repo_root / "scripts").glob("*.sh")) + list((repo_root / "ips").rglob("*.py"))
+    bpf_call_re = re.compile(r"BPF\s*\(\s*text\s*=([^)]*(?:\([^)]*\)[^)]*)*)\)", re.DOTALL)
+    for path in sorted(candidates):
+        text = path.read_text(encoding="utf-8")
+        for m in bpf_call_re.finditer(text):
+            args_src = m.group(1)
+            ln = text[: m.start()].count("\n") + 1
+            if "cflags" not in args_src or "-I" not in args_src or "ebpf" not in args_src:
+                errors.append(f"{path.relative_to(repo_root)}:{ln}: BPF(text=...) missing cflags -I...ebpf: {m.group(0)}")
+    return errors
+
+
+def _load_module_from_path(name: str, path: Path):
+    spec = importlib.util.spec_from_file_location(name, str(path))
+    assert spec is not None and spec.loader is not None
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+    return mod
+
+
+def check_tls_port_agreement(repo_root: Path = REPO_ROOT) -> List[str]:
+    errors: List[str] = []
+    sys_cfg = yaml.safe_load((repo_root / "configs" / "system.yaml").read_text(encoding="utf-8")) or {}
+    dev_cfg = yaml.safe_load((repo_root / "configs" / "devices.yaml").read_text(encoding="utf-8")) or {}
+
+    sys_tls_port = sys_cfg.get("system", {}).get("tls_port")
+    dev_tls_port = dev_cfg.get("server", {}).get("tls_port")
+    if sys_tls_port is None:
+        errors.append("configs/system.yaml missing system.tls_port")
+        return errors
+    sys_tls_port = int(sys_tls_port)
+    if dev_tls_port is not None and int(dev_tls_port) != sys_tls_port:
+        errors.append(f"configs/devices.yaml server.tls_port={dev_tls_port} != system.tls_port={sys_tls_port}")
+
+    tls_srv_text = (repo_root / "traffic" / "tls_server.py").read_text(encoding="utf-8")
+    if "load_configured_tls_port" not in tls_srv_text:
+        m_lit = re.search(r"PORT\s*=\s*(?:[^,\n]+,\s*)?(\d+)", tls_srv_text)
+        srv_port = int(m_lit.group(1)) if m_lit else -1
+    else:
+        tls_mod = _load_module_from_path("_tls_srv_chk", repo_root / "traffic" / "tls_server.py")
+        srv_port = int(tls_mod.PORT)
+
+    if srv_port != sys_tls_port:
+        errors.append(f"traffic/tls_server.py PORT={srv_port} != system.tls_port={sys_tls_port}")
+
+    lib_common = repo_root / "scripts" / "lib_common.sh"
+    if not lib_common.exists():
+        errors.append("scripts/lib_common.sh missing")
+    else:
+        lc_text = lib_common.read_text(encoding="utf-8")
+        if "export TLS_PORT=" not in lc_text or "configs/system.yaml" not in lc_text:
+            errors.append("scripts/lib_common.sh does not export TLS_PORT from configs/system.yaml")
+
+    hardcoded_port_re = re.compile(r"\b(8443|8883)\b")
+    tcpdump_port_re = re.compile(r"tcp\s+port\s+([0-9\$\{\}A-Za-z_]+)")
+
+    for sh in sorted((repo_root / "scripts").glob("*.sh")):
+        text = sh.read_text(encoding="utf-8")
+        for ln, line in _iter_logical_sh_lines(text):
+            m_hc = hardcoded_port_re.search(line)
+            if m_hc:
+                errors.append(f"{sh.name}:{ln}: hard-coded port {m_hc.group(1)} in script: {line}")
+            for m_td in tcpdump_port_re.finditer(line):
+                tok = m_td.group(1)
+                if tok in ("${TLS_PORT}", "$TLS_PORT"):
+                    resolved = sys_tls_port
+                elif tok.isdigit():
+                    resolved = int(tok)
+                else:
+                    resolved = -1
+                if resolved != srv_port:
+                    errors.append(f"{sh.name}:{ln}: tcpdump port filter {tok!r} (resolved={resolved}) != tls_server PORT={srv_port}")
+    return errors
+
+
+def check_generator_invocations(repo_root: Path = REPO_ROOT) -> List[str]:
+    errors: List[str] = []
+    assign_re = re.compile(r"^([A-Za-z_][A-Za-z0-9_]*)=([0-9]+(?:\.[0-9]+)?)$")
+    tscale_re = re.compile(r"--time-scale\s+([^\s\"\'\\;]+|\"[^\"]+\")")
+
+    for sh in sorted((repo_root / "scripts").glob("*.sh")):
+        text = sh.read_text(encoding="utf-8")
+        has_exit_trap = bool(re.search(r"\btrap\s+\S+\s+EXIT\b", text))
+        num_vars = {}
+        logical_lines = _iter_logical_sh_lines(text)
+        for _ln, line in logical_lines:
+            m_asg = assign_re.match(line)
+            if m_asg:
+                num_vars[m_asg.group(1)] = float(m_asg.group(2))
+
+        for ln, line in logical_lines:
+            if "benign_iot_generator.py" not in line:
+                continue
+            if re.search(r"\b(pkill|pgrep)\b", line):
+                continue
+
+            has_timeout = bool(re.search(r"\btimeout\s+", line))
+            is_bg = line.endswith("&")
+            if not (has_timeout or (is_bg and has_exit_trap)):
+                errors.append(
+                    f"{sh.name}:{ln}: benign_iot_generator.py neither wrapped in `timeout` nor backgrounded with EXIT trap: {line}"
+                )
+
+            m_ts = tscale_re.search(line)
+            if m_ts:
+                raw_ts = m_ts.group(1).strip("\"'")
+                if raw_ts.startswith("$"):
+                    vname = raw_ts.lstrip("$").strip("{}")
+                    ts_val = num_vars.get(vname, 999.0)
+                else:
+                    ts_val = float(raw_ts)
+            else:
+                ts_val = 1.0
+
+            if ts_val > 1.0:
+                errors.append(f"{sh.name}:{ln}: --time-scale {ts_val} > 1.0 slows intervals instead of speeding up!")
+    return errors
+
+
+def test_no_netns_exec_gw_in_scripts():
+    errs = check_no_gw_netns(REPO_ROOT)
+    assert errs == [], "\n".join(errs)
+
+
+def test_all_netns_exec_targets_are_valid_topology_namespaces():
+    errs = check_valid_netns_targets(REPO_ROOT)
+    assert errs == [], "\n".join(errs)
+
+
+def test_all_bpf_text_invocations_include_ebpf_header_cflags():
+    errs = check_bpf_text_cflags(REPO_ROOT)
+    assert errs == [], "\n".join(errs)
+
+
+def test_tls_port_single_source_of_truth_and_tcpdump_filter():
+    errs = check_tls_port_agreement(REPO_ROOT)
+    assert errs == [], "\n".join(errs)
+
+
+def test_all_generator_invocations_bounded_and_time_scale_le_1():
+    errs = check_generator_invocations(REPO_ROOT)
+    assert errs == [], "\n".join(errs)
+
+
+def test_check_netns_refs_is_not_tautological_on_fake_gw_script(tmp_path):
+    cnr = _load_module_from_path("_check_netns_refs_mod", REPO_ROOT / "audit" / "check_netns_refs.py")
+    assert "gw" not in cnr.EXPECTED_NETNS
+
+    fake_sh = tmp_path / "fake_gw_bug.sh"
+    fake_sh.write_text("#!/usr/bin/env bash\nip netns exec gw python3 -m ips.engine\n", encoding="utf-8")
+    findings = cnr.check_references(script_paths=[fake_sh])
+    gw_findings = [f for f in findings if "gw" in f[2] and f[3] in {"BLOCKER", "MAJOR"}]
+    assert len(gw_findings) == 1, f"Expected check_netns_refs to flag fake gw script, got: {findings}"
