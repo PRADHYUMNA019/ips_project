@@ -79,6 +79,18 @@ sudo env "PATH=$PATH" bash scripts/verify_linux.sh
 cat results/verify/REPORT.md
 ```
 
+### Automated Post-Pull Verification (`scripts/vm_after_pull.sh`, Prompt 11 Item 7)
+To run preflight, `pytest -q`, netns audit, `S4 -> S6e -> S6c -> S6`, and the **3x repeated S6 equivalence diagnostic study** in one shot:
+
+```bash
+source .venv/bin/activate
+sudo env "PATH=$PATH" bash scripts/vm_after_pull.sh
+```
+
+**What to paste back for review**:
+1. `results/verify/vm_after_pull_<timestamp>.txt` (contains preflight, pytest, netns audit, `S4/S6e/S6c/S6` stage table, and side-by-side 3x `S6` diagnostics table), and
+2. `results/verify/REPORT.md`.
+
 ---
 
 ## Step 6 — Optional: Copy Processed Public Parquet Splits (`IPS_DATA_ROOT`)

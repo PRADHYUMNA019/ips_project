@@ -4,7 +4,7 @@
 > - **Linux S6 Observation Below**: **`USER-REPORTED VM OBSERVATION`** (Ubuntu `resolute`, Linux `7.0.0-38-generic`, Python `3.14.4`, VirtualBox VM, repo commit `ee6ed28` + uncommitted fixes, single run on `2026-12-03`, `n = 11` matched events across `6` offline pcap flows). Antigravity has **not** executed Linux directly.
 > - **Diagnostic Code Verification**: **`UNIT TEST / SYNTHETIC SMOKE`** (`tests/test_schema_and_equivalence.py::test_p11_item4_diagnostics_flags_systematic_skew_on_small_gaps`).
 > - **Pre-Registered Pass/Fail Targets**: **UNCHANGED** (`sizes == 100%`, `dirs == 100%`, `p50 < 200 us`, `p95 < 500 us`, `p99 < 1000 us`, `feature_vec_max_abs_diff < 0.05`). Under these pre-registered targets, the single VM run **FAILS** on timing tail and max feature diff.
-> - **Current Root-Cause Verdict**: **UNKNOWN** pending the 3x diagnostic run (`scripts/equivalence_test.sh`) collecting `results/equivalence/diagnostics.json`.
+> - **Current Root-Cause Verdict**: **UNKNOWN** pending the 3x diagnostic run (`scripts/vm_after_pull.sh`) collecting `results/equivalence/diagnostics.json`.
 
 ---
 
@@ -66,7 +66,7 @@
 
 ## 5. Exact VM Commands to Run 3x & Collect `diagnostics.json`
 
-After pulling `p11-linux-fixes` on the Ubuntu VM, run `scripts/equivalence_test.sh` three times to collect `diagnostics.json`:
+After pulling `p11-linux-fixes` on the Ubuntu VM, run `scripts/vm_after_pull.sh` (or run the 3x loop manually):
 
 ```bash
 for i in 1 2 3; do

@@ -19,6 +19,7 @@ REPO_ROOT = Path(__file__).resolve().parent.parent
 SCRIPTS = [
     "scripts/lib_common.sh",
     "scripts/setup_linux_venv.sh",
+    "scripts/vm_after_pull.sh",
     "scripts/demo.sh",
     "scripts/baseline.sh",
     "scripts/monitor.sh",

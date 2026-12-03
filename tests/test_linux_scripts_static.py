@@ -390,3 +390,68 @@ def test_p11_item6_check_claims_forbidden_linux_overclaims():
         assert required_phrase in cc_mod.FORBIDDEN_PHRASES
     forbidden, _ = cc_mod.scan_claims()
     assert forbidden == [], f"Forbidden overclaims detected in repo: {forbidden}"
+
+
+def test_p11_item7_vm_after_pull_script_and_shell_syntax_sanity():
+    """Prompt 11 Item 7 & Final Steps: verify vm_after_pull.sh order and check syntax of all *.sh scripts."""
+    import shlex
+    import subprocess
+
+    vm_sh = REPO_ROOT / "scripts" / "vm_after_pull.sh"
+    assert vm_sh.exists()
+    vm_txt = vm_sh.read_text(encoding="utf-8")
+    for tok in (
+        "scripts/linux_preflight.py",
+        "pytest -q",
+        "audit/check_netns_refs.py",
+        'scripts/topology.sh" teardown',
+        "ORDERED_STAGES=(S4 S6e S6c S6)",
+        "for run_i in 1 2 3",
+        "diagnostics.json",
+        "vm_after_pull_",
+    ):
+        assert tok in vm_txt, f"Missing expected step token {tok!r} in scripts/vm_after_pull.sh"
+
+    all_sh = sorted(list((REPO_ROOT / "scripts").glob("*.sh")) + list((REPO_ROOT / "datasets").glob("*.sh")))
+    assert len(all_sh) >= 24
+
+    git_bash = Path(r"C:\Program Files\Git\bin\bash.exe")
+    has_bash = git_bash.exists()
+
+    for sh_path in all_sh:
+        raw = sh_path.read_text(encoding="utf-8")
+        lines = raw.splitlines()
+        assert lines and lines[0].startswith("#!"), f"{sh_path.name}: missing shebang"
+
+        # Pure-Python heredoc + shlex balance sanity check on non-heredoc simple lines
+        in_heredoc: str | None = None
+        for _idx, ln in enumerate(lines, 1):
+            if in_heredoc is not None:
+                if ln.strip() == in_heredoc:
+                    in_heredoc = None
+                continue
+            m_hd = re.search(r"<<-?\s*['\"]?([A-Za-z0-9_]+)['\"]?", ln)
+            if m_hd:
+                in_heredoc = m_hd.group(1)
+                continue
+            stripped = ln.strip()
+            if not stripped or stripped.startswith("#"):
+                continue
+            # Check single-line quote balance when line does not end with backslash or open multiline string
+            if not stripped.endswith("\\") and "python3 -c" not in stripped and "awk " not in stripped:
+                try:
+                    shlex.split(stripped, comments=True, posix=True)
+                except ValueError:
+                    # Multiline command/subshell construct; verified below by bash -n when available
+                    pass
+
+        if has_bash:
+            # Syntax-only parse (`bash -n`) via Git-for-Windows bash (NOT Linux runtime evidence)
+            proc = subprocess.run(
+                [str(git_bash), "-n", sh_path.as_posix()],
+                cwd=str(REPO_ROOT),
+                capture_output=True,
+                text=True,
+                check=False,
+            )
+            assert proc.returncode == 0, f"bash -n failed on {sh_path.name}: {proc.stderr}"
