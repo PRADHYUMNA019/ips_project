@@ -247,3 +247,99 @@ def test_check_netns_refs_is_not_tautological_on_fake_gw_script(tmp_path):
     findings = cnr.check_references(script_paths=[fake_sh])
     gw_findings = [f for f in findings if "gw" in f[2] and f[3] in {"BLOCKER", "MAJOR"}]
     assert len(gw_findings) == 1, f"Expected check_netns_refs to flag fake gw script, got: {findings}"
+
+
+def test_p11_item3_harness_self_diagnostics_and_s6c_auditor(tmp_path):
+    """Prompt 11 Item 3: verify timeouts, classes, footer, empty-capture guard, netem check, and S6c CSV audit."""
+    vl_text = (REPO_ROOT / "scripts" / "verify_linux.sh").read_text(encoding="utf-8")
+    assert "STAGE_TIMEOUT=" in vl_text and "DEFAULT_STAGE_TIMEOUT=300" in vl_text
+    assert "FAIL(timeout)" in vl_text
+    assert "STAGE_CLASS=" in vl_text
+    assert "PASS in a PYTHON-UNIT or SYNTHETIC stage is NOT kernel evidence." in vl_text
+    assert 'git -C "$REPO_DIR" rev-parse HEAD' in vl_text
+    assert "status --porcelain" in vl_text
+
+    eq_text = (REPO_ROOT / "scripts" / "equivalence_test.sh").read_text(encoding="utf-8")
+    assert "EMPTY CAPTURE (check filter/interface)" in eq_text
+    assert "S6 COUNTS: generator_connections=" in eq_text
+
+    nm_text = (REPO_ROOT / "scripts" / "netem_sweep.sh").read_text(encoding="utf-8")
+    assert "netem did not run" in nm_text
+    assert "tc qdisc show" in nm_text
+
+    # Test S6c per-instance checkpoint auditor on completed + short + storm cases
+    s6c_mod = _load_module_from_path("_s6c_aud", REPO_ROOT / "audit" / "check_s6c_events.py")
+    import json
+
+    ev_ok = tmp_path / "ok.jsonl"
+    csv_ok = tmp_path / "ok.csv"
+    rows = [
+        # Full flow reaching k=4, 8, 16 -> completed (3 events)
+        {
+            "ip_a": "10.0.1.10",
+            "port_a": 50001,
+            "ip_b": "10.0.2.10",
+            "port_b": 8883,
+            "proto": "TCP",
+            "checkpoint_idx": 0,
+            "valid_len": 4,
+            "first_ts_ns": 100,
+        },
+        {
+            "ip_a": "10.0.1.10",
+            "port_a": 50001,
+            "ip_b": "10.0.2.10",
+            "port_b": 8883,
+            "proto": "TCP",
+            "checkpoint_idx": 1,
+            "valid_len": 8,
+            "first_ts_ns": 100,
+        },
+        {
+            "ip_a": "10.0.1.10",
+            "port_a": 50001,
+            "ip_b": "10.0.2.10",
+            "port_b": 8883,
+            "proto": "TCP",
+            "checkpoint_idx": 2,
+            "valid_len": 16,
+            "first_ts_ns": 100,
+        },
+        # Trailing short flow ending at 6 payload packets -> short flow (1 event, NOT storm)
+        {
+            "ip_a": "10.0.1.20",
+            "port_a": 50002,
+            "ip_b": "10.0.2.10",
+            "port_b": 8883,
+            "proto": "TCP",
+            "checkpoint_idx": 0,
+            "valid_len": 6,
+            "first_ts_ns": 200,
+        },
+    ]
+    ev_ok.write_text("\n".join(json.dumps(r) for r in rows) + "\n", encoding="utf-8")
+    res_ok = s6c_mod.audit_s6c_jsonl(ev_ok, csv_ok)
+    assert res_ok["passed"] is True
+    assert res_ok["completed_flows"] == 1
+    assert res_ok["short_flows"] == 1
+    assert "short flow" in csv_ok.read_text(encoding="utf-8")
+
+    # Storm case: duplicate checkpoint_idx on same instance -> must fail
+    ev_storm = tmp_path / "storm.jsonl"
+    csv_storm = tmp_path / "storm.csv"
+    storm_rows = rows + [
+        {
+            "ip_a": "10.0.1.10",
+            "port_a": 50001,
+            "ip_b": "10.0.2.10",
+            "port_b": 8883,
+            "proto": "TCP",
+            "checkpoint_idx": 2,
+            "valid_len": 16,
+            "first_ts_ns": 100,
+        }
+    ]
+    ev_storm.write_text("\n".join(json.dumps(r) for r in storm_rows) + "\n", encoding="utf-8")
+    res_storm = s6c_mod.audit_s6c_jsonl(ev_storm, csv_storm)
+    assert res_storm["passed"] is False
+    assert len(res_storm["storms"]) >= 1

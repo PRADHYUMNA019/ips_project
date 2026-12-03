@@ -15,16 +15,61 @@ REPORT_FILE="$VERIFY_DIR/REPORT.md"
 mkdir -p "$VERIFY_DIR"
 
 TARGET_STAGE="${1:-ALL}"
+DEFAULT_STAGE_TIMEOUT=300
 
 declare -A STAGE_STATUS
 declare -A STAGE_TIME
 declare -A STAGE_NOTES
+declare -A STAGE_TIMEOUT=(
+    [S0]=60
+    [S1]=600
+    [S2]=180
+    [S3]=420
+    [S4]=180
+    [S5]=180
+    [S5b]=180
+    [S6]=240
+    [S6b]=180
+    [S6c]=240
+    [S6d]=120
+    [S6e-model]=120
+    [S6e]=180
+    [S7]=120
+    [S8]=180
+    [S8b]=240
+    [S9]=300
+    [S10]=300
+    [S11]=180
+)
+declare -A STAGE_CLASS=(
+    [S0]="PYTHON-UNIT"
+    [S1]="PYTHON-UNIT"
+    [S2]="KERNEL-LIVE"
+    [S3]="KERNEL-LIVE"
+    [S4]="KERNEL-LIVE"
+    [S5]="PYTHON-UNIT"
+    [S5b]="PYTHON-UNIT"
+    [S6]="KERNEL-LIVE"
+    [S6b]="PYTHON-UNIT"
+    [S6c]="KERNEL-LIVE"
+    [S6d]="SYNTHETIC/SIMULATION"
+    [S6e-model]="PYTHON-UNIT"
+    [S6e]="KERNEL-LIVE"
+    [S7]="PYTHON-UNIT"
+    [S8]="PYTHON-UNIT"
+    [S8b]="KERNEL-LIVE"
+    [S9]="SYNTHETIC/SIMULATION"
+    [S10]="SYNTHETIC/SIMULATION"
+    [S11]="PYTHON-UNIT"
+)
 STAGES=(S0 S1 S2 S3 S4 S5 S5b S6 S6b S6c S6d S6e-model S6e S7 S8 S8b S9 S10 S11)
 
 run_stage() {
     local sid="$1"
     local sname="$2"
     local fn="$3"
+    local sclass="${STAGE_CLASS[$sid]:-PYTHON-UNIT}"
+    local tlimit="${STAGE_TIMEOUT[$sid]:-$DEFAULT_STAGE_TIMEOUT}"
 
     if [[ "$TARGET_STAGE" != "ALL" && "$TARGET_STAGE" != "$sid" ]]; then
         STAGE_STATUS["$sid"]="SKIP"
@@ -36,24 +81,32 @@ run_stage() {
     local logfile="$VERIFY_DIR/${sid}.log"
     rm -f "$logfile"
     echo "================================================================"
-    echo "[*] Running $sid: $sname"
+    echo "[*] Running $sid [$sclass, timeout=${tlimit}s]: $sname"
     echo "================================================================"
-    local t0
+    local t0 rc t1
     t0=$(date +%s)
-    if "$fn" >"$logfile" 2>&1; then
-        local t1
-        t1=$(date +%s)
+    setsid timeout --signal=TERM --kill-after=5 "$tlimit" bash "${BASH_SOURCE[0]}" --internal-stage "$fn" >"$logfile" 2>&1
+    rc=$?
+    t1=$(date +%s)
+
+    if [[ $rc -eq 0 ]]; then
         STAGE_STATUS["$sid"]="PASS"
         STAGE_TIME["$sid"]="$((t1 - t0))s"
         STAGE_NOTES["$sid"]="$(tail -n 1 "$logfile" | tr '|' '/')"
         echo "[+] $sid PASS ($((t1 - t0))s)"
+    elif [[ $rc -eq 124 || $rc -eq 137 ]]; then
+        pkill -f "benign_iot_generator.py" 2>/dev/null || true
+        STAGE_STATUS["$sid"]="FAIL(timeout)"
+        STAGE_TIME["$sid"]="$((t1 - t0))s"
+        STAGE_NOTES["$sid"]="TIMEOUT after ${tlimit}s — see results/verify/${sid}.log"
+        echo "[!] $sid FAIL(timeout) after $((t1 - t0))s (limit=${tlimit}s) — last 30 lines:"
+        tail -n 30 "$logfile" || true
+        bash "$REPO_DIR/scripts/topology.sh" teardown >/dev/null 2>&1 || true
     else
-        local t1
-        t1=$(date +%s)
         STAGE_STATUS["$sid"]="FAIL"
         STAGE_TIME["$sid"]="$((t1 - t0))s"
-        STAGE_NOTES["$sid"]="FAILED — see results/verify/${sid}.log"
-        echo "[-] $sid FAIL ($((t1 - t0))s) — last 15 lines:"
+        STAGE_NOTES["$sid"]="FAILED (rc=$rc) — see results/verify/${sid}.log"
+        echo "[-] $sid FAIL ($((t1 - t0))s, rc=$rc) — last 15 lines:"
         tail -n 15 "$logfile" || true
     fi
 }
@@ -251,38 +304,11 @@ stage_S6c() {
     kill "$srv_pid" 2>/dev/null || true
     wait "$srv_pid" 2>/dev/null || true
 
-    # Grep engine event log by flow key and assert no event storm & completed flow emits all checkpoints
+    # Audit per-flow-instance checkpoint counts & write results/verify/s6c_flow_counts.csv (Item 3f)
     if [[ -f "$ev_file" ]]; then
-        local total_events
-        total_events=$(grep -c '"checkpoint_idx"' "$ev_file" || echo 0)
-        python3 - "$ev_file" <<'PYEOF'
-import json, sys, yaml
-from collections import Counter
-
-ev_path = sys.argv[1]
-with open("configs/system.yaml", "r") as f:
-    cfg = yaml.safe_load(f)
-num_ckpts = len(cfg["system"].get("checkpoints", [4, 8, 16]))
-
-counts = Counter()
-with open(ev_path, "r") as f:
-    for line in f:
-        if not line.strip():
-            continue
-        ev = json.loads(line)
-        fk = f"{ev['ip_a']}:{ev['port_a']}<->{ev['ip_b']}:{ev['port_b']}/{ev['proto']}"
-        counts[fk] += 1
-
-num_flows = len(counts)
-total_emitted = sum(counts.values())
-print(f"events_emitted={total_emitted} / flows={num_flows} (expected={num_ckpts} per completed flow)")
-assert num_flows > 0, "Zero flows recorded in S6c!"
-for fk, c in counts.items():
-    assert c <= num_ckpts, f"EVENT STORM on flow {fk}: expected <= {num_ckpts} events, got {c}"
-assert any(c == num_ckpts for c in counts.values()), (
-    f"No completed flow emitted all {num_ckpts} checkpoints in S6c (counts={dict(counts)})"
-)
-PYEOF
+        python3 "$REPO_DIR/audit/check_s6c_events.py" \
+            --events "$ev_file" \
+            --csv "$VERIFY_DIR/s6c_flow_counts.csv"
     else
         echo "ERROR: $ev_file was not created by engine"
         return 1
@@ -407,7 +433,8 @@ stage_S8() {
 
 stage_S8b() {
     cd "$REPO_DIR"
-    bash scripts/netem_sweep.sh --dry-run
+    bash scripts/topology.sh create
+    bash scripts/netem_sweep.sh
 }
 
 stage_S9() {
@@ -424,6 +451,14 @@ stage_S11() {
     cd "$REPO_DIR"
     python3 -m ips.data.build_splits --check
 }
+
+if [[ "${1:-}" == "--internal-stage" ]]; then
+    "$2"
+    exit $?
+fi
+
+RUN_START_MARKER="$VERIFY_DIR/.run_start_marker"
+touch "$RUN_START_MARKER"
 
 run_stage "S0"  "Environment & Package Check"                stage_S0
 run_stage "S1"  "Python V1 Unit Test Suite"                  stage_S1
@@ -446,22 +481,35 @@ run_stage "S10" "Drift Guard S1-S5 & Cost-of-Evasion (C3)"   stage_S10
 run_stage "S11" "Dataset Split Integrity & Leakage (WP2b)"   stage_S11
 
 # Write results/verify/REPORT.md
+FULL_HEAD="$(git -C "$REPO_DIR" rev-parse HEAD 2>/dev/null || echo 'unknown')"
+DIRTY_COUNT="$(git -C "$REPO_DIR" status --porcelain 2>/dev/null | wc -l | tr -d ' ')"
+PY_VER="$(python3 --version 2>&1 || echo 'unknown')"
+SUDO_DESC="euid=${EUID} (sudo_user=${SUDO_USER:-none})"
+FRESH_FILES="$(find "$REPO_DIR/results" -type f -newer "$RUN_START_MARKER" ! -name '.run_start_marker' 2>/dev/null | wc -l | tr -d ' ')"
+STALE_FILES="$(find "$REPO_DIR/results" -type f ! -newer "$RUN_START_MARKER" ! -name '.run_start_marker' 2>/dev/null | wc -l | tr -d ' ')"
+
 {
     echo "# Linux Verification Report (\`scripts/verify_linux.sh\`)"
     echo ""
     echo "- **Timestamp**: $(date -u +"%Y-%m-%dT%H:%M:%SZ")"
-    echo "- **Host**: $(uname -srm)"
-    echo "- **Git Commit**: $(git rev-parse --short HEAD 2>/dev/null || echo 'unknown')"
+    echo "- **Kernel / Host**: $(uname -srm)"
+    echo "- **Python Version**: ${PY_VER}"
+    echo "- **Privilege / Sudo**: ${SUDO_DESC}"
+    echo "- **Git Commit (\`HEAD\`)**: \`${FULL_HEAD}\`"
+    echo "- **Dirty Files (\`git status --porcelain | wc -l\`)**: ${DIRTY_COUNT}"
+    echo "- **Results Provenance**: ${FRESH_FILES} file(s) produced by THIS run; ${STALE_FILES} older file(s) pre-dated run start"
     echo ""
-    echo "| Stage | Status | Time | Summary |"
-    echo "|-------|--------|------|---------|"
+    echo "| Stage | Class | Status | Time | Summary |"
+    echo "|-------|-------|--------|------|---------|"
     for s in "${STAGES[@]}"; do
-        echo "| $s | **${STAGE_STATUS[$s]}** | ${STAGE_TIME[$s]} | ${STAGE_NOTES[$s]} |"
+        echo "| $s | \`${STAGE_CLASS[$s]}\` | **${STAGE_STATUS[$s]}** | ${STAGE_TIME[$s]} | ${STAGE_NOTES[$s]} |"
     done
     echo ""
+    echo "> **IMPORTANT**: PASS in a PYTHON-UNIT or SYNTHETIC stage is NOT kernel evidence."
+    echo ""
     for s in "${STAGES[@]}"; do
-        if [[ "${STAGE_STATUS[$s]}" == "FAIL" && -f "$VERIFY_DIR/${s}.log" ]]; then
-            echo "## Failure Tail: $s"
+        if [[ "${STAGE_STATUS[$s]}" == FAIL* && -f "$VERIFY_DIR/${s}.log" ]]; then
+            echo "## Failure Tail: $s (${STAGE_STATUS[$s]})"
             echo '```text'
             tail -n 30 "$VERIFY_DIR/${s}.log"
             echo '```'

@@ -93,18 +93,77 @@ for dev in sensor-01 plug-01; do
     GEN_PIDS+=("$!")
 done
 
+wait_bounded() {
+    local pid="$1"
+    local max_iters="$2"
+    for _ in $(seq 1 "$max_iters"); do
+        if ! kill -0 "$pid" 2>/dev/null; then
+            wait "$pid" 2>/dev/null || true
+            return 0
+        fi
+        sleep 0.25
+    done
+    kill -TERM "$pid" 2>/dev/null || true
+    sleep 0.5
+    kill -KILL "$pid" 2>/dev/null || true
+    wait "$pid" 2>/dev/null || true
+}
+
 for gpid in "${GEN_PIDS[@]}"; do
-    wait "$gpid" || true
+    wait_bounded "$gpid" 110
 done
-wait "$ENGINE_PID" || true
+wait_bounded "$ENGINE_PID" 120
+
 kill -INT "$TCPDUMP_PID" 2>/dev/null || true
-wait "$TCPDUMP_PID" 2>/dev/null || true
+wait_bounded "$TCPDUMP_PID" 24
 sleep 0.5
 
+if [[ ! -f "$PCAP_FILE" ]]; then
+    echo "EMPTY CAPTURE (check filter/interface): $PCAP_FILE missing" >&2
+    exit 2
+fi
+PCAP_BYTES="$(wc -c < "$PCAP_FILE" | tr -d ' ')"
+PKT_COUNT="$(tcpdump -nn -r "$PCAP_FILE" 2>/dev/null | wc -l | tr -d ' ')"
+if [[ "$PCAP_BYTES" -le 24 || "$PKT_COUNT" -lt 20 ]]; then
+    echo "EMPTY CAPTURE (check filter/interface): bytes=${PCAP_BYTES} packets=${PKT_COUNT} (expected >24B and >=20 packets)" >&2
+    exit 2
+fi
+
+GEN_CONNS="$(python3 - "$OUT_DIR" <<'PYEOF'
+import glob, os, re, sys
+total = 0
+for p in glob.glob(os.path.join(sys.argv[1], "gen_*.log")):
+    with open(p, "r", encoding="utf-8", errors="replace") as f:
+        txt = f.read()
+    for m in re.finditer(r"EXIT:\s*msgs=\d+\s+connections=(\d+)", txt):
+        total += int(m.group(1))
+print(total)
+PYEOF
+)"
+
 echo "[*] Running ips/eval/equivalence.py (--early-n 16)..."
+set +e
 python3 "$REPO_DIR/ips/eval/equivalence.py" \
     --pcap "$PCAP_FILE" \
     --events "$EVENTS_FILE" \
     --early-n 16 \
     --out "$OUT_DIR/report.md"
+EQ_RC=$?
+set -e
+
+if [[ -f "$OUT_DIR/report.json" ]]; then
+    python3 - "$OUT_DIR/report.json" "$GEN_CONNS" <<'PYEOF'
+import json, sys
+with open(sys.argv[1], "r", encoding="utf-8") as f:
+    m = json.load(f)
+print(
+    f"[+] S6 COUNTS: generator_connections={sys.argv[2]} "
+    f"pcap_flows={m.get('pcap_flow_count', 0)} "
+    f"kernel_events={m.get('kernel_event_count', 0)} "
+    f"matched={m.get('matched_flows', 0)}"
+)
+PYEOF
+fi
+
+exit "$EQ_RC"
 

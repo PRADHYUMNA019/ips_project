@@ -39,6 +39,7 @@ PROFILES=(
 )
 
 echo "[*] Starting C11 netem impairment sweep on host:${DEV} (dry_run=${DRY_RUN})"
+NETEM_VERIFIED=0
 for prof in "${PROFILES[@]}"; do
     read -r pname d_ms j_ms l_pct r_pct <<< "$prof"
     if [[ "$d_ms" == "0" ]]; then
@@ -49,8 +50,20 @@ for prof in "${PROFILES[@]}"; do
     echo "[+] Profile=${pname}: ${CMD}"
     if [[ "$DRY_RUN" -eq 0 ]]; then
         eval "$CMD"
+        if [[ "$d_ms" != "0" ]]; then
+            QDISC_SHOW="$(tc qdisc show dev "$DEV" 2>&1 || true)"
+            if ! echo "$QDISC_SHOW" | grep -q "netem"; then
+                echo "FAIL: netem did not run on ${DEV} (tc qdisc show output: ${QDISC_SHOW})" >&2
+                exit 1
+            fi
+            NETEM_VERIFIED=$((NETEM_VERIFIED + 1))
+        fi
     fi
 done
+if [[ "$DRY_RUN" -eq 0 && "$NETEM_VERIFIED" -lt 1 ]]; then
+    echo "FAIL: netem did not run (zero impaired profiles verified)" >&2
+    exit 1
+fi
 
 echo "[+] Running offline/simulated feature impairment & ablation analysis (ips/eval/impairment.py)..."
 python3 "$REPO_DIR/ips/eval/impairment.py" --smoke
