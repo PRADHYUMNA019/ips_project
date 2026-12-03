@@ -501,3 +501,75 @@ def test_ctypes_struct_field_offsets_and_python314_layout():
         ev_cls.sizes.offset,
         ev_cls.dirs.offset,
     ) == (0, 4, 5, 6, 7, 8, 12, 16, 18, 20, 24, 26, 28, 32, 36, 40, 48, 56, 176, 208)
+
+
+def test_p11_item4_diagnostics_flags_systematic_skew_on_small_gaps(tmp_path):
+    """SYNTHETIC SMOKE: Inject 1.5 ms constant skew on tiny (<100 us) gaps and verify diagnostics.json/.png."""
+    import json
+
+    sizes = [120, 80, 140, 64, 200, 64, 180, 64]
+    dirs = [0, 1, 0, 1, 0, 1, 0, 1]
+    # Positions 1, 3, 5 are tiny 40 us turnaround gaps; positions 2, 4, 6, 7 are 25 ms gaps
+    kern_iats_ns = [40_000, 25_000_000, 50_000, 25_000_000, 30_000, 25_000_000, 25_000_000]
+    # Inject +1.5 ms (1_500_000 ns) forwarding skew on the tiny 0->1 turnaround gaps
+    pcap_iats_ns = [
+        40_000 + 1_500_000,
+        25_000_000,
+        50_000 + 1_500_000,
+        25_000_000,
+        30_000 + 1_500_000,
+        25_000_000,
+        25_000_000,
+    ]
+
+    pf = {
+        "ip_a": "10.0.1.10",
+        "port_a": 51000,
+        "ip_b": "10.0.2.10",
+        "port_b": 8883,
+        "proto": "TCP",
+        "sizes": sizes,
+        "dirs": dirs,
+        "iat_ns": pcap_iats_ns,
+        "valid_len": 8,
+    }
+    ke = {
+        "ip_a": "10.0.1.10",
+        "port_a": 51000,
+        "ip_b": "10.0.2.10",
+        "port_b": 8883,
+        "proto": "TCP",
+        "valid_len": 8,
+        "checkpoint_idx": 1,
+        "sizes": sizes,
+        "dirs": dirs,
+        "iat_ns": kern_iats_ns,
+    }
+
+    metrics = compare_flows([pf], [ke], early_n=8)
+    # Pre-registered threshold MUST remain un-loosened (1500 us > 1000 us -> FAIL)
+    assert metrics["passed"] is False
+    assert metrics["size_exact_match_rate"] == 1.0
+    assert metrics["dir_exact_match_rate"] == 1.0
+    assert metrics["feature_vec_max_abs_diff"] > 0.15
+    assert metrics["secondary_log_iat_max_diff_ge_100us"] < 0.01
+
+    diag = metrics["diagnostics"]
+    assert diag["first_packet_disagreement_count"] == 0
+    assert "systematic skew on small gaps" in diag["flags"]
+    assert diag["magnitude_bins"]["<100us"]["count"] == 3
+    assert diag["magnitude_bins"]["<100us"]["log_feat_diff_max"] > 0.15
+    assert diag["magnitude_bins"][">10ms"]["log_feat_diff_max"] < 0.01
+
+    report_md = tmp_path / "report.md"
+    write_equivalence_report(metrics, str(report_md), smoke_watermark=True)
+    assert report_md.exists()
+    md_txt = report_md.read_text(encoding="utf-8")
+    assert "secondary metric added after seeing the VM result; the pre-registered pass/fail criterion is unchanged" in md_txt
+
+    diag_json = tmp_path / "diagnostics.json"
+    diag_png = tmp_path / "diagnostics.png"
+    assert diag_json.exists()
+    assert diag_png.exists() and diag_png.stat().st_size > 1000
+    loaded_diag = json.loads(diag_json.read_text(encoding="utf-8"))
+    assert "systematic skew on small gaps" in loaded_diag["flags"]

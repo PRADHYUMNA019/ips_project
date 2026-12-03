@@ -14,6 +14,13 @@ REPO_DIR="$(cd "$SCRIPT_DIR/.." && pwd)"
 # shellcheck source=scripts/lib_common.sh
 source "$SCRIPT_DIR/lib_common.sh"
 OUT_DIR="$REPO_DIR/results/equivalence"
+TS_MODE="default"
+while [[ $# -gt 0 ]]; do
+    case "$1" in
+        --ts-mode) TS_MODE="$2"; shift 2 ;;
+        *) echo "Unknown argument: $1" >&2; exit 1 ;;
+    esac
+done
 mkdir -p "$OUT_DIR"
 
 if [[ $EUID -ne 0 ]]; then
@@ -71,9 +78,20 @@ if [[ "$READY" -ne 1 ]]; then
     exit 1
 fi
 
-echo "[*] Starting tcpdump on v-lan-gw (host namespace, tcp port ${TLS_PORT})..."
-tcpdump --immediate-mode -i v-lan-gw -n -U -w "$PCAP_FILE" "tcp port ${TLS_PORT}" >"$TCPDUMP_LOG" 2>&1 &
-TCPDUMP_PID=$!
+echo "[*] Starting tcpdump on v-lan-gw (host namespace, tcp port ${TLS_PORT}, ts_mode=${TS_MODE})..."
+if [[ "$TS_MODE" == "nano_unsynced" ]]; then
+    tcpdump --immediate-mode --time-stamp-precision=nano -j adapter_unsynced -i v-lan-gw -n -U -w "$PCAP_FILE" "tcp port ${TLS_PORT}" >"$TCPDUMP_LOG" 2>&1 &
+    TCPDUMP_PID=$!
+    sleep 0.5
+    if ! kill -0 "$TCPDUMP_PID" 2>/dev/null; then
+        echo "[!] adapter_unsynced unsupported on v-lan-gw; falling back to --time-stamp-precision=nano"
+        tcpdump --immediate-mode --time-stamp-precision=nano -i v-lan-gw -n -U -w "$PCAP_FILE" "tcp port ${TLS_PORT}" >"$TCPDUMP_LOG" 2>&1 &
+        TCPDUMP_PID=$!
+    fi
+else
+    tcpdump --immediate-mode -i v-lan-gw -n -U -w "$PCAP_FILE" "tcp port ${TLS_PORT}" >"$TCPDUMP_LOG" 2>&1 &
+    TCPDUMP_PID=$!
+fi
 sleep 0.5
 
 echo "[*] Generating >=40 short TLS flows across sensor-01 and plug-01 (--connection reconnect --max-msgs-per-conn 8 --time-scale 0.005)..."

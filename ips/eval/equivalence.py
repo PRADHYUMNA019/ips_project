@@ -20,6 +20,7 @@ Usage:
 import os
 import sys
 import json
+import math
 import argparse
 from collections import defaultdict
 from typing import Any, Dict, List, Optional, Tuple
@@ -145,6 +146,11 @@ def extract_raw_pcap_flows(
     return completed
 
 
+def _scaled_log_iat(iat_us: float) -> float:
+    """Canonical log10(1 + iat_us) / 7.0 clipped to [0, 1.5] (matches ips/features.py:132-134)."""
+    return min(1.5, math.log10(1.0 + max(0.0, float(iat_us))) / 7.0)
+
+
 def compare_flows(
     pcap_flows: List[Dict[str, Any]],
     kernel_events: List[Dict[str, Any]],
@@ -153,7 +159,7 @@ def compare_flows(
     """
     Match offline pcap flows and kernel EARLY_FLOW events by canonical 5-tuple
     across all progressive checkpoints (e.g. k in [4, 8, 16]) and compute
-    size/direction exact-match rates and IAT error quantiles overall and per checkpoint.
+    size/direction exact-match rates, IAT error quantiles, and skew diagnostics.
     """
     pcap_by_key = defaultdict(list)
     for pf in pcap_flows:
@@ -168,8 +174,12 @@ def compare_flows(
     matched_pairs = 0
     size_exact_matches = 0
     dir_exact_matches = 0
+    first_packet_disagreements = 0
     iat_diffs_us: List[float] = []
+    signed_diffs_us: List[float] = []
     vec_max_diffs: List[float] = []
+    pos_diffs_us: Dict[int, List[float]] = defaultdict(list)
+    pair_records: List[Dict[str, Any]] = []
     per_ckpt_stats: Dict[int, Dict[str, Any]] = defaultdict(lambda: {"matched": 0, "size_ok": 0, "dir_ok": 0, "iat_diffs_us": []})
 
     for ckey, k_list in kern_by_key.items():
@@ -205,13 +215,41 @@ def compare_flows(
                 dir_exact_matches += 1
                 c_stat["dir_ok"] += 1
 
+            if k_sizes and p_sizes and (k_sizes[0] != p_sizes[0] or k_dirs[0] != p_dirs[0]):
+                first_packet_disagreements += 1
+
+            flow_label = f"{ckey[0]}:{ckey[1]}<->{ckey[2]}:{ckey[3]}/{ckey[4]}#{inst_idx}@k={k_vlen}"
             k_iats = [int(x) for x in ke.get("iat_ns", [])[: max(0, k_vlen - 1)]]
             p_iats = [int(x) for x in pf.get("iat_ns", [])[: max(0, k_vlen - 1)]]
             min_len = min(len(k_iats), len(p_iats))
             for i in range(min_len):
-                diff_us = abs(k_iats[i] - p_iats[i]) / 1000.0
+                k_us = float(k_iats[i]) / 1000.0
+                p_us = float(p_iats[i]) / 1000.0
+                signed_us = k_us - p_us
+                diff_us = abs(signed_us)
+                feat_diff = abs(_scaled_log_iat(k_us) - _scaled_log_iat(p_us))
+                d_prev = k_dirs[i] if i < len(k_dirs) else -1
+                d_curr = k_dirs[i + 1] if (i + 1) < len(k_dirs) else -1
+                d_trans = f"{d_prev}->{d_curr}" if (d_prev >= 0 and d_curr >= 0) else "unknown"
+
                 iat_diffs_us.append(diff_us)
+                signed_diffs_us.append(signed_us)
                 c_stat["iat_diffs_us"].append(diff_us)
+                pos_diffs_us[i + 1].append(diff_us)
+                pair_records.append(
+                    {
+                        "flow": flow_label,
+                        "checkpoint_valid_len": k_vlen,
+                        "position": i + 1,
+                        "dir_transition": d_trans,
+                        "kernel_iat_us": round(k_us, 3),
+                        "pcap_iat_us": round(p_us, 3),
+                        "abs_diff_us": round(diff_us, 3),
+                        "signed_diff_us": round(signed_us, 3),
+                        "log_iat_feat_diff": round(feat_diff, 6),
+                        "ref_min_iat_us": round(min(k_us, p_us), 3),
+                    }
+                )
 
             k_vec = build_early_vector(k_sizes, k_dirs, [x / 1e6 for x in k_iats], early_n=k_vlen)
             p_vec = build_early_vector(p_sizes, p_dirs, [x / 1e6 for x in p_iats], early_n=k_vlen)
@@ -240,6 +278,121 @@ def compare_flows(
             "iat_diff_p99_us": float(np.percentile(c_iats, 99)) if st["iat_diffs_us"] else 0.0,
         }
 
+    # Diagnostics (Prompt 11 Item 4b)
+    per_position = []
+    for pos in range(1, max(1, early_n)):
+        vals = pos_diffs_us.get(pos, [])
+        if vals:
+            pa = np.array(vals, dtype=np.float64)
+            per_position.append(
+                {
+                    "position": pos,
+                    "count": len(vals),
+                    "p50_us": round(float(np.percentile(pa, 50)), 3),
+                    "p95_us": round(float(np.percentile(pa, 95)), 3),
+                    "max_us": round(float(np.max(pa)), 3),
+                }
+            )
+        else:
+            per_position.append({"position": pos, "count": 0, "p50_us": 0.0, "p95_us": 0.0, "max_us": 0.0})
+
+    worst_10_pairs = sorted(pair_records, key=lambda r: (-r["log_iat_feat_diff"], -r["abs_diff_us"]))[:10]
+
+    bin_specs = [
+        ("<100us", 0.0, 100.0),
+        ("100us-1ms", 100.0, 1000.0),
+        ("1-10ms", 1000.0, 10000.0),
+        (">10ms", 10000.0, float("inf")),
+    ]
+    magnitude_bins: Dict[str, Dict[str, Any]] = {}
+    for b_name, lo, hi in bin_specs:
+        sub = [r for r in pair_records if lo <= r["ref_min_iat_us"] < hi]
+        if sub:
+            ad = np.array([r["abs_diff_us"] for r in sub], dtype=np.float64)
+            fd = np.array([r["log_iat_feat_diff"] for r in sub], dtype=np.float64)
+            magnitude_bins[b_name] = {
+                "count": len(sub),
+                "abs_diff_p50_us": round(float(np.percentile(ad, 50)), 3),
+                "abs_diff_p95_us": round(float(np.percentile(ad, 95)), 3),
+                "log_feat_diff_p95": round(float(np.percentile(fd, 95)), 6),
+                "log_feat_diff_max": round(float(np.max(fd)), 6),
+            }
+        else:
+            magnitude_bins[b_name] = {
+                "count": 0,
+                "abs_diff_p50_us": 0.0,
+                "abs_diff_p95_us": 0.0,
+                "log_feat_diff_p95": 0.0,
+                "log_feat_diff_max": 0.0,
+            }
+
+    if signed_diffs_us:
+        sa = np.array(signed_diffs_us, dtype=np.float64)
+        signed_summary: Dict[str, Any] = {
+            "count": len(signed_diffs_us),
+            "mean_us": round(float(np.mean(sa)), 3),
+            "median_us": round(float(np.median(sa)), 3),
+            "std_us": round(float(np.std(sa)), 3),
+            "p05_us": round(float(np.percentile(sa, 5)), 3),
+            "p95_us": round(float(np.percentile(sa, 95)), 3),
+            "frac_positive": round(float(np.mean(sa > 0)), 4),
+            "frac_negative": round(float(np.mean(sa < 0)), 4),
+        }
+    else:
+        signed_summary = {
+            "count": 0,
+            "mean_us": 0.0,
+            "median_us": 0.0,
+            "std_us": 0.0,
+            "p05_us": 0.0,
+            "p95_us": 0.0,
+            "frac_positive": 0.0,
+            "frac_negative": 0.0,
+        }
+
+    by_trans: Dict[str, Dict[str, float]] = {}
+    for label, pred in (
+        ("same_dir", lambda dt: dt in ("0->0", "1->1")),
+        ("dir_0_to_1", lambda dt: dt == "0->1"),
+        ("dir_1_to_0", lambda dt: dt == "1->0"),
+    ):
+        vals_t = [r["signed_diff_us"] for r in pair_records if pred(r["dir_transition"])]
+        if vals_t:
+            ta = np.array(vals_t, dtype=np.float64)
+            by_trans[label] = {
+                "count": float(len(vals_t)),
+                "median_signed_us": round(float(np.median(ta)), 3),
+                "p95_abs_us": round(float(np.percentile(np.abs(ta), 95)), 3),
+            }
+        else:
+            by_trans[label] = {"count": 0.0, "median_signed_us": 0.0, "p95_abs_us": 0.0}
+    signed_summary["by_dir_transition"] = by_trans
+
+    diag_flags: List[str] = []
+    b_small = magnitude_bins["<100us"]
+    b_large = magnitude_bins[">10ms"]
+    if (
+        b_small["count"] > 0
+        and b_small["abs_diff_p50_us"] >= 200.0
+        and b_small["log_feat_diff_max"] >= 0.05
+        and (b_large["count"] == 0 or b_large["log_feat_diff_max"] < 0.05)
+    ):
+        diag_flags.append("systematic skew on small gaps")
+    if first_packet_disagreements > 0:
+        diag_flags.append("first-packet disagreement between kernel and pcap")
+
+    ge_100_diffs = [r["log_iat_feat_diff"] for r in pair_records if r["ref_min_iat_us"] >= 100.0]
+    secondary_ge_100 = float(max(ge_100_diffs)) if ge_100_diffs else 0.0
+
+    diagnostics = {
+        "first_packet_disagreement_count": first_packet_disagreements,
+        "flags": diag_flags,
+        "per_position": per_position,
+        "worst_10_pairs": worst_10_pairs,
+        "magnitude_bins": magnitude_bins,
+        "signed_diff_summary": signed_summary,
+    }
+
     return {
         "pcap_flow_count": len(pcap_flows),
         "kernel_event_count": len(kernel_events),
@@ -251,17 +404,122 @@ def compare_flows(
         "iat_diff_p99_us": iat_p99,
         "iat_diff_max_us": iat_max,
         "feature_vec_max_abs_diff": float(np.max(vec_max_diffs)) if vec_max_diffs else 0.0,
+        "secondary_log_iat_max_diff_ge_100us": round(secondary_ge_100, 6),
         "per_checkpoint": per_checkpoint_summary,
+        "diagnostics": diagnostics,
         "passed": (
             matched_pairs > 0 and size_match_rate == 1.0 and dir_match_rate == 1.0 and iat_p99 <= 1000.0  # within 1 ms (1000 us) p99
         ),
     }
 
 
-def write_equivalence_report(metrics: Dict[str, Any], out_md_path: str):
-    """Write human-readable equivalence report to Markdown and JSON."""
-    os.makedirs(os.path.dirname(os.path.abspath(out_md_path)), exist_ok=True)
+def write_diagnostics_artifacts(
+    metrics: Dict[str, Any],
+    out_dir: str,
+    smoke_watermark: bool = False,
+) -> Tuple[str, str]:
+    """Write diagnostics.json and diagnostics.png alongside the equivalence report (Prompt 11 Item 4b)."""
+    os.makedirs(out_dir, exist_ok=True)
+    diag = metrics.get("diagnostics", {})
+    diag_payload = {
+        "passed_preregistered": bool(metrics.get("passed", False)),
+        "matched_flows": metrics.get("matched_flows", 0),
+        "feature_vec_max_abs_diff": metrics.get("feature_vec_max_abs_diff", 0.0),
+        "secondary_log_iat_max_diff_ge_100us": metrics.get("secondary_log_iat_max_diff_ge_100us", 0.0),
+        "data_label": "SYNTHETIC SMOKE (pipeline demonstration only)" if smoke_watermark else "EQUIVALENCE DIAGNOSTICS",
+        **diag,
+    }
+    diag_json_path = os.path.join(out_dir, "diagnostics.json")
+    with open(diag_json_path, "w", encoding="utf-8") as f:
+        json.dump(diag_payload, f, indent=2)
+
+    diag_png_path = os.path.join(out_dir, "diagnostics.png")
+    try:
+        import matplotlib
+
+        matplotlib.use("Agg")
+        import matplotlib.pyplot as plt
+
+        fig, axes = plt.subplots(2, 2, figsize=(11, 8))
+        pos_list = diag.get("per_position", [])
+        xs = [p["position"] for p in pos_list]
+        axes[0, 0].plot(xs, [p["p50_us"] for p in pos_list], marker="o", label="p50 (us)")
+        axes[0, 0].plot(xs, [p["p95_us"] for p in pos_list], marker="s", label="p95 (us)")
+        axes[0, 0].plot(xs, [p["max_us"] for p in pos_list], marker="^", label="max (us)")
+        axes[0, 0].set_title("Per-Position |IAT_kernel - IAT_pcap|")
+        axes[0, 0].set_xlabel("IAT Position (1..N-1)")
+        axes[0, 0].set_ylabel("Abs Diff (us)")
+        axes[0, 0].legend(fontsize=8)
+
+        mb = diag.get("magnitude_bins", {})
+        b_names = ["<100us", "100us-1ms", "1-10ms", ">10ms"]
+        b_vals = [mb.get(k, {}).get("log_feat_diff_max", 0.0) for k in b_names]
+        axes[0, 1].bar(b_names, b_vals, color="#2b6cb0")
+        axes[0, 1].axhline(0.05, color="red", linestyle="--", linewidth=1.0, label="0.05 target")
+        axes[0, 1].set_title("Max Normalized log-IAT Diff by True IAT Bin")
+        axes[0, 1].set_ylabel("|Δ log10(1+IAT)/7|")
+        axes[0, 1].legend(fontsize=8)
+
+        sd = diag.get("signed_diff_summary", {})
+        bt = sd.get("by_dir_transition", {})
+        t_labels = ["same_dir", "dir_0_to_1", "dir_1_to_0"]
+        t_meds = [bt.get(k, {}).get("median_signed_us", 0.0) for k in t_labels]
+        axes[1, 0].bar(t_labels, t_meds, color="#2f855a")
+        axes[1, 0].axhline(0.0, color="black", linewidth=0.8)
+        axes[1, 0].set_title("Median Signed (IAT_kernel - IAT_pcap) by Dir Flip")
+        axes[1, 0].set_ylabel("Signed Diff (us)")
+
+        worst = diag.get("worst_10_pairs", [])
+        if worst:
+            axes[1, 1].scatter(
+                [max(0.1, w["ref_min_iat_us"]) for w in worst],
+                [w["log_iat_feat_diff"] for w in worst],
+                color="#c53030",
+            )
+            axes[1, 1].set_xscale("log")
+        axes[1, 1].axhline(0.05, color="red", linestyle="--", linewidth=1.0)
+        axes[1, 1].set_title("Worst-10 Pairs: Feature Diff vs Min IAT (us)")
+        axes[1, 1].set_xlabel("min(IAT_kernel, IAT_pcap) [us, log]")
+        axes[1, 1].set_ylabel("|Δ log10(1+IAT)/7|")
+
+        if smoke_watermark:
+            fig.text(
+                0.5,
+                0.5,
+                "SYNTHETIC SMOKE DATA — NOT A RESULT",
+                fontsize=20,
+                color="gray",
+                alpha=0.35,
+                ha="center",
+                va="center",
+                rotation=25,
+                weight="bold",
+            )
+
+        fig.tight_layout()
+        fig.savefig(diag_png_path, dpi=140)
+        plt.close(fig)
+    except Exception as exc:
+        print(f"[!] Warning: failed to render {diag_png_path}: {exc}", file=sys.stderr)
+
+    return diag_json_path, diag_png_path
+
+
+def write_equivalence_report(
+    metrics: Dict[str, Any],
+    out_md_path: str,
+    smoke_watermark: bool = False,
+):
+    """Write human-readable equivalence report to Markdown, JSON, diagnostics.json, and diagnostics.png."""
+    abs_md = os.path.abspath(out_md_path)
+    out_dir = os.path.dirname(abs_md)
+    os.makedirs(out_dir, exist_ok=True)
     status_str = "PASS" if metrics["passed"] else "FAIL"
+    sec_val = float(metrics.get("secondary_log_iat_max_diff_ge_100us", 0.0))
+    diag = metrics.get("diagnostics", {})
+    flags_str = ", ".join(diag.get("flags", [])) if diag.get("flags") else "none"
+    sd = diag.get("signed_diff_summary", {})
+
     lines = [
         "# Kernel-vs-Offline Feature Equivalence Report (N6)",
         "",
@@ -280,14 +538,69 @@ def write_equivalence_report(metrics: Dict[str, Any], out_md_path: str):
         f"| `|IAT_kernel - IAT_pcap|` p95 | {metrics['iat_diff_p95_us']:.2f} us | < 500 us |",
         f"| `|IAT_kernel - IAT_pcap|` p99 | {metrics['iat_diff_p99_us']:.2f} us | < 1000 us |",
         f"| Max Normalized Feature Vector Diff | {metrics['feature_vec_max_abs_diff']:.6f} | < 0.05 |",
+        f"| Secondary `log_iat` Max Diff (excluding gaps < 100 us) | {sec_val:.6f} | exploratory |",
         "",
+        "> **Disclosure**: secondary metric added after seeing the VM result; the pre-registered pass/fail criterion is unchanged"
+        + (" and currently FAILS." if not metrics["passed"] else "."),
+        "",
+        "## Timing & Feature-Skew Diagnostics (Prompt 11 Item 4b)",
+        "",
+        f"- **First-Packet Disagreement Count**: {diag.get('first_packet_disagreement_count', 0)}",
+        f"- **Automated Diagnostic Flags**: `{flags_str}`",
+        f"- **Signed (`IAT_kernel - IAT_pcap`)**: mean={sd.get('mean_us', 0.0):.2f} us, "
+        f"median={sd.get('median_us', 0.0):.2f} us, p05={sd.get('p05_us', 0.0):.2f} us, p95={sd.get('p95_us', 0.0):.2f} us",
+        "",
+        "### Feature Difference Binned by True IAT Magnitude (`min(kernel, pcap)`)",
+        "",
+        "| IAT Magnitude Bin | Count | `|ΔIAT|` p50 (us) | `|ΔIAT|` p95 (us) | Max `|Δ log_iat|` |",
+        "|-------------------|-------|-------------------|-------------------|-------------------|",
     ]
-    with open(out_md_path, "w", encoding="utf-8") as f:
+    for b_name in ("<100us", "100us-1ms", "1-10ms", ">10ms"):
+        b_row = diag.get("magnitude_bins", {}).get(b_name, {})
+        lines.append(
+            f"| `{b_name}` | {b_row.get('count', 0)} | {b_row.get('abs_diff_p50_us', 0.0):.2f} | "
+            f"{b_row.get('abs_diff_p95_us', 0.0):.2f} | {b_row.get('log_feat_diff_max', 0.0):.6f} |"
+        )
+
+    lines.extend(
+        [
+            "",
+            "### Per-Position IAT Difference (`1..N-1`)",
+            "",
+            "| Position | Count | p50 (us) | p95 (us) | max (us) |",
+            "|----------|-------|----------|----------|----------|",
+        ]
+    )
+    for p_row in diag.get("per_position", []):
+        if p_row.get("count", 0) > 0:
+            lines.append(
+                f"| {p_row['position']} | {p_row['count']} | {p_row['p50_us']:.2f} | {p_row['p95_us']:.2f} | {p_row['max_us']:.2f} |"
+            )
+
+    lines.extend(
+        [
+            "",
+            "### Worst 10 `(flow, position)` Pairs",
+            "",
+            "| Flow | Pos | Dir | Kernel IAT (us) | Pcap IAT (us) | Signed Diff (us) | `|Δ log_iat|` |",
+            "|------|-----|-----|-----------------|---------------|------------------|---------------|",
+        ]
+    )
+    for w in diag.get("worst_10_pairs", []):
+        lines.append(
+            f"| `{w['flow']}` | {w['position']} | `{w['dir_transition']}` | {w['kernel_iat_us']:.2f} | "
+            f"{w['pcap_iat_us']:.2f} | {w['signed_diff_us']:+.2f} | {w['log_iat_feat_diff']:.6f} |"
+        )
+    lines.append("")
+
+    with open(abs_md, "w", encoding="utf-8") as f:
         f.write("\n".join(lines))
 
-    json_path = os.path.splitext(out_md_path)[0] + ".json"
+    json_path = os.path.splitext(abs_md)[0] + ".json"
     with open(json_path, "w", encoding="utf-8") as f:
         json.dump(metrics, f, indent=2)
+
+    write_diagnostics_artifacts(metrics, out_dir, smoke_watermark=smoke_watermark)
 
 
 def resolve_default_early_n() -> int:
@@ -307,13 +620,14 @@ def main():
     parser.add_argument("--events", required=True, help="Path to kernel EARLY_FLOW JSONL file")
     parser.add_argument("--early-n", type=int, default=None, help="Early-packet cutoff (defaults to configs/system.yaml)")
     parser.add_argument("--out", default=os.path.join(REPO_DIR, "results", "equivalence", "report.md"))
+    parser.add_argument("--smoke-watermark", action="store_true", help="Stamp diagnostics.png with SYNTHETIC SMOKE watermark")
     args = parser.parse_args()
     early_n = int(args.early_n) if args.early_n is not None else resolve_default_early_n()
 
     pcap_flows = extract_raw_pcap_flows(args.pcap, early_n=early_n)
     kernel_events = load_kernel_events_jsonl(args.events)
     metrics = compare_flows(pcap_flows, kernel_events, early_n=early_n)
-    write_equivalence_report(metrics, args.out)
+    write_equivalence_report(metrics, args.out, smoke_watermark=bool(args.smoke_watermark))
     print(f"[+] Equivalence report written to {args.out}: {'PASS' if metrics['passed'] else 'FAIL'}")
     if not metrics["passed"]:
         sys.exit(1)
