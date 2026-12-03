@@ -72,7 +72,7 @@ PGIDS+=("$!")
 sleep 1.5
 
 PCAP_LAN="$OUT_DIR/${SESSION_ID}_lan.pcap"
-setsid ip netns exec gw tcpdump -i v-lan-gw -n -U -w "$PCAP_LAN" >"$OUT_DIR/tcpdump_${SESSION_ID}.log" 2>&1 &
+setsid tcpdump -i v-lan-gw -n -U -w "$PCAP_LAN" >"$OUT_DIR/tcpdump_${SESSION_ID}.log" 2>&1 &
 TCPDUMP_PGID="$!"
 PGIDS+=("$TCPDUMP_PGID")
 sleep 1

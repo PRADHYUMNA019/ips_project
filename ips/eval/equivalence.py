@@ -290,17 +290,29 @@ def write_equivalence_report(metrics: Dict[str, Any], out_md_path: str):
         json.dump(metrics, f, indent=2)
 
 
+def resolve_default_early_n() -> int:
+    """Resolve default early_n from configs/system.yaml (fallback 16)."""
+    try:
+        from ips.engine.schema import load_system_config
+
+        cfg = load_system_config()
+        return int(cfg.get("system", {}).get("early_n", 16))
+    except Exception:
+        return 16
+
+
 def main():
     parser = argparse.ArgumentParser(description="Verify kernel-vs-offline feature equivalence")
     parser.add_argument("--pcap", required=True, help="Path to pcap file")
     parser.add_argument("--events", required=True, help="Path to kernel EARLY_FLOW JSONL file")
-    parser.add_argument("--early-n", type=int, default=12)
+    parser.add_argument("--early-n", type=int, default=None, help="Early-packet cutoff (defaults to configs/system.yaml)")
     parser.add_argument("--out", default=os.path.join(REPO_DIR, "results", "equivalence", "report.md"))
     args = parser.parse_args()
+    early_n = int(args.early_n) if args.early_n is not None else resolve_default_early_n()
 
-    pcap_flows = extract_raw_pcap_flows(args.pcap, early_n=args.early_n)
+    pcap_flows = extract_raw_pcap_flows(args.pcap, early_n=early_n)
     kernel_events = load_kernel_events_jsonl(args.events)
-    metrics = compare_flows(pcap_flows, kernel_events, early_n=args.early_n)
+    metrics = compare_flows(pcap_flows, kernel_events, early_n=early_n)
     write_equivalence_report(metrics, args.out)
     print(f"[+] Equivalence report written to {args.out}: {'PASS' if metrics['passed'] else 'FAIL'}")
     if not metrics["passed"]:

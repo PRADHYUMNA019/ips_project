@@ -822,10 +822,10 @@ def run_cli():
 
     engine = IPSEngine(config=cfg, backend=backend, mode_override=args.mode, bypass_override=bypass_ovr)
     os.makedirs(os.path.dirname(os.path.abspath(args.telemetry_out)), exist_ok=True)
-    ev_fp = open(args.events_out, "w", encoding="utf-8") if args.events_out else None
+    if args.events_out:
+        os.makedirs(os.path.dirname(os.path.abspath(args.events_out)), exist_ok=True)
+    ev_fp = None
     tel_fp = open(args.telemetry_out, "w", encoding="utf-8")
-
-    print(f"[*] IPS Engine v2 started | mode={engine.mode} | bypass={engine.bypass_enabled} | xdp_mode={backend.xdp_mode}")
 
     if not args.mock:
 
@@ -842,6 +842,15 @@ def run_cli():
             return 0
 
         backend.bpf["events"].open_ring_buffer(_ringbuf_cb)
+
+    if args.events_out:
+        # Open events_out only after BCC compile, XDP attach, and ring-buffer setup succeed
+        ev_fp = open(args.events_out, "w", encoding="utf-8")
+
+    print(
+        f"[*] IPS Engine v2 started | mode={engine.mode} | bypass={engine.bypass_enabled} | xdp_mode={backend.xdp_mode}",
+        flush=True,
+    )
 
     t_start = time.monotonic()
     last_wd = t_start

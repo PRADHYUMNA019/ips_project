@@ -132,6 +132,13 @@ def _make_payload(device_id: str, profile_name: str, msg_count: int, size: int) 
     return header + (b"x" * (size - len(header)))
 
 
+def _sleep_capped(wait_s: float, start: float, duration_s: float) -> None:
+    """Sleep at most wait_s without overshooting the remaining device duration."""
+    remaining = duration_s - (time.time() - start)
+    if remaining > 0 and wait_s > 0:
+        time.sleep(min(wait_s, remaining))
+
+
 def run_iot_device(
     device_id,
     profile_name,
@@ -143,6 +150,7 @@ def run_iot_device(
     time_scale=1.0,
     legacy_echo=None,
     protocol=None,
+    max_msgs_per_conn=None,
 ):
     """Run a single IoT device over MQTT-TLS, HTTPS, or legacy TLS echo."""
     profile = PROFILES[profile_name]
@@ -169,7 +177,10 @@ def run_iot_device(
 
     while time.time() - start < duration_s:
         try:
-            max_msgs_this_conn = 1 if connection_type == "reconnect" else random.randint(*reconnect_range)
+            if max_msgs_per_conn is not None and int(max_msgs_per_conn) > 0:
+                max_msgs_this_conn = int(max_msgs_per_conn)
+            else:
+                max_msgs_this_conn = 1 if connection_type == "reconnect" else random.randint(*reconnect_range)
             msgs_in_conn = 0
 
             if active_proto == "mqtt" and mqtt is not None:
@@ -196,7 +207,7 @@ def run_iot_device(
                         wait = max(0.02, random.gauss(interval_mean, interval_std))
                         logger.info(f"[{device_id:<12} | MQTT-TLS] Telemetry #{msg_count:03d} ({len(payload)}B) -> next in ~{wait:.2f}s")
                         if time.time() - start < duration_s:
-                            time.sleep(wait)
+                            _sleep_capped(wait, start, duration_s)
                 finally:
                     client.loop_stop()
                     client.disconnect()
@@ -230,7 +241,7 @@ def run_iot_device(
                         wait = max(0.02, random.gauss(interval_mean, interval_std))
                         logger.info(f"[{device_id:<12} | HTTPS-POST] Frame #{msg_count:03d} ({len(body)}B) -> next in ~{wait:.2f}s")
                         if time.time() - start < duration_s:
-                            time.sleep(wait)
+                            _sleep_capped(wait, start, duration_s)
                 finally:
                     try:
                         tls.close()
@@ -263,13 +274,15 @@ def run_iot_device(
                         if random.random() < profile.get("burst_probability", 0.0):
                             burst_cnt = random.randint(*profile.get("burst_count", (1, 3)))
                             for _ in range(burst_cnt):
+                                if time.time() - start >= duration_s:
+                                    break
                                 b_size = random.randint(*sz_range)
                                 burst = bytes(random.getrandbits(8) for _ in range(b_size))
                                 tls.sendall(burst)
-                                time.sleep(random.uniform(0.005, 0.05) * time_scale)
+                                _sleep_capped(random.uniform(0.005, 0.05) * time_scale, start, duration_s)
 
                         if time.time() - start < duration_s:
-                            time.sleep(wait)
+                            _sleep_capped(wait, start, duration_s)
                 finally:
                     try:
                         tls.close()
@@ -279,7 +292,7 @@ def run_iot_device(
         except Exception as e:
             exceptions.append(str(e))
             logger.warning(f"[{device_id}] connection error: {e}")
-            time.sleep(max(0.5, 2.0 * time_scale))
+            _sleep_capped(max(0.5, 2.0 * time_scale), start, duration_s)
 
     logger.info(f"[{device_id}] done, sent {msg_count} messages in {connections} connection(s)")
     if result_holder is not None:
@@ -337,13 +350,19 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description="Benign IoT traffic generator (MQTT-TLS & HTTPS)")
     parser.add_argument("--device-id", help="Single device ID to run")
     parser.add_argument("--profile", help="Profile name (for single device mode)")
-    parser.add_argument("--connection", choices=["persistent", "reconnect"], default="persistent")
+    parser.add_argument("--connection", choices=["persistent", "reconnect"], default=None)
     parser.add_argument("--device-from-config", help="Load device ID profile & connection from devices.yaml")
     parser.add_argument("--server", default="10.0.2.10", help="Server IP")
     parser.add_argument("--port", type=int, default=None, help="Override server port (default: 8883 MQTT, 443 HTTPS)")
     parser.add_argument("--https-port", type=int, default=443, help="HTTPS port for camera uploads")
     parser.add_argument("--duration", type=float, default=3600.0, help="Duration in seconds")
-    parser.add_argument("--time-scale", type=float, default=1.0)
+    parser.add_argument(
+        "--time-scale",
+        type=float,
+        default=1.0,
+        help="Interval multiplier (< 1.0 speeds up, e.g. 0.1 = 10x faster; > 1.0 slows down; default 1.0)",
+    )
+    parser.add_argument("--max-msgs-per-conn", type=int, default=None, help="Override messages per connection before reconnecting")
     parser.add_argument("--legacy-echo", action="store_true", help="Use legacy raw-TLS echo mode instead of MQTT/HTTPS")
     parser.add_argument("--all", action="store_true")
     parser.add_argument("legacy_duration", nargs="?", type=float, default=None)
@@ -364,9 +383,10 @@ if __name__ == "__main__":
             server_ip=args.server,
             server_port=args.port or default_port,
             duration_s=duration,
-            connection_type=cfg.get("connection", "persistent"),
+            connection_type=args.connection or cfg.get("connection", "persistent"),
             time_scale=args.time_scale,
             legacy_echo=args.legacy_echo,
+            max_msgs_per_conn=args.max_msgs_per_conn,
         )
     elif args.device_id and args.profile:
         default_port = args.https_port if (args.profile == "smart_camera" and not args.legacy_echo) else 8883
@@ -376,9 +396,10 @@ if __name__ == "__main__":
             server_ip=args.server,
             server_port=args.port or default_port,
             duration_s=duration,
-            connection_type=args.connection,
+            connection_type=args.connection or "persistent",
             time_scale=args.time_scale,
             legacy_echo=args.legacy_echo,
+            max_msgs_per_conn=args.max_msgs_per_conn,
         )
     else:
         generate_benign_traffic(

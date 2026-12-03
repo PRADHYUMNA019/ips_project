@@ -71,11 +71,11 @@ sudo bash scripts/topology.sh create
 ```
 
 ### Step 3.2: Collect Multi-Session Benign Captures (Sessions 1, 2, 3)
-Use `--time-scale 10` to accelerate collection while preserving distinct inter-arrival distributions across the 4 device classes (`sensor`, `plug`, `thermostat`, `camera`):
+Use `--time-scale 0.1` (10x faster intervals) to accelerate collection while preserving distinct inter-arrival distributions across the 4 device classes (`sensor`, `plug`, `thermostat`, `camera`):
 ```bash
-sudo env "PATH=$VIRTUAL_ENV/bin:$PATH" bash scripts/collect.sh --session benign_s1 --duration 300 --time-scale 10
-sudo env "PATH=$VIRTUAL_ENV/bin:$PATH" bash scripts/collect.sh --session benign_s2 --duration 300 --time-scale 10
-sudo env "PATH=$VIRTUAL_ENV/bin:$PATH" bash scripts/collect.sh --session benign_s3 --duration 300 --time-scale 10
+sudo env "PATH=$VIRTUAL_ENV/bin:$PATH" bash scripts/collect.sh --session benign_s1 --duration 300 --time-scale 0.1
+sudo env "PATH=$VIRTUAL_ENV/bin:$PATH" bash scripts/collect.sh --session benign_s2 --duration 300 --time-scale 0.1
+sudo env "PATH=$VIRTUAL_ENV/bin:$PATH" bash scripts/collect.sh --session benign_s3 --duration 300 --time-scale 0.1
 ```
 
 ### Step 3.3: Collect Attack Captures (Families A1–A5)
@@ -163,7 +163,7 @@ cat docs/RESULTS.md
 | Step | Command | Expected Wall-Clock Time |
 |------|---------|--------------------------|
 | Automated 11-Stage Verification (`S0–S10`) | `sudo bash scripts/verify_linux.sh` | ~2–3 minutes |
-| Benign Sessions 1–3 (`--time-scale 10`) | `scripts/collect.sh` (x3) | ~15 minutes |
+| Benign Sessions 1–3 (`--time-scale 0.1`) | `scripts/collect.sh` (x3) | ~15 minutes |
 | Attack Scenarios A1–A5 | `scripts/run_experiment.sh` | ~10 minutes |
 | Feature Extraction + Model Training + INT8 | `make features && make train` | ~2 minutes |
 | Offline Evaluation + N-Sweep + Calibration | `python3 ips/models/eval_offline.py` | ~2 minutes |

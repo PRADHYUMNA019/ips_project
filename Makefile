@@ -10,7 +10,11 @@ TEST_DATA ?= results/smoke/smoke_quick_test.csv
 
 setup:
 	$(PYTHON) -m pip install --upgrade pip
-	$(PYTHON) -m pip install -r requirements.txt -r requirements-dev.txt -c constraints.txt
+	@if $(PYTHON) -c "import sys; raise SystemExit(0 if sys.version_info >= (3, 14) else 1)"; then \
+		$(PYTHON) -m pip install --only-binary=:all: -r requirements-py314.txt; \
+	else \
+		$(PYTHON) -m pip install -r requirements.txt -r requirements-dev.txt -c constraints.txt; \
+	fi
 
 test:
 	OMP_NUM_THREADS=4 MKL_NUM_THREADS=4 $(PYTHON) -m pytest -q

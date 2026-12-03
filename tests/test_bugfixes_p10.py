@@ -253,3 +253,34 @@ def test_bug08_train_cli_model_dir_and_seed_determinism(tmp_path):
     )
     assert proc.returncode == 0, f"train.py --model-dir failed: {proc.stderr}"
     assert (m_dir / "model_card.json").exists()
+
+
+def test_netns_audit_excludes_stale_gw_namespace():
+    """audit/check_netns_refs.py must pass cleanly and reject any ip netns exec gw refs."""
+    import audit.check_netns_refs as cnr
+
+    assert "gw" not in cnr.EXPECTED_NETNS
+    assert "scripts/equivalence_test.sh" in cnr.SCRIPTS
+    findings = cnr.check_references()
+    severe = [f for f in findings if f[3] in {"BLOCKER", "MAJOR"}]
+    assert severe == [], f"Unexpected netns audit findings: {severe}"
+
+
+def test_https_server_parse_port_accepts_flag_and_positional():
+    """https_server.parse_port supports both `--port 8443` and legacy positional `443`."""
+    from traffic.services.https_server import parse_port
+
+    assert parse_port([]) == 443
+    assert parse_port(["443"]) == 443
+    assert parse_port(["--port", "8443"]) == 8443
+    assert parse_port(["-p", "8444"]) == 8444
+
+
+def test_equivalence_default_early_n_matches_system_config():
+    """ips/eval/equivalence.py defaults --early-n to configs/system.yaml (16), not stale 12."""
+    from ips.engine.schema import load_system_config
+    from ips.eval.equivalence import resolve_default_early_n
+
+    cfg = load_system_config()
+    assert resolve_default_early_n() == int(cfg["system"]["early_n"])
+    assert resolve_default_early_n() == 16

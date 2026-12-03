@@ -12,6 +12,7 @@ import os
 import sys
 import ssl
 import socket
+import time
 import threading
 import tempfile
 import subprocess
@@ -285,12 +286,91 @@ def test_time_scale_speeds_up(tls_server):
         target=run_iot_device,
         args=("test-scale-fast", "_test_scale", tls_server.host, tls_server.port),
         kwargs={
-            "duration_s": 1.2,
+            "duration_s": 2.0,
             "result_holder": res_fast,
-            "time_scale": 0.1,  # 0.05s intervals -> ~15-20 msgs in 1.2s
+            "time_scale": 0.1,  # 0.05s intervals -> ~30-40 msgs in 2.0s (headroom for VM jitter)
         },
     )
     t1.start()
     t1.join(timeout=10)
 
     assert res_fast["msg_count"] >= 8, f"Expected >= 8 messages with time_scale=0.1, got {res_fast.get('msg_count')}"
+
+
+def test_large_time_scale_respects_duration_cap(tls_server):
+    """A huge time_scale or retry backoff must never overshoot duration_s."""
+    PROFILES["_test_slow_cap"] = {
+        "interval_s": (10.0, 0.5),
+        "payload_size": (32, 64),
+        "burst_probability": 0.0,
+        "burst_count": (0, 0),
+        "reconnect_after_msgs": (10, 10),
+    }
+    res_ok = {}
+    t0 = time.time()
+    t_conn = threading.Thread(
+        target=run_iot_device,
+        args=("test-cap-ok", "_test_slow_cap", tls_server.host, tls_server.port),
+        kwargs={
+            "duration_s": 0.6,
+            "result_holder": res_ok,
+            "time_scale": 50.0,
+        },
+    )
+    t_conn.start()
+    t_conn.join(timeout=10)
+    elapsed_ok = time.time() - t0
+    assert not t_conn.is_alive(), "Connected generator thread hung on large time_scale!"
+    assert elapsed_ok < 2.5, f"Connected generator overshot duration_s=0.6s: {elapsed_ok:.2f}s"
+    assert res_ok["msg_count"] >= 1
+
+    # Also verify connection-error backoff respects remaining duration_s
+    s_unused = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
+    s_unused.bind(("127.0.0.1", 0))
+    closed_port = s_unused.getsockname()[1]
+    s_unused.close()
+
+    res_err = {}
+    t1 = time.time()
+    t_err = threading.Thread(
+        target=run_iot_device,
+        args=("test-cap-err", "_test_slow_cap", "127.0.0.1", closed_port),
+        kwargs={
+            "duration_s": 0.6,
+            "result_holder": res_err,
+            "time_scale": 50.0,
+        },
+    )
+    t_err.start()
+    t_err.join(timeout=10)
+    elapsed_err = time.time() - t1
+    assert not t_err.is_alive(), "Error-backoff generator thread hung on large time_scale!"
+    assert elapsed_err < 2.5, f"Error-backoff overshot duration_s=0.6s: {elapsed_err:.2f}s"
+
+
+def test_max_msgs_per_conn_cycles_connections(tls_server):
+    """max_msgs_per_conn forces persistent sockets to cycle after N messages."""
+    PROFILES["_test_max_per_conn"] = {
+        "interval_s": (0.2, 0.02),
+        "payload_size": (32, 64),
+        "burst_probability": 0.0,
+        "burst_count": (0, 0),
+        "reconnect_after_msgs": (50, 50),
+    }
+    res = {}
+    t = threading.Thread(
+        target=run_iot_device,
+        args=("test-cycle", "_test_max_per_conn", tls_server.host, tls_server.port),
+        kwargs={
+            "duration_s": 1.2,
+            "result_holder": res,
+            "connection_type": "persistent",
+            "time_scale": 0.05,
+            "max_msgs_per_conn": 3,
+        },
+    )
+    t.start()
+    t.join(timeout=10)
+
+    assert res["msg_count"] >= 4, f"Expected >= 4 msgs, got {res.get('msg_count')}"
+    assert res["connections"] >= 2, f"Expected >= 2 connections with max_msgs_per_conn=3, got {res.get('connections')}"

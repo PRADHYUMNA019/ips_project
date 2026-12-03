@@ -1,6 +1,6 @@
 # Ubuntu VM Runbook for Prompt 7 (`docs/LINUX_RUNBOOK.md`)
 
-> **Target Environment**: Full Ubuntu **22.04 LTS** or **24.04 LTS** Virtual Machine (VirtualBox / VMware / KVM; **>= 4 vCPUs, >= 6 GB RAM, >= 100 GB disk, Linux kernel >= 5.15 — no WSL2**).
+> **Target Environment**: Full Ubuntu **22.04 LTS**, **24.04 LTS**, or **26.04** Virtual Machine (VirtualBox / VMware / KVM; **>= 4 vCPUs, >= 6 GB RAM, >= 100 GB disk, Linux kernel >= 5.15 — no WSL2**).
 > **Status on Windows Host (`p10-complete`)**: **NOT EXECUTED YET (`V2`)**. Copy-paste these numbered steps inside the Ubuntu VM when starting Prompt 7.
 
 ---
@@ -60,6 +60,7 @@ make setup
 
 **Expected Output**:
 - `python -c "import bcc, torch, onnxruntime, dpkt; print('ALL_DEPS_OK')"` prints `ALL_DEPS_OK`.
+- *(Ubuntu 26.04 / Python 3.14)*: `make setup` automatically selects `pip install --only-binary=:all: -r requirements-py314.txt` so `pandas` and binary ML packages install from prebuilt `cp314` wheels instead of building `pandas==2.2.3` from source.
 
 ---
 
@@ -139,3 +140,4 @@ sudo env "PATH=$PATH" IPS_DATA_ROOT="$HOME/ips_data" bash scripts/verify_linux.s
 | **8** | `RTNETLINK answers: File exists` during `scripts/topology.sh create` | Leftover network namespaces or `veth` links from a previous interrupted run. | Run `sudo bash scripts/topology.sh teardown` (idempotent cleanup) before `create`. |
 | **9** | Generic XDP drops multi-KB TLS records or `bpf_xdp_load_bytes` linearize issues on `veth` | Generic Segmentation Offload / TSO / GRO coalescing >1500 B skbs across virtual `veth` pairs. | Disable offloads on gateway `veth` endpoints: `sudo ethtool -K v-lan-gw gro off gso off tso off && sudo ethtool -K v-wan-gw gro off gso off tso off`, and keep MTU `1500` uniform across all namespaces. |
 | **10** | `Invalid argument (EINVAL)` creating `BPF_RINGBUF_OUTPUT(events, ...)` | Ring-buffer size must be a power-of-two page count in BCC. | Keep `BPF_RINGBUF_OUTPUT(events, 16)` (`16` pages = `64 KiB` in BCC) or verify BCC `BPF_RINGBUF_OUTPUT` page-count semantics (`ebpf/ips_engine.c`). |
+| **11** | `pip install -r requirements.txt` hangs compiling `pandas==2.2.3` from source | Ubuntu 26.04 ships Python 3.14, where `pandas==2.2.3` lacks a prebuilt `cp314` wheel. | Run `make setup` or `pip install --only-binary=:all: -r requirements-py314.txt`. |

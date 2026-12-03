@@ -27,8 +27,8 @@ echo -e "  \033[32m[OK] TLS Server online in netns 'srv' (Listening on 10.0.2.10
 echo -e "       Log output: \033[90mresults/logs/server.log\033[0m"
 
 echo -e "\n\033[1;33m>>> [STAGE 3/6] Starting Benign IoT Telemetry Fleet (12 Devices, 4 Classes) <<<\033[0m"
-sudo ip netns exec sensor-01 nohup python3 traffic/benign_iot_generator.py --device-from-config sensor-01 --duration 600 > results/logs/benign_sensor01.log 2>&1 &
-sudo ip netns exec plug-01 nohup python3 traffic/benign_iot_generator.py --device-from-config plug-01 --duration 600 > results/logs/benign_plug01.log 2>&1 &
+sudo ip netns exec sensor-01 nohup python3 traffic/benign_iot_generator.py --device-from-config sensor-01 --legacy-echo --duration 600 > results/logs/benign_sensor01.log 2>&1 &
+sudo ip netns exec plug-01 nohup python3 traffic/benign_iot_generator.py --device-from-config plug-01 --legacy-echo --duration 600 > results/logs/benign_plug01.log 2>&1 &
 sleep 2
 echo -e "  \033[32m[OK] Simulated IoT device fleet active across isolated namespaces:\033[0m"
 echo -e "       - Smart Cameras (High throughput, bursty: ~800-1400B)"
@@ -56,8 +56,8 @@ sudo ./scripts/xdp.sh detach >/dev/null 2>&1 || true
 echo -e "\n  \033[32m[OK] Fast-path kernel enforcement verified. Detached baseline module.\033[0m"
 
 echo -e "\n\033[1;33m>>> [STAGE 5/6] Automated Two-Tier Inline IPS Closed-Loop Live Run (v2 Engine) <<<\033[0m"
-echo -e "  [1] Starting IPS Closed-Loop Engine v2 (ips.engine) in gw namespace..."
-sudo ip netns exec gw python3 -m ips.engine --config configs/system.yaml --mode enforce > results/logs/engine.log 2>&1 &
+echo -e "  [1] Starting IPS Closed-Loop Engine v2 (ips.engine) in host gateway namespace..."
+sudo python3 -m ips.engine --config configs/system.yaml --mode enforce > results/logs/engine.log 2>&1 &
 ENGINE_PID=$!
 sleep 2.5
 

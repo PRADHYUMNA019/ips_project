@@ -41,12 +41,14 @@ bash "$REPO_DIR/scripts/gen_certs.sh"
 bash "$REPO_DIR/scripts/topology.sh" create
 
 echo "[*] Starting services in srv namespace (Mosquitto TLS 8883 + HTTPS 443)..."
+LEGACY_ECHO=0
 if command -v mosquitto >/dev/null 2>&1; then
     setsid ip netns exec srv mosquitto -c "$REPO_DIR/traffic/services/mosquitto.conf" >"$OUT_DIR/mosquitto.log" 2>&1 &
     PGIDS+=("$!")
 else
     setsid ip netns exec srv python3 "$REPO_DIR/traffic/tls_server.py" >"$OUT_DIR/tls_echo.log" 2>&1 &
     PGIDS+=("$!")
+    LEGACY_ECHO=1
 fi
 setsid ip netns exec srv python3 "$REPO_DIR/traffic/services/https_server.py" 443 >"$OUT_DIR/https.log" 2>&1 &
 PGIDS+=("$!")
@@ -55,11 +57,11 @@ sleep 1.5
 # Start tcpdump on both gateway interfaces
 PCAP_LAN="$OUT_DIR/lan.pcap"
 PCAP_WAN="$OUT_DIR/wan.pcap"
-setsid ip netns exec gw tcpdump -i v-lan-gw -n -U -w "$PCAP_LAN" >"$OUT_DIR/tcpdump_lan.log" 2>&1 &
+setsid tcpdump -i v-lan-gw -n -U -w "$PCAP_LAN" >"$OUT_DIR/tcpdump_lan.log" 2>&1 &
 TCPDUMP_LAN_PG="$!"
 PGIDS+=("$TCPDUMP_LAN_PG")
 
-setsid ip netns exec gw tcpdump -i v-wan-gw -n -U -w "$PCAP_WAN" >"$OUT_DIR/tcpdump_wan.log" 2>&1 &
+setsid tcpdump -i v-wan-gw -n -U -w "$PCAP_WAN" >"$OUT_DIR/tcpdump_wan.log" 2>&1 &
 TCPDUMP_WAN_PG="$!"
 PGIDS+=("$TCPDUMP_WAN_PG")
 sleep 1
@@ -79,7 +81,7 @@ PYEOF
 IFS="|" read -r ENG_EN ENG_MODE ENG_BYPASS <<<"$ENGINE_CFG"
 if [[ "$ENG_EN" == "1" ]]; then
     echo "[*] Starting ips.engine (mode=$ENG_MODE, bypass=$ENG_BYPASS)..."
-    setsid ip netns exec gw python3 -m ips.engine \
+    setsid python3 -m ips.engine \
         --config "$REPO_DIR/configs/system.yaml" \
         --mode "$ENG_MODE" \
         --bypass "$ENG_BYPASS" \
@@ -97,12 +99,18 @@ with open(sys.argv[1], "r", encoding="utf-8") as f:
 print(int(cfg.get("duration_total_s", 120)))
 PYEOF
 )
+ECHO_FLAG=""
+if [[ "$LEGACY_ECHO" -eq 1 ]]; then
+    ECHO_FLAG="--legacy-echo"
+fi
+
 echo "[*] Starting background benign fleet for ${TOTAL_DUR}s..."
 while read -r dev_id dev_ip dev_cls dev_prof dev_conn; do
     [[ -z "$dev_id" ]] && continue
     setsid ip netns exec "$dev_id" python3 "$REPO_DIR/traffic/benign_iot_generator.py" \
         --device-from-config "$dev_id" \
-        --duration "$TOTAL_DUR" >"$OUT_DIR/gen_${dev_id}.log" 2>&1 &
+        --duration "$TOTAL_DUR" \
+        $ECHO_FLAG >"$OUT_DIR/gen_${dev_id}.log" 2>&1 &
     PGIDS+=("$!")
 done < <(bash "$REPO_DIR/scripts/topology.sh" list)
 

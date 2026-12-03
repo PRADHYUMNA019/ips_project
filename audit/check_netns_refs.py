@@ -23,6 +23,7 @@ SCRIPTS = [
     "scripts/run_experiment.sh",
     "scripts/collect.sh",
     "scripts/verify_linux.sh",
+    "scripts/equivalence_test.sh",
     "scripts/capture.sh",
     "scripts/block_ip.sh",
     "scripts/netem_sweep.sh",
@@ -35,7 +36,7 @@ DEVICES_YAML = REPO_ROOT / "configs" / "devices.yaml"
 with open(DEVICES_YAML, "r", encoding="utf-8") as f:
     dev_cfg = yaml.safe_load(f)
 
-EXPECTED_NETNS = {"gw", "srv", "attacker"}
+EXPECTED_NETNS = {"srv", "attacker"}
 REGISTERED_IPS = {"10.0.1.1", "10.0.2.1", "10.0.1.0", "10.0.2.0", "10.0.1.255", "10.0.2.255"}
 
 for dev in dev_cfg.get("devices", []):

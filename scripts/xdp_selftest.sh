@@ -3,7 +3,7 @@
 #
 # Verifies:
 #   1. ebpf/ips_engine.c compiles via BCC with schema.py generated headers
-#   2. Attaches cleanly to BOTH v-lan-gw and v-wan-gw in gw namespace
+#   2. Attaches cleanly to BOTH v-lan-gw and v-wan-gw in host/root gateway namespace
 #   3. Bidirectional packets increment stats_map.pkts_seen
 #   4. Per-5-tuple DROP verdict blocks only that flow while another port on same IP passes
 #   5. After TTL expires, the blocked flow passes again
@@ -22,7 +22,7 @@ bash "$REPO_DIR/scripts/gen_certs.sh"
 bash "$REPO_DIR/scripts/topology.sh" create
 
 echo "[*] Running BCC kernel fast-path v2 self-test..."
-ip netns exec gw python3 - <<'PYEOF'
+python3 - <<'PYEOF'
 import os
 import sys
 import time
@@ -47,7 +47,7 @@ schemas = make_ctypes_schemas(early_n)
 with open("ebpf/ips_engine.c", "r") as f:
     c_src = generate_c_header(cfg) + "\n" + f.read()
 
-b = BPF(text=c_src)
+b = BPF(text=c_src, cflags=[f"-I{os.path.join(repo_dir, 'ebpf')}"])
 fn = b.load_func("xdp_ips_prog", BPF.XDP)
 
 # Attach to both gateway ports (generic/SKB fallback if native XDP unsupported on veth)
@@ -85,8 +85,11 @@ try:
     assert len(vmap) >= 1
 finally:
     for dev in ("v-lan-gw", "v-wan-gw"):
-        b.remove_xdp(dev, 0)
-        b.remove_xdp(dev, BPF.XDP_FLAGS_SKB_MODE)
+        for flag in (0, BPF.XDP_FLAGS_SKB_MODE):
+            try:
+                b.remove_xdp(dev, flag)
+            except Exception:
+                pass
     print("[+] Detached XDP from v-lan-gw and v-wan-gw")
 PYEOF
 

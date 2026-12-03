@@ -111,16 +111,52 @@ stage_S3() {
     cd "$REPO_DIR"
     bash scripts/gen_certs.sh
     bash scripts/topology.sh create
-    ip netns exec srv python3 traffic/services/https_server.py --port 8443 >/dev/null 2>&1 &
-    local srv_pid=$!
+    local https_log="$VERIFY_DIR/s3_https_server.log"
+    local tls_log="$VERIFY_DIR/s3_tls_server.log"
+    local cam_log="$VERIFY_DIR/s3_cam01.log"
+    local sensor_log="$VERIFY_DIR/s3_sensor01.log"
+    rm -f "$https_log" "$tls_log" "$cam_log" "$sensor_log"
+
+    ip netns exec srv python3 traffic/services/https_server.py --port 8443 >"$https_log" 2>&1 &
+    local https_pid=$!
+    ip netns exec srv python3 traffic/tls_server.py >"$tls_log" 2>&1 &
+    local tls_pid=$!
     sleep 1
+
+    ip netns exec cam-01 python3 traffic/benign_iot_generator.py \
+        --device-from-config cam-01 \
+        --https-port 8443 \
+        --connection persistent \
+        --time-scale 0.1 \
+        --duration 4 >"$cam_log" 2>&1
+    local cam_rc=$?
+
     ip netns exec sensor-01 python3 traffic/benign_iot_generator.py \
         --device-from-config sensor-01 \
+        --legacy-echo \
         --connection persistent \
-        --time-scale 50 \
-        --duration 4
-    kill "$srv_pid" 2>/dev/null || true
-    echo "Persistent TLS generator and HTTPS service verified."
+        --time-scale 0.05 \
+        --duration 4 >"$sensor_log" 2>&1
+    local sensor_rc=$?
+
+    kill "$https_pid" "$tls_pid" 2>/dev/null || true
+    wait "$https_pid" "$tls_pid" 2>/dev/null || true
+
+    if [[ $cam_rc -ne 0 || $sensor_rc -ne 0 ]]; then
+        echo "Generator failed in S3 (cam_rc=$cam_rc, sensor_rc=$sensor_rc)"
+        return 1
+    fi
+    if ! grep -q "HTTPS-POST" "$cam_log"; then
+        echo "S3 ERROR: cam-01 did not record any HTTPS-POST requests:"
+        cat "$cam_log" "$https_log" || true
+        return 1
+    fi
+    if ! grep -q "Telemetry #" "$sensor_log"; then
+        echo "S3 ERROR: sensor-01 did not record any TLS Telemetry messages:"
+        cat "$sensor_log" "$tls_log" || true
+        return 1
+    fi
+    echo "Persistent TLS echo (8883) and HTTPS POST (8443) services verified."
 }
 
 stage_S4() {
@@ -159,28 +195,52 @@ stage_S6c() {
     local ev_file="$VERIFY_DIR/s6c_events.jsonl"
     rm -f "$ev_file"
 
-    ip netns exec srv python3 traffic/tls_server.py >/dev/null 2>&1 &
+    ip netns exec srv python3 traffic/tls_server.py >"$VERIFY_DIR/s6c_tls_server.log" 2>&1 &
     local srv_pid=$!
     sleep 1
 
-    ip netns exec gw python3 -m ips.engine \
+    local eng_log="$VERIFY_DIR/s6c_engine.log"
+    rm -f "$eng_log"
+    python3 -m ips.engine \
         --config "$REPO_DIR/configs/system.yaml" \
         --mode observe \
         --events-out "$ev_file" \
-        --duration 12 >/dev/null 2>&1 &
+        --duration 14 >"$eng_log" 2>&1 &
     local eng_pid=$!
-    sleep 2
+
+    local ready=0
+    for _ in $(seq 1 180); do
+        if [[ -f "$ev_file" ]]; then
+            ready=1
+            break
+        fi
+        if ! kill -0 "$eng_pid" 2>/dev/null; then
+            echo "ERROR: Engine exited prematurely in S6c:"
+            cat "$eng_log" || true
+            kill "$srv_pid" 2>/dev/null || true
+            return 1
+        fi
+        sleep 0.25
+    done
+    if [[ "$ready" -ne 1 ]]; then
+        echo "ERROR: Timed out waiting for engine readiness ($ev_file) in S6c:"
+        cat "$eng_log" || true
+        kill "$eng_pid" "$srv_pid" 2>/dev/null || true
+        return 1
+    fi
 
     ip netns exec sensor-01 python3 traffic/benign_iot_generator.py \
         --device-from-config sensor-01 \
+        --legacy-echo \
         --connection persistent \
-        --time-scale 50 \
-        --duration 8 >/dev/null 2>&1 || true
+        --time-scale 0.02 \
+        --duration 6 >"$VERIFY_DIR/s6c_sensor01.log" 2>&1 || true
 
     wait "$eng_pid" || true
     kill "$srv_pid" 2>/dev/null || true
+    wait "$srv_pid" 2>/dev/null || true
 
-    # Grep engine event log by flow key and assert count == NUM_CHECKPOINTS (no event storm)
+    # Grep engine event log by flow key and assert no event storm & completed flow emits all checkpoints
     if [[ -f "$ev_file" ]]; then
         local total_events
         total_events=$(grep -c '"checkpoint_idx"' "$ev_file" || echo 0)
@@ -207,7 +267,10 @@ total_emitted = sum(counts.values())
 print(f"events_emitted={total_emitted} / flows={num_flows} (expected={num_ckpts} per completed flow)")
 assert num_flows > 0, "Zero flows recorded in S6c!"
 for fk, c in counts.items():
-    assert c == num_ckpts, f"EVENT STORM / MISMATCH on flow {fk}: expected exactly {num_ckpts} events, got {c}"
+    assert c <= num_ckpts, f"EVENT STORM on flow {fk}: expected <= {num_ckpts} events, got {c}"
+assert any(c == num_ckpts for c in counts.values()), (
+    f"No completed flow emitted all {num_ckpts} checkpoints in S6c (counts={dict(counts)})"
+)
 PYEOF
     else
         echo "ERROR: $ev_file was not created by engine"
@@ -249,7 +312,7 @@ stage_S6e() {
     # Pick IP/port pairs where numeric, string, and raw little-endian orders differ,
     # write DROP verdict from Python make_flow_key, send real traffic through gw,
     # and assert kernel counter pkts_dropped_verdict increments for every pair.
-    ip netns exec gw python3 - <<'PYEOF'
+    python3 - <<'PYEOF'
 import ctypes, os, socket, subprocess, sys, time
 from bcc import BPF
 
@@ -267,7 +330,7 @@ schemas = make_ctypes_schemas(int(cfg["system"]["early_n"]))
 with open("ebpf/ips_engine.c", "r") as f:
     c_src = generate_c_header(cfg) + "\n" + f.read()
 
-b = BPF(text=c_src)
+b = BPF(text=c_src, cflags=[f"-I{os.path.abspath('ebpf')}"])
 fn = b.load_func("xdp_ips_prog", BPF.XDP)
 for dev in ("v-lan-gw", "v-wan-gw"):
     try:

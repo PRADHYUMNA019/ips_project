@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # scripts/netem_sweep.sh — Network-Impairment Sweep on Gateway Interface (C11 / N11).
 #
-# Injects controlled WAN/Wi-Fi impairments on v-lan-gw inside the gw namespace using tc netem:
+# Injects controlled WAN/Wi-Fi impairments on v-lan-gw on the host gateway using tc netem:
 #   tc qdisc replace dev v-lan-gw root netem delay <d>ms <j>ms loss <l>% reorder <r>%
 # across a grid of delay (5-50 ms), jitter (0-20 ms), loss (0-2%), and reordering (0-5%).
 #
@@ -13,7 +13,6 @@ SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 REPO_DIR="$(dirname "$SCRIPT_DIR")"
 DRY_RUN=0
 DEV="v-lan-gw"
-NS="gw"
 
 while [[ $# -gt 0 ]]; do
     case "$1" in
@@ -25,7 +24,7 @@ done
 
 cleanup_qdisc() {
     if [[ "$DRY_RUN" -eq 0 ]]; then
-        ip netns exec "$NS" tc qdisc del dev "$DEV" root 2>/dev/null || true
+        tc qdisc del dev "$DEV" root 2>/dev/null || true
     fi
 }
 trap cleanup_qdisc EXIT INT TERM
@@ -39,13 +38,13 @@ PROFILES=(
     "severe_wan 50 20 2.0 5.0"
 )
 
-echo "[*] Starting C11 netem impairment sweep on ${NS}:${DEV} (dry_run=${DRY_RUN})"
+echo "[*] Starting C11 netem impairment sweep on host:${DEV} (dry_run=${DRY_RUN})"
 for prof in "${PROFILES[@]}"; do
     read -r pname d_ms j_ms l_pct r_pct <<< "$prof"
     if [[ "$d_ms" == "0" ]]; then
-        CMD="ip netns exec $NS tc qdisc del dev $DEV root || true"
+        CMD="tc qdisc del dev $DEV root || true"
     else
-        CMD="ip netns exec $NS tc qdisc replace dev $DEV root netem delay ${d_ms}ms ${j_ms}ms loss ${l_pct}% reorder ${r_pct}% 50%"
+        CMD="tc qdisc replace dev $DEV root netem delay ${d_ms}ms ${j_ms}ms loss ${l_pct}% reorder ${r_pct}% 50%"
     fi
     echo "[+] Profile=${pname}: ${CMD}"
     if [[ "$DRY_RUN" -eq 0 ]]; then
