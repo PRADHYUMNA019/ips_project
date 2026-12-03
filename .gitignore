@@ -15,6 +15,10 @@ demo/evidence/coverage/
 build/
 dist/
 
+# Runtime-regenerated audit & smoke summaries (Prompt 11 Item 5c: prevent dirty git checkout)
+audit/mutation_results.md
+demo/evidence/smoke/smoke_pipeline_summary.json
+
 # Data / captures
 *.pcap
 *.npy

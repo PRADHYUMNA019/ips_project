@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import argparse
 import os
+import re
 import shutil
 import subprocess
 import sys
@@ -464,7 +465,8 @@ def run_mutation_audit(only_ids: Optional[List[str]] = None) -> List[Dict[str, A
 
             # 3. Run tests with mutation
             mut_rc, mut_out = run_tests_in_dir(tmp_dir, m["tests"], fail_fast=True)
-            last_line = mut_out.splitlines()[-1] if mut_out else ""
+            raw_last = mut_out.splitlines()[-1] if mut_out else ""
+            last_line = re.sub(r"\s+in\s+[0-9.]+s.*$", "", raw_last)
             if mut_rc != 0:
                 print(f"  [KILLED] Tests failed as expected! rc={mut_rc} ({last_line})", flush=True)
                 results.append(

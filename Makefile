@@ -10,8 +10,8 @@ TEST_DATA ?= results/smoke/smoke_quick_test.csv
 
 setup:
 	$(PYTHON) -m pip install --upgrade pip
-	@if $(PYTHON) -c "import sys; raise SystemExit(0 if sys.version_info >= (3, 14) else 1)"; then \
-		$(PYTHON) -m pip install --only-binary=:all: -r requirements-py314.txt; \
+	@if [ "$$(uname -s 2>/dev/null)" = "Linux" ] || $(PYTHON) -c "import sys; raise SystemExit(0 if sys.version_info >= (3, 14) else 1)"; then \
+		$(PYTHON) -m pip install --only-binary=:all: -r requirements-linux.txt; \
 	else \
 		$(PYTHON) -m pip install -r requirements.txt -r requirements-dev.txt -c constraints.txt; \
 	fi

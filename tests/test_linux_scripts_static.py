@@ -343,3 +343,41 @@ def test_p11_item3_harness_self_diagnostics_and_s6c_auditor(tmp_path):
     res_storm = s6c_mod.audit_s6c_jsonl(ev_storm, csv_storm)
     assert res_storm["passed"] is False
     assert len(res_storm["storms"]) >= 1
+
+
+def test_p11_item5_requirements_and_setup_linux_venv():
+    """Prompt 11 Item 5a: verify Linux requirements have relaxed >= bounds, no ==, no +cpu, no -r/-c."""
+    req_linux = (REPO_ROOT / "requirements-linux.txt").read_text(encoding="utf-8")
+    assert "--extra-index-url https://download.pytorch.org/whl/cpu" in req_linux
+    for idx, raw in enumerate(req_linux.splitlines(), 1):
+        line = raw.strip()
+        if not line or line.startswith("#") or line.startswith("--extra-index-url"):
+            continue
+        assert "==" not in line, f"requirements-linux.txt:{idx} must not use exact == pin: {line}"
+        assert "+cpu" not in line, f"requirements-linux.txt:{idx} must not use +cpu local suffix: {line}"
+        assert not line.startswith(("-r ", "-c ")), f"requirements-linux.txt:{idx} must not include -r/-c: {line}"
+
+    req_dev = (REPO_ROOT / "requirements-dev.txt").read_text(encoding="utf-8")
+    for idx, raw in enumerate(req_dev.splitlines(), 1):
+        line = raw.strip()
+        if not line or line.startswith("#"):
+            continue
+        assert not line.startswith(("-r ", "-c ")), f"requirements-dev.txt:{idx} must not include -r/-c: {line}"
+
+    # Across all requirement/constraint files, PEP 440 forbids >= / ~= / > combined with +cpu
+    for fname in ("requirements.txt", "requirements-dev.txt", "requirements-linux.txt", "constraints.txt"):
+        txt = (REPO_ROOT / fname).read_text(encoding="utf-8")
+        for idx, raw in enumerate(txt.splitlines(), 1):
+            line = raw.strip()
+            if not line or line.startswith("#"):
+                continue
+            if any(op in line for op in (">=", "~=", ">")) and "+cpu" in line:
+                raise AssertionError(f"{fname}:{idx} combines >=/~=/> with +cpu: {line}")
+
+    setup_sh = REPO_ROOT / "scripts" / "setup_linux_venv.sh"
+    assert setup_sh.exists()
+    sh_txt = setup_sh.read_text(encoding="utf-8")
+    assert "--system-site-packages" in sh_txt
+    assert "--only-binary=:all:" in sh_txt
+    assert "requirements-linux.txt" in sh_txt
+    assert "import bcc" in sh_txt

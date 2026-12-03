@@ -550,10 +550,15 @@ def main():
     parser.add_argument("--check-determinism", action="store_true", help="Run twice and diff all deterministic artefacts")
     parser.add_argument("--epochs", type=int, default=50)
     parser.add_argument("--seed", type=int, default=42)
+    parser.add_argument(
+        "--fig-dir",
+        default=os.path.join(REPO_DIR, "results", "smoke", "figures"),
+        help="Directory for generated smoke PNGs (defaults to gitignored results/smoke/figures)",
+    )
     args = parser.parse_args()
 
     out_root = os.path.join(REPO_DIR, "results", "smoke", "p8_run1")
-    fig_dir = os.path.join(REPO_DIR, "demo", "figures", "smoke")
+    fig_dir = args.fig_dir
     ev_dir = os.path.join(REPO_DIR, "demo", "evidence", "smoke")
     os.makedirs(ev_dir, exist_ok=True)
 

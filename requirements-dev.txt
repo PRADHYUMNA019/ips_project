@@ -1,5 +1,5 @@
-# Pinned development & static-analysis requirements (Prompt 10 Phase 1.2)
--r requirements.txt
+# Development & static-analysis dependencies (install alongside requirements.txt or requirements-linux.txt).
+# Intentionally contains NO -r or -c directives (Prompt 11 Item 5a).
 ruff==0.17.6
 mypy==2.4.1
 bandit==1.9.4

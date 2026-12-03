@@ -1,143 +1,107 @@
-# Ubuntu VM Runbook for Prompt 7 (`docs/LINUX_RUNBOOK.md`)
+# Ubuntu VM Runbook (`docs/LINUX_RUNBOOK.md`)
 
-> **Target Environment**: Full Ubuntu **22.04 LTS**, **24.04 LTS**, or **26.04** Virtual Machine (VirtualBox / VMware / KVM; **>= 4 vCPUs, >= 6 GB RAM, >= 100 GB disk, Linux kernel >= 5.15 — no WSL2**).
-> **Status on Windows Host (`p10-complete`)**: **NOT EXECUTED YET (`V2`)**. Copy-paste these numbered steps inside the Ubuntu VM when starting Prompt 7.
+> **Target Environment**: Full Ubuntu **22.04 LTS**, **24.04 LTS**, or **26.04 (`resolute`)** Virtual Machine (VirtualBox / VMware / KVM; **>= 4 vCPUs, >= 6 GiB RAM, >= 50 GiB free disk, Linux kernel >= 5.15 — no WSL2**).
+> **Namespace Architecture Note (D1)**: `scripts/topology.sh` creates **14 network namespaces** (`12` IoT devices + `attacker` + `srv`). The inline gateway interfaces `v-lan-gw` (`10.0.1.1/24`) and `v-wan-gw` (`10.0.2.1/24`) live in the **HOST (root) network namespace** — there is **no `gw` namespace**.
 
 ---
 
-## Step 1 — Host / VM Hardware & Sudo Pre-Flight One-Liner
-
-Run inside an Ubuntu VM terminal:
+## Step 1 — Host / VM Hardware & Sudo One-Liner
 
 ```bash
-uname -a; id; nproc; free -g; df -h .; python3 --version; sudo -n true && echo SUDO_OK; grep -c avx2 /proc/cpuinfo
+uname -a; id; nproc; free -g; df -h .; python3 --version; sudo -n true && echo SUDO_OK; grep -c avx2 /proc/cpuinfo || true
 ```
-
-**Expected Output**:
-- `uname -a`: `Linux ... 5.15.0-...` or `6.8.0-... x86_64 GNU/Linux` (**native VM kernel, not WSL2 and not `microsoft`**)
-- `nproc`: `4` or higher
-- `free -g`: `Mem:` total `>= 5` (`6 GB` allocated)
-- `df -h .`: `Avail` `>= 50G` (recommended `>= 100G`)
-- `python3 --version`: `Python 3.10.x` or `Python 3.12.x`
-- `SUDO_OK` (if prompted for password instead, run `sudo -v` first or configure passwordless sudo for the test session)
-- `grep -c avx2`: `>= 1` (enables fast INT8 ONNX Runtime kernels; `0` still runs on scalar fallback if ONNX Runtime wheel supports SSE4.2)
 
 ---
 
-## Step 2 — Install Kernel, eBPF/BCC, and Network Namespace Packages
+## Step 2 — Install Required APT Kernel, eBPF/BCC, and Testbed Packages
 
 ```bash
 sudo apt-get update
 sudo apt-get install -y \
-  clang llvm libbpf-dev "linux-headers-$(uname -r)" \
-  "linux-tools-common" "linux-tools-$(uname -r)" \
-  bpfcc-tools python3-bpfcc \
-  iproute2 ethtool tcpdump hping3 python3-scapy iperf3 \
-  mosquitto mosquitto-clients openssl git make python3-venv python3-pip
+  python3-bpfcc bpfcc-tools libbpf-dev clang llvm \
+  "linux-headers-$(uname -r)" "linux-tools-common" "linux-tools-$(uname -r)" \
+  iproute2 ethtool tcpdump hping3 iperf3 \
+  mosquitto mosquitto-clients python3-scapy \
+  openssl make git python3-venv python3-pip
 ```
 
-**Expected Output**:
-- `clang --version` prints Clang 14–18.
-- `python3 -c "from bcc import BPF; print('BCC_IMPORT_OK')"` prints `BCC_IMPORT_OK`.
-- `ls /lib/modules/$(uname -r)/build/Makefile` exists.
+Verify APT `bcc` works on system Python before creating `.venv`:
+```bash
+python3 -c "from bcc import BPF; print('SYSTEM_BCC_OK')"
+```
 
 ---
 
-## Step 3 — Clone Branch `p10-complete` & Create BCC-Compatible Virtualenv
+## Step 3 — Checkout `p11-linux-fixes` & Build `.venv` (`scripts/setup_linux_venv.sh`)
 
-> **CRITICAL**: Pass `--system-site-packages` to `python3 -m venv` so the APT-installed `python3-bpfcc` (`bcc`) bindings remain importable inside `.venv`!
+> **Why `scripts/setup_linux_venv.sh` instead of Windows `requirements.txt` (D7)**:
+> - `requirements.txt` + `constraints.txt` hold **exact Windows Python 3.12.3 pins** (`pandas==2.2.3`, `torch==2.15.0+cpu`). On Ubuntu 26.04 (`Python 3.14`), `pandas==2.2.3` has no prebuilt `cp314` wheel and compiles from source for many minutes.
+> - `requirements-linux.txt` uses **relaxed `>=` lower bounds** installed with `--only-binary=:all:` and `--extra-index-url https://download.pytorch.org/whl/cpu` (note: PEP 440 forbids combining local version suffixes like `+cpu` with `>=`, so `torch>=2.5.0` is used without `+cpu`).
+> - `requirements-dev.txt` exists only on branches `p10-complete` / `p11-linux-fixes` and later (not on older `p8-demo` / `p9-fixes` branches) and contains no `-r`/`-c` directives.
+> - `.venv` **must** have `include-system-site-packages = true` (`python3 -m venv --system-site-packages .venv`) so APT's `/usr/lib/python3/dist-packages/bcc` is importable inside `.venv`.
 
 ```bash
 git clone https://github.com/PRADHYUMNA019/ips_project.git
 cd ips_project
-git checkout p10-complete
-git checkout -b wp7-linux-real
+git fetch origin
+git checkout p11-linux-fixes
+git pull
 
-python3 -m venv --system-site-packages .venv
+bash scripts/setup_linux_venv.sh
 source .venv/bin/activate
-make setup
 ```
-
-**Expected Output**:
-- `python -c "import bcc, torch, onnxruntime, dpkt; print('ALL_DEPS_OK')"` prints `ALL_DEPS_OK`.
-- *(Ubuntu 26.04 / Python 3.14)*: `make setup` automatically selects `pip install --only-binary=:all: -r requirements-py314.txt` so `pandas` and binary ML packages install from prebuilt `cp314` wheels instead of building `pandas==2.2.3` from source.
 
 ---
 
-## Step 4 — Run Automated Linux Pre-Flight Gate (`scripts/linux_preflight.sh`)
+## Step 4 — Run the Linux Pre-Flight Gate (`scripts/linux_preflight.py`)
+
+Always invoke `.venv/bin/python` explicitly under `sudo` (plain `sudo python3` bypasses `.venv`):
 
 ```bash
-sudo env "PATH=$PATH" VIRTUAL_ENV="$VIRTUAL_ENV" bash scripts/linux_preflight.sh
+sudo .venv/bin/python scripts/linux_preflight.py
 ```
 
-**Expected Output**:
-```text
-[PASS] os_native_linux: Native Linux detected
-[PASS] kernel_version: Kernel 6.8.0-48-generic >= 5.15
-[PASS] btf_vmlinux: /sys/kernel/btf/vmlinux present
-[PASS] kernel_headers: Kernel build headers present
-[PASS] bpftool_and_iproute2: bpftool and iproute2 available
-[PASS] bcc_python: Python bcc module importable
-[PASS] memlock: RLIMIT_MEMLOCK sufficient (unlimited B)
-[PASS] resources: RAM=6.0 GiB (>=4.0), FreeDisk=85.0 GiB (>=20.0)
-[PASS] root_and_veth_xdp: veth created and xdpgeneric flag accepted
-PREFLIGHT STATUS: READY
-```
-*(Do **not** proceed to Step 6 if `PREFLIGHT STATUS: NOT READY` is printed; consult the failure table below.)*
+**Expected Output**: `PREFLIGHT STATUS: READY` (`9/9` checks `[PASS]`). Do not proceed if `NOT READY`.
 
 ---
 
-## Step 5 — Copy Reusable Processed Data (`D:\ips_data\processed`) Into the VM
+## Step 5 — Run Unit Tests & Staged Linux Verification (`scripts/verify_linux.sh`)
 
-Follow [PROMPT7_INPUTS.md](file:///c:/Users/Dell/finalyr_project/docs/PROMPT7_INPUTS.md) to copy `tqh_c2_d_*.parquet`, `iot23_benign_flows.parquet`, and verify SHA-256 checksums so you do **not** re-download the 2.22 GiB public archives inside the VM:
+> **VM Timing & AVX2 Note**: Under VirtualBox guest vCPU scheduling or when the hypervisor masks host `AVX2`, wall-clock timing tests (`tests/test_generator.py`, `S6` IAT p95/p99 tail) and the 3 `INT8`-vs-`FP32` ONNX Runtime kernel latency checks may exhibit higher jitter than bare-metal Linux.
 
 ```bash
-mkdir -p ~/ips_data/processed
-# Example via VirtualBox shared folder mounted at /media/sf_ips_data:
-cp /media/sf_ips_data/processed/*.parquet ~/ips_data/processed/
+# 1. Run Python unit + static script suite inside .venv
+python -m pytest -q
+python audit/check_netns_refs.py
+
+# 2. Run staged Linux verification preserving .venv on PATH under sudo
+sudo env "PATH=$PATH" bash scripts/verify_linux.sh
+cat results/verify/REPORT.md
+```
+
+---
+
+## Step 6 — Optional: Copy Processed Public Parquet Splits (`IPS_DATA_ROOT`)
+
+See [PROMPT7_INPUTS.md](file:///c:/Users/Dell/finalyr_project/docs/PROMPT7_INPUTS.md) to copy `tqh_c2_d_*.parquet` and `iot23_benign_flows.parquet` into `~/ips_data/processed` without re-downloading raw archives:
+
+```bash
 export IPS_DATA_ROOT="$HOME/ips_data"
 python -m pytest tests/test_real_pipeline_contract.py -q
 ```
 
-**Expected Output**: `1 passed`.
-
 ---
 
-## Step 6 — Execute Unit Suite, Topology Bring-Up & Staged Linux Verification
+## Troubleshooting (Exact VM Errors Seen & Fixes)
 
-```bash
-# 1. Verify existing Python unit + property tests pass on Linux
-make audit && make test
-
-# 2. Bring up the 12-device / 14-namespace gateway topology & verify routing
-sudo bash scripts/topology.sh create
-sudo bash scripts/topology.sh show
-
-# 3. Generate ephemeral testbed TLS 1.3 certificates
-bash scripts/gen_certs.sh
-
-# 4. Run staged end-to-end Linux XDP verification harness (S0..S11)
-sudo env "PATH=$PATH" IPS_DATA_ROOT="$HOME/ips_data" bash scripts/verify_linux.sh
-```
-
-**Expected Output**:
-- `BCCKernelBackend` compiles and attaches `ebpf/ips_engine.c` (`xdp_ips_prog`) in `generic-skb` mode onto `v-lan-gw` and `v-wan-gw`.
-- Stages `S0..S11` emit real logs/CSVs under `results/verify/` and `results/system/`.
-
----
-
-## Top 10 Most Likely Linux / VM Failure Modes & Exact Fixes
-
-| # | Symptom / Error Message | Root Cause | Exact Fix |
-|---|---|---|---|
-| **1** | `chdir(/lib/modules/.../build): No such file or directory` during BCC compile | Running kernel was upgraded via `apt`, or `linux-headers-$(uname -r)` was not installed. | Run `sudo apt-get install -y "linux-headers-$(uname -r)"`; if unavailable, `sudo reboot` into the newest installed kernel and re-run. |
-| **2** | `ModuleNotFoundError: No module named 'bcc'` when running under `sudo` or `.venv` | `bcc` (`python3-bpfcc`) is an APT system package, not on PyPI, or `sudo` reset `PYTHONPATH`/`.venv`. | Recreate venv with `python3 -m venv --system-site-packages .venv` and invoke `sudo "$VIRTUAL_ENV/bin/python" -m ips.engine.engine ...`. |
-| **3** | `bpf_prog_load() failed: Permission denied` / verifier log rejection | Packet pointer invalidated after helper call or older kernel (`< 5.8`) lacking `BPF_MAP_TYPE_RINGBUF`. | Ensure kernel `>= 5.15` (`uname -r`); dump full verifier log via `BPF(..., debug=4)` and check `docs/KERNEL_STATIC_CHECKS.md`. |
-| **4** | `Illegal instruction (core dumped)` on `import onnxruntime` or `import torch` | Hypervisor (VirtualBox) masked host `AVX2` instructions from the guest CPU. | Power off VM and run on Windows host: `VBoxManage modifyvm "<VM_NAME>" --nested-hw-virt on` (or enable AVX/AVX2 passthrough); verify `grep -c avx2 /proc/cpuinfo`. |
-| **5** | `RTNETLINK answers: Operation not supported` when attaching XDP to `v-lan-gw` / `virtio` | Virtual `veth` and default `virtio_net` interfaces lack native driver-mode XDP (`flags=0`). | `BCCKernelBackend` automatically falls back to `BPF.XDP_FLAGS_SKB_MODE` (`xdpgeneric`); for manual `ip link`, always use `ip link set dev v-lan-gw xdpgeneric ...`. |
-| **6** | `Operation not permitted (EPERM)` on `ip netns add` or `BPF()` | Running without root (`CAP_NET_ADMIN`, `CAP_BPF`, `CAP_SYS_ADMIN`). | Run topology and engine commands under `sudo` inside the isolated VM. |
-| **7** | `cannot allocate memory (ENOMEM)` when creating `flow_state` / `events` BPF maps | Low `RLIMIT_MEMLOCK` (`ulimit -l` = 64 KB) on older systemd/kernel setups. | Run `ulimit -l unlimited` inside the root shell (or add `LimitMEMLOCK=infinity` to systemd unit). |
-| **8** | `RTNETLINK answers: File exists` during `scripts/topology.sh create` | Leftover network namespaces or `veth` links from a previous interrupted run. | Run `sudo bash scripts/topology.sh teardown` (idempotent cleanup) before `create`. |
-| **9** | Generic XDP drops multi-KB TLS records or `bpf_xdp_load_bytes` linearize issues on `veth` | Generic Segmentation Offload / TSO / GRO coalescing >1500 B skbs across virtual `veth` pairs. | Disable offloads on gateway `veth` endpoints: `sudo ethtool -K v-lan-gw gro off gso off tso off && sudo ethtool -K v-wan-gw gro off gso off tso off`, and keep MTU `1500` uniform across all namespaces. |
-| **10** | `Invalid argument (EINVAL)` creating `BPF_RINGBUF_OUTPUT(events, ...)` | Ring-buffer size must be a power-of-two page count in BCC. | Keep `BPF_RINGBUF_OUTPUT(events, 16)` (`16` pages = `64 KiB` in BCC) or verify BCC `BPF_RINGBUF_OUTPUT` page-count semantics (`ebpf/ips_engine.c`). |
-| **11** | `pip install -r requirements.txt` hangs compiling `pandas==2.2.3` from source | Ubuntu 26.04 ships Python 3.14, where `pandas==2.2.3` lacks a prebuilt `cp314` wheel. | Run `make setup` or `pip install --only-binary=:all: -r requirements-py314.txt`. |
+| Symptom / Exact Error | Root Cause | Exact Fix |
+|---|---|---|
+| `error: externally-managed-environment` on `pip install` | PEP 668 system-Python protection on Ubuntu 24.04 / 26.04. | Never `pip install` into system Python; run `bash scripts/setup_linux_venv.sh` and `source .venv/bin/activate`. |
+| `No module named 'pytest'` or `No module named 'yaml'` under `sudo` | `sudo` resets `PATH` to `/usr/sbin:/usr/bin`, invoking `/usr/bin/python3` instead of `.venv/bin/python`. | Run `sudo env "PATH=$PATH" bash scripts/verify_linux.sh` or `sudo .venv/bin/python ...`. |
+| `ModuleNotFoundError: No module named 'bcc'` inside `.venv` | `.venv` created without `--system-site-packages`, or `python3-bpfcc` APT package missing. | Install `sudo apt-get install -y python3-bpfcc bpfcc-tools` and re-run `bash scripts/setup_linux_venv.sh` (verifies `include-system-site-packages = true`). |
+| `Cannot open network namespace "gw": No such file or directory` | Stale `ip netns exec gw` in pre-`P11.1` scripts (`v-lan-gw`/`v-wan-gw` are in the host namespace). | Pull `p11-linux-fixes` (`P11.1+`); verify `python audit/check_netns_refs.py` prints `Total findings: 0`. |
+| `fatal error: 'generated_constants.h' file not found` during BCC `BPF(text=...)` | Missing `cflags=["-I.../ebpf"]` in inline BCC snippets (`D2`). | Fixed in `P11.1` (`scripts/xdp_selftest.sh` & `scripts/verify_linux.sh` `S6e`). |
+| `EMPTY CAPTURE (check filter/interface)` / `equiv_capture.pcap` is `24 bytes` | Pre-`P11.1` `tcpdump` filtered `tcp port 8443` while `traffic/tls_server.py` listens on `8883` (`D3`). | Fixed in `P11.1` via `scripts/lib_common.sh` (`TLS_PORT` read from `configs/system.yaml`) + `P11.3` empty-capture guard. |
+| `S6c` or `S3` hangs for hundreds of seconds (`1128s` / `115s`) | Pre-`P11.2` scripts passed `--time-scale 50` (50x slower!) and `time.sleep` was uncapped by `--duration` (`D4`). | Fixed in `P11.2` + `P11.3` (sleep cap, `--max-runtime`, `timeout` wrapper, per-stage `STAGE_TIMEOUT`). |
+| `pip install` hangs building `pandas==2.2.3` or rejects `torch>=...+cpu` | No `cp314` wheel for `pandas==2.2.3`; PEP 440 forbids `+cpu` with `>=`. | Use `bash scripts/setup_linux_venv.sh` (`--only-binary=:all: -r requirements-linux.txt`). |
+| `git checkout` blocked by dirty `audit/mutation_results.md` or `smoke_pipeline_summary.json` | Runtime audit/smoke outputs previously overwrote tracked files (`D7` / `Item 5c`). | Both runtime outputs are now untracked & gitignored (`P11.5`); run `git status --porcelain` to verify clean tree. |
