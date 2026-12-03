@@ -113,3 +113,16 @@
   - Regenerated `demo/evidence/INDEX.md`, `demo/evidence/CLAIMS_VS_EVIDENCE.md`, `docs/PAPER_OUTLINE.md` §8, `docs/KNOWN_ISSUES.md`, and `docs/LIMITATIONS.md` §7 with strict separation of `V1`, `V2-compile`, `V3-offline`, and unexecuted `V2` Linux runtime.
   - Completed hostile reviewer audit `docs/SELF_REVIEW.md` (`0` overclaim matches) and honest weighted completion estimate `docs/COMPLETION_STATUS.md` (**`76.0%` overall**, explicitly recording `0%` / `NOT DONE` for live Linux testbed & inline XDP execution).
   - Verified clean `git clone` execution of `scripts\reproduce_all.ps1`, `pytest -q --cov=ips --cov=datasets --cov-branch`, `audit/check_claims.py`, `audit/mutation_runner.py` (`28/28 KILLED`), and `demo\run_demo.ps1` (`demo/evidence/logs/p10_clean_clone_check.log`).
+
+---
+
+## Prompt 11 — First Real Linux VM Run Defect Fixes & Honest Evidence Calibration (`p11-linux-fixes`)
+
+> **Honesty Notice (`Rules R1–R8`)**: Antigravity executed all Prompt-11 work on Windows (`V1`). Every Linux result referenced below is a **`USER-REPORTED VM OBSERVATION`** from the user's Ubuntu `resolute` (`kernel 7.0.0-38-generic`, `Python 3.14.4`) VirtualBox VM run on `2026-12-03` (`docs/LINUX_EVIDENCE.md`):
+> - **`S4` (XDP v2 attach & maps)**: ✅ **`V2` PASS** (`USER-REPORTED VM` after `D1+D2` fix).
+> - **`S6e` (Canonical-key kernel `VERDICT_DROP`)**: ✅ **`V2` PASS** (`USER-REPORTED VM`: `pkts_dropped_verdict` `2 -> 3`).
+> - **`S6` (Kernel-vs-offline equivalence)**: ⚠️ **Partial `FAIL` on timing tail** (`USER-REPORTED VM`: `sizes = 100%`, `dirs = 100%`, `IAT p50 = 4.45 us` on `11` matched events, **`FAIL` on `p95 = 1276.78 us`, `p99 = 2002.97 us`, `max_vec_diff = 0.208850`**; live cause `UNKNOWN` pending 3x `diagnostics.json` run in `docs/EQUIVALENCE_ANALYSIS.md`).
+> - **`S6c` (Flow lifecycle & event-storm guard)** & **`S8b` (live `tc netem`)**: ⏳ **Pending VM re-run** after `P11.1–P11.3` fixes.
+> - **Overall Completion Estimate (`docs/COMPLETION_STATUS.md`)**: Recalibrated from `76.0%` to **`58.5%`** (`55–62%` transparent weighted rubric; end-to-end live Linux detection/throughput/testbed = `0%`).
+
+- **P11.1–P11.6 — DONE (`V1`)**: Fixed `D1–D8` across scripts, generator (`_sleep_capped`, bounded teardown, `--max-runtime`, `57` loopback TLS connections in `18.02s`), harness (`STAGE_TIMEOUT`, `STAGE_CLASS`, `EMPTY CAPTURE`, `netem` check, `audit/check_s6c_events.py`), `ips/eval/equivalence.py` diagnostics (`diagnostics.json`/`.png` + secondary `>=100us` metric with unchanged pre-registered targets), `requirements-linux.txt` + `scripts/setup_linux_venv.sh` + `docs/LINUX_RUNBOOK.md`, untracked generated logs/summaries, and extended `audit/check_claims.py` + `audit/mutation_runner.py` (`32/32` mutants).

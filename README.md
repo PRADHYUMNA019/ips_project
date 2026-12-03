@@ -1,6 +1,6 @@
 # Drift-Resilient On-Device Inline Intrusion Prevention for Encrypted Traffic in Resource-Constrained Smart Systems Against Zero-Day Attacks
 
-> **Scope note (evaluation):** All inline gateway measurements are designed for an emulated resource-constrained Linux gateway (network namespaces + `veth`/bridge + cgroups; XDP in generic mode), and **no Linux kernel or physical embedded gateway run has been executed yet (`V2` pending Prompt 7)**. Current empirical results on Windows (`p10-complete`) cover V1 unit/property/mutation verification, `V2-compile` static eBPF bytecode compilation, and offline analysis of real public datasets (`TQH-C2`, `IoT-23`). Title wording is pending guide approval (`TITLE_DECISION_PENDING`).
+> **Scope note (evaluation):** All inline gateway measurements are designed for an emulated resource-constrained Linux gateway (network namespaces + `veth`/bridge + cgroups; XDP in generic mode; no physical embedded hardware). On `2026-12-03` (`USER-REPORTED VM`, Ubuntu `7.0.0-38-generic`), stage-level XDP attach (`S4`) and verdict-map packet drop (`S6e`) passed (`V2`), whereas `S6` kernel-vs-offline equivalence matched `sizes`/`dirs` (`100%`) but **FAILED pre-registered timing tail targets**, `S6c` awaits re-run, and **end-to-end live Linux detection, throughput/latency, and testbed attack experiments have NOT run (`docs/LINUX_EVIDENCE.md`, overall completion ~58.5% in `docs/COMPLETION_STATUS.md`)**. Current detection metrics come strictly from **lab-emulated, one C2 family (Merlin), 4 test captures, offline** public pcaps (`TQH-C2 D`) plus `IoT-23` benign shift. Title wording is pending guide approval (`TITLE_DECISION_PENDING`).
 
 ## Overview
 
@@ -17,9 +17,10 @@ A two-tier encrypted-traffic Intrusion Prevention System research prototype:
 | Progressive `[4, 8, 16]` INT8 AE + EVT / conformal calibration | ✅ Verified | **V1**: unit + quantization rank tests (`tests/test_models.py`, `tests/test_prop_thresholds.py`, `tests/test_prop_onnx_quantization.py`) |
 | Poisoning-aware drift guard (`G1–G4`) & `SlowC2Tracker` | ✅ Verified | **V1**: unit + bounded-step/rollback property tests (`tests/test_drift_guard.py`, `tests/test_prop_drift_guard.py`) |
 | User-space `IPSEngine`, `MockBPFBackend` & C↔Python ABI sync | ✅ Verified | **V1**: `ebpf/generated_constants.h` + `ips/engine/c_struct_parser.py` + 50-trace C-model parity (`tests/test_kernel_source_invariants.py`) |
-| Kernel fast path (`ebpf/ips_engine.c`, `ebpf/xdp_v1.c`) | ⚠️ Compiled statically, **NOT RUN** | **V2-compile only**: `zig cc -target bpfel-freestanding` (`0` warnings) + 9 static BPF rules (`docs/KERNEL_STATIC_CHECKS.md`). **Never loaded in a Linux kernel yet (`V2`)** |
-| Offline public-dataset evaluation (`TQH-C2 D`, `IoT-23`) | ✅ Offline real data | **V1 / V3-offline**: audited & pre-registered offline experiments (`docs/DATASET_AUDIT.md`, `docs/REPRODUCIBILITY.md`) |
-| Live Linux netns testbed, inline XDP drop/latency & cgroups | ❌ Pending Prompt 7 | **V2 / V3**: scripts written (`scripts/topology.sh`, `scripts/verify_linux.sh`), requires Ubuntu 22.04/24.04 VM (no WSL2) |
+| Kernel fast path (`ebpf/ips_engine.c`, `S4` & `S6e`) | ✅ Stage-level attach & drop (`USER-REPORTED VM`) | **V2 (`USER-REPORTED VM`, `docs/LINUX_EVIDENCE.md`)**: clang/BCC load + verifier pass + `v-lan-gw`/`v-wan-gw` generic XDP attach (`S4`) + canonical `verdict_map` drop `2->3` (`S6e`); `S6c` lifecycle re-run pending |
+| Kernel-vs-offline equivalence (`S6`) | ⚠️ Partial **FAIL** on timing tail | **V2 (`USER-REPORTED VM`, `docs/EQUIVALENCE_ANALYSIS.md`)**: `sizes=100%`, `dirs=100%`, `IAT p50=4.45 us` (`n=11`), **FAIL on `p95=1277 us` / `p99=2003 us` / `max_vec_diff=0.209`**; 3x diagnostic run pending |
+| Offline public-dataset evaluation (`TQH-C2 D`, `IoT-23`) | ✅ Offline real data (scoped) | **V1 / V3-offline**: **lab-emulated, one C2 family (Merlin), 4 test captures, offline** (`docs/RESULTS_OFFLINE.md`, `docs/DATASET_AUDIT.md`) |
+| Live Linux closed-loop ML detection, `A1–A5`, latency & cgroups | ❌ Pending Prompt 7 (`0%`) | **V2 / V3 — NOT DONE**: scripts hardened (`P11.1–P11.7`), no end-to-end live detection or throughput numbers yet (`docs/COMPLETION_STATUS.md`) |
 
 ## Python Version & Quick Start
 
@@ -52,7 +53,7 @@ make test
 make smoke
 ```
 
-*(For full Linux kernel/XDP bring-up inside an Ubuntu 22.04/24.04 VM — no WSL2 — see [`docs/VM_QUICKSTART.md`](docs/VM_QUICKSTART.md).)*
+*(For full Linux kernel/XDP bring-up inside an Ubuntu 22.04/24.04/26.04 VM — no WSL2 — see [`docs/LINUX_RUNBOOK.md`](docs/LINUX_RUNBOOK.md).)*
 
 ## Repository Layout
 
@@ -62,7 +63,7 @@ ips/         Core Python library (features, models, engine, drift guard, offline
 datasets/    Public dataset adapters & resumable SHA-256 downloaders (TQH-C2, IoT-23, CESNET, Kitsune)
 configs/     Single-source-of-truth YAML configs (system.yaml, devices.yaml, drift.yaml)
 scripts/     Windows PowerShell (*.ps1) & Linux bash (*.sh) entrypoints
-audit/       Claims/title/schema consistency checker & 28-mutant adversarial mutation runner
+audit/       Claims/title/schema consistency checker & 32-mutant adversarial mutation runner
 demo/        Deterministic smoke pipeline, real-data offline scripts, figures & evidence logs
 tests/       Unit, regression, and Hypothesis property/fuzz test suites
 docs/        Specifications, audit reports, limitations, consistency & reproducibility docs

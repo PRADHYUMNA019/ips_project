@@ -85,7 +85,7 @@ size: 16:9
 
 | Component | Verification Class | Evidence in Repository |
 |---|---|---|
-| Python pipeline (`ips/`, `datasets/`) | **V1 — Ran on Windows** | `118` tests passed, `84%+` branch coverage, `10/10` deterministic smoke hashes |
+| Python pipeline (`ips/`, `datasets/`) | **V1 — Ran on Windows** | `137` tests passed, `84%+` branch coverage, `10/10` deterministic smoke hashes |
 | C fast path (`ebpf/ips_engine.c`) | **V2-compile — Compiled only** | `zig cc -target bpfel-freestanding` (`0` warnings), 9 BPF AST guards, 50-trace C↔Mock parity |
 | Offline public-data evaluation | **V1 / V3-offline — Real pcaps** | Pre-registered `TQH-C2 D` + `IoT-23` (`demo/evidence/real/*.csv`) |
 | Live Linux XDP drop, latency & cgroups | **V2 — NOT DONE YET** | Ready-to-run `docs/LINUX_RUNBOOK.md` + `scripts/verify_linux.sh` (Prompt 7) |
@@ -96,7 +96,7 @@ size: 16:9
 
 ![w:840](../demo/figures/real/fig1_real_roc_pr_checkpoints.png)
 
-- **RQ1 (`TQH-C2 D` unseen-by-the-model C2, seeds `42–46`)**: `Autoencoder_INT8` `AUROC` = **`0.9658` (`k=4`)**, **`0.9967` (`k=8`, `TPR@0.01 = 0.9852`)**, **`0.9999` (`k=16`, `TPR@0.001 = 0.9944`)** vs. `IsolationForest` **`0.9849`**, `OneClassSVM` **`0.9996`**, `Random` **`0.5083`**.
+- **RQ1 (`TQH-C2 D` unseen-by-the-model C2 — lab-emulated, one C2 family (Merlin), 4 test captures, offline; seeds `42–46`)**: `Autoencoder_INT8` `AUROC` = **`0.9658` (`k=4`)**, **`0.9967` (`k=8`, `TPR@0.01 = 0.9852`)**, **`0.9999` (`k=16`, `TPR@0.001 = 0.9944`)** vs. `IsolationForest` **`0.9849`**, `OneClassSVM` **`0.9996`**, `Random` **`0.5083`**.
 - **RQ2 (`results_delay.csv`)**: Because `36.97%` of real C2 flows end at `14–15` payload packets, `progressive_4_8_16_equal` boosts end-to-end recall from **`0.6309`** (`single_k16`) to **`0.9497`** and cuts leaked C2 packets from **`15.01`** to **`8.15`** (`p50 TTV = 0.016 s` vs. `31.022 s`, benign `FPR = 0.01192`).
 
 ---
@@ -116,7 +116,7 @@ size: 16:9
 - **Static & Security Gates**: `0` `ruff` errors, `0` `mypy` errors, `0` `vulture` findings, `radon` Maintainability Grade `A`, `bandit` `B310` HTTPS guard fixed (`docs/SECURITY_NOTES.md`).
 - **11 Real Bugs Found & Fixed (`RED -> GREEN`, `docs/KNOWN_ISSUES.md`)**:
   - `BUG-01`: strict `3N+8` mask validation; `BUG-06`: single-source `ebpf/generated_constants.h` + C struct offset parser; `BUG-07`: IPv4 fragment guard in C & Python; `P10.5`: user-space event dedup & `SchemaVersionMismatchError`.
-- **Adversarial Mutation Suite (`audit/mutation_runner.py`)**: **`28 / 28` mutants KILLED (`0` survived, `0` invalid)**.
+- **Adversarial Mutation Suite (`audit/mutation_runner.py`)**: **`32 / 32` mutants KILLED (`0` survived, `0` invalid)**.
 
 ---
 

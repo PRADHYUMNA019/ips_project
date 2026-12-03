@@ -1,7 +1,7 @@
 # Repository Artefact & Evidence Index (`demo/evidence/INDEX.md`)
 
-> **Branch**: `p10-complete` (branched from `p9-fixes` `5389414`, never merged to `main`).
-> **Honesty Statement (Rules R1 / R2)**: Every artefact below carries its exact verification label (`UNIT TEST`, `STATIC ANALYSIS`, `V2-compile`, `CI (Linux runner)`, `SYNTHETIC SMOKE`, `REAL PUBLIC DATA`, or `DOCUMENTATION`). **No Linux/kernel/real-testbed result exists yet.**
+> **Branch**: `p11-linux-fixes` (branched from `p10-complete`, never merged to `main`).
+> **Honesty Statement (Rules R1 / R2)**: Every artefact below carries its exact verification label (`UNIT TEST`, `STATIC ANALYSIS`, `V2-compile`, `USER-REPORTED VM V2`, `SYNTHETIC SMOKE`, `REAL PUBLIC DATA`, or `DOCUMENTATION`). Per `P11.5c` & `P11.6d`, raw run logs (`demo/evidence/logs/*.log`), `audit/mutation_results.md`, and `demo/evidence/smoke/smoke_pipeline_summary.json` are gitignored so verification runs never dirty the working tree; regenerate them locally at any time via `powershell -ExecutionPolicy Bypass -File scripts\reproduce_all.ps1` and `python audit/mutation_runner.py`.
 
 | Artefact Path | Evidence Label | Description | Regenerating Command |
 |---|---|---|---|
@@ -39,4 +39,5 @@
 | [review/REVIEW_SLIDES.md](file:///c:/Users/Dell/finalyr_project/review/REVIEW_SLIDES.md) & [review/review_slides.pptx](file:///c:/Users/Dell/finalyr_project/review/review_slides.pptx) | `DOCUMENTATION` + `REAL PUBLIC DATA` | 15-slide Marp & PowerPoint review deck, plus `SPEAKING_SCRIPT.md`, 42-Q&A `VIVA_QA.md`, `GLOSSARY.md`, `ONE_PAGE_SUMMARY.md` | `python scripts/build_review_pptx.py` |
 | [docs/LINUX_RUNBOOK.md](file:///c:/Users/Dell/finalyr_project/docs/LINUX_RUNBOOK.md) & [scripts/linux_preflight.py](file:///c:/Users/Dell/finalyr_project/scripts/linux_preflight.py) | `DOCUMENTATION` + `UNIT TEST` | Ready-to-run Ubuntu 22.04/24.04 runbook, top 10 failure fixes, preflight checker, and `PROMPT7_INPUTS.md` | `python scripts/linux_preflight.py` |
 | [artifacts/models_v1/](file:///c:/Users/Dell/finalyr_project/artifacts/models_v1) | `REAL PUBLIC DATA` (`V1`) | Exported `INT8`/`FP32` ONNX models (`125.1 KiB`), calibration score arrays, `manifest.json`, and `MODEL_CARD.md` | `python -u demo/run_real_offline_p10.py --epochs 50` |
-| [docs/SELF_REVIEW.md](file:///c:/Users/Dell/finalyr_project/docs/SELF_REVIEW.md) & [docs/COMPLETION_STATUS.md](file:///c:/Users/Dell/finalyr_project/docs/COMPLETION_STATUS.md) | `DOCUMENTATION` | Hostile reviewer overclaim audit & honest per-component completion table (`Linux/inline = 0% / NOT DONE`) | Authored in `P10.9` |
+| [docs/SELF_REVIEW.md](file:///c:/Users/Dell/finalyr_project/docs/SELF_REVIEW.md) & [docs/COMPLETION_STATUS.md](file:///c:/Users/Dell/finalyr_project/docs/COMPLETION_STATUS.md) | `DOCUMENTATION` | Hostile reviewer overclaim audit & transparent weighted rubric (`58.5%` overall; end-to-end live Linux = `0%`) | Updated in `P11.6` |
+| [docs/LINUX_EVIDENCE.md](file:///c:/Users/Dell/finalyr_project/docs/LINUX_EVIDENCE.md) & [docs/EQUIVALENCE_ANALYSIS.md](file:///c:/Users/Dell/finalyr_project/docs/EQUIVALENCE_ANALYSIS.md) | `USER-REPORTED VM` + `DOCUMENTATION` | Stage-class separation (`KERNEL-LIVE` vs `PYTHON-UNIT` vs `SYNTHETIC`), `2026-12-03` VM results (`S4`/`S6e` `V2` pass; `S6` timing FAIL), and Hypotheses A/B diagnostics | `python ips/eval/equivalence.py` |

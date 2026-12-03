@@ -82,7 +82,7 @@ Open [`demo/evidence/CLAIMS_VS_EVIDENCE.md`](../demo/evidence/CLAIMS_VS_EVIDENCE
 - **Plan (dates to confirm with guide)**:
   - `[DATE_1]`: Provision Ubuntu 24.04 VM (≥4 vCPU, ≥8 GB RAM, ≥120 GB disk on `D:`/cloud), run Prompt 7 Phases 0–1 (kernel compile, BCC attach, acceptance checks `a–l`).
   - `[DATE_2]`: Prompt 7 Phases 2–3 (download TQH-C2 D 1.8 GB pcap + CESNET subset; pre-register `EXPERIMENT_PLAN.md`; collect real multi-session TLS testbed data).
-  - `[DATE_3]`: Prompt 7 Phases 4–7 (real offline, inline closed-loop ≥10 reps, drift/evasion with ≥5 inline-validated points, final figures & draft paper sections → **80% milestone**).
+  - `[DATE_3]`: Prompt 7 Phases 4–7 (real offline, inline closed-loop ≥10 reps, drift/evasion with ≥5 inline-measured points, final figures & draft paper sections → **80% milestone**).
   - `[DATE_4]`: Remaining 20% (literature review verification, guide-requested ablations, optional physical Raspberry Pi / OpenWrt deployment, camera-ready paper polish).
 
 ---
@@ -100,4 +100,49 @@ Open [`demo/evidence/CLAIMS_VS_EVIDENCE.md`](../demo/evidence/CLAIMS_VS_EVIDENCE
 5. **Why are public datasets used offline only (no pcap replay through the gateway)?**
    - Replaying recorded public pcaps breaks closed-loop TCP/TLS state (retransmissions, congestion control, TLS handshakes cannot react to an inline `XDP_DROP`). Public datasets are therefore strictly offline-only (`Rule H5`).
 6. **What does the remaining 20% (after Prompt 7's 80% milestone) cover?**
-   - Full verified literature review & citations, guide-requested ablations, optional physical embedded hardware validation (Raspberry Pi / OpenWrt router) + libbpf/CO-RE migration, additional public datasets, and camera-ready paper formatting.
+   - Full verified literature review & citations, guide-requested ablations, optional physical embedded hardware deployment (Raspberry Pi / OpenWrt router) + libbpf/CO-RE migration, additional public datasets, and camera-ready paper formatting.
+
+---
+
+## 10. Live Linux Demo Script (5 Minutes — Only Passing Stages + Honest S6 Slide)
+
+> **Scope & Honesty**: Run inside the Ubuntu VM on branch `p11-linux-fixes`. Only run stages already proven to pass (`topology.sh show`, `S4`, `S6e`), then present the honest `S6` finding (`docs/EQUIVALENCE_ANALYSIS.md`) and full verification table (`docs/LINUX_EVIDENCE.md`). Do **not** claim inline ML detection or timing equivalence passed.
+
+1. **Minute 0–1: Preflight & 14-Namespace Gateway Topology (`S2`)**
+   ```bash
+   source .venv/bin/activate
+   sudo .venv/bin/python scripts/linux_preflight.py
+   sudo bash scripts/topology.sh create
+   sudo bash scripts/topology.sh show
+   ```
+   *Point out*: 12 IoT device namespaces (`10.0.1.10..41`), `attacker` (`10.0.1.4`), `srv` (`10.0.2.10`), and host gateway interfaces `v-lan-gw` / `v-wan-gw`.
+2. **Minute 1–2.5: Live BCC Compilation, BPF Verifier Load & Dual-Port XDP Attach (`S4`)**
+   ```bash
+   sudo env "PATH=$PATH" bash scripts/verify_linux.sh S4
+   cat results/verify/S4.log
+   ```
+   *Point out*: `ebpf/ips_engine.c` compiles with `clang`, passes the Linux BPF verifier, attaches generic XDP on both `v-lan-gw` and `v-wan-gw`, writes `cfg_map` + `verdict_map`, and detaches cleanly.
+3. **Minute 2.5–4: Live In-Kernel Canonical-Key `VERDICT_DROP` Enforcement (`S6e`)**
+   ```bash
+   sudo env "PATH=$PATH" bash scripts/verify_linux.sh S6e
+   cat results/verify/S6e.log
+   ```
+   *Point out*: Python `make_flow_key` inserts `VERDICT_DROP` into `verdict_map`; real UDP packets from `sensor-01` to `srv` are dropped in XDP (`pkts_dropped_verdict` increments `0 -> 1 -> 2 -> 3` across mixed endianness port pairs).
+4. **Minute 4–5: Honest `S6` Slide & Verification Table (`docs/LINUX_EVIDENCE.md`, `docs/EQUIVALENCE_ANALYSIS.md`)**
+   - Show `docs/LINUX_EVIDENCE.md`: separate `KERNEL-LIVE` (`V2`) from `PYTHON-UNIT` (`V1`) and `SYNTHETIC/SIMULATION`.
+   - Show the honest `S6` finding (`USER-REPORTED VM`, `2026-12-03`): **`sizes` (`100%`) and `dirs` (`100%`) are identical** across `11` matched events (`IAT p50 = 4.45 us`), while **timing tail (`p95 = 1277 us`, `p99 = 2003 us`) and max feature diff (`0.209`) failed pre-registered targets and are under diagnostic investigation (`diagnostics.json`)**.
+
+---
+
+## 11. Slide: What the First Real Linux Run Found & How We Fixed It (`D1–D8`, `Prompt 11`)
+
+| ID | Defect Discovered on First Real Ubuntu VM Run (`2026-12-03`) | Root Cause in Code | Fix & Regression Guard (`p11-linux-fixes`) |
+|---|---|---|---|
+| **D1** | `Cannot open network namespace "gw"` across `S4, S6, S6c, S6e` | `topology.sh` puts `v-lan-gw`/`v-wan-gw` in the **host** namespace; `check_netns_refs.py` had `"gw"` in `EXPECTED_NETNS` (tautological). | Removed `ip netns exec gw` across 7 scripts; removed `"gw"` from `EXPECTED_NETNS`; added static test + fake-script negative test + mutant `M28`. |
+| **D2** | `'generated_constants.h' file not found` in `S4` / `S6e` BCC compile | Inline `BPF(text=c_src)` lacked `cflags=["-I.../ebpf"]`. | Added `cflags` in `xdp_selftest.sh` & `verify_linux.sh`; static AST check across `scripts/` + `ips/` + mutant `M29`. |
+| **D3** | `equiv_capture.pcap` empty (`24 B` header) -> `"0 offline flows"` | `equivalence_test.sh` filtered `tcp port 8443` while `tls_server.py` listens on `8883`. | Centralized `tls_port: 8883` in `configs/system.yaml` + `scripts/lib_common.sh`; cross-file agreement test + mutant `M30`. |
+| **D4** | `S6c` hung (`1128 s`), `S3` took `115 s`, `S6` produced only `6` flows | `--time-scale` **multiplies** intervals (`50` = 50x slower = `500 s` sleep!), and `time.sleep` was uncapped by `--duration`. | Capped all sleeps to remaining `duration_s`, bounded MQTT/socket close, added `--max-runtime` `os._exit` guard, switched `S6/S6c` to `--time-scale 0.005` (`57` conns measured on loopback), mutant `M31`. |
+| **D5** | `S6` ran comparison on empty `24 B` pcap with unbounded `wait` | Missing packet-count check after `SIGINT` on `tcpdump`. | Added `EMPTY CAPTURE (check filter/interface)` guard (`>24 B` & `>=20` pkts), bounded `wait`, and printed exact connection/flow/event counts. |
+| **D6** | Single hung foreground generator stalled whole suite (`19 min`) | `verify_linux.sh` had no per-stage timeout. | Added per-stage process-group `setsid timeout` (`STAGE_TIMEOUT`, `FAIL(timeout)` + last 30 log lines + `topology.sh teardown`). |
+| **D7** | `pip install` compiled `pandas==2.2.3` on Python `3.14`; `sudo` lost `.venv`; dirty audit files blocked `git checkout` | Windows pins lacked `cp314` wheels; runbook lacked `--system-site-packages` & `sudo env "PATH=$PATH"`. | Added wheel-only `requirements-linux.txt`, `scripts/setup_linux_venv.sh`, rewritten `docs/LINUX_RUNBOOK.md`, and gitignored regenerated logs/summaries. |
+| **D8** | Single `PASS` column mixed Python/smoke checks with real XDP stages (`S8b` ran `--dry-run`) | No stage verification-class column in `REPORT.md`. | Added `KERNEL-LIVE` / `PYTHON-UNIT` / `SYNTHETIC/SIMULATION` column + footer, enforced live `tc qdisc show` `netem` assertion in `S8b`, and documented `docs/LINUX_EVIDENCE.md`. |

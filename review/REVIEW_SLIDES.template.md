@@ -96,7 +96,7 @@ size: 16:9
 
 ![w:840](../demo/figures/real/fig1_real_roc_pr_checkpoints.png)
 
-- **RQ1 (`TQH-C2 D` unseen-by-the-model C2, seeds `42–46`)**: `Autoencoder_INT8` `AUROC` = **`{{ae_k4_auroc}}` (`k=4`)**, **`{{ae_k8_auroc}}` (`k=8`, `TPR@0.01 = {{ae_k8_tpr1e2}}`)**, **`{{ae_k16_auroc}}` (`k=16`, `TPR@0.001 = {{ae_k16_tpr1e3}}`)** vs. `IsolationForest` **`{{if_k16_auroc}}`**, `OneClassSVM` **`{{ocsvm_k16_auroc}}`**, `Random` **`{{rnd_k16_auroc}}`**.
+- **RQ1 (`TQH-C2 D` unseen-by-the-model C2 — lab-emulated, one C2 family (Merlin), 4 test captures, offline; seeds `42–46`)**: `Autoencoder_INT8` `AUROC` = **`{{ae_k4_auroc}}` (`k=4`)**, **`{{ae_k8_auroc}}` (`k=8`, `TPR@0.01 = {{ae_k8_tpr1e2}}`)**, **`{{ae_k16_auroc}}` (`k=16`, `TPR@0.001 = {{ae_k16_tpr1e3}}`)** vs. `IsolationForest` **`{{if_k16_auroc}}`**, `OneClassSVM` **`{{ocsvm_k16_auroc}}`**, `Random` **`{{rnd_k16_auroc}}`**.
 - **RQ2 (`results_delay.csv`)**: Because `{{c2_short_lt16_pct}}%` of real C2 flows end at `14–15` payload packets, `progressive_4_8_16_equal` boosts end-to-end recall from **`{{single_k16_tpr}}`** (`single_k16`) to **`{{prog_equal_tpr}}`** and cuts leaked C2 packets from **`{{single_k16_leaked}}`** to **`{{prog_equal_leaked}}`** (`p50 TTV = {{prog_equal_ttv_p50}} s` vs. `{{single_k16_ttv_p50}} s`, benign `FPR = {{prog_equal_fpr}}`).
 
 ---

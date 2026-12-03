@@ -35,6 +35,10 @@ FORBIDDEN_PHRASES = [
     "zero-day detected",
     "validated on hardware",
     "real-time at line rate",
+    "kernel verified",
+    "fully verified on Linux",
+    "19/19",
+    "equivalence verified",
 ]
 
 KEYWORDS = [
@@ -71,7 +75,7 @@ def scan_claims() -> tuple[list[tuple[str, int, str, str]], list[tuple[str, int,
             continue
         if "audit" in path.parts or path.name in {"AUDIT_REPORT.md", "SELF_REVIEW.md"}:
             continue
-        if path.parts[-2:] == ("tests", "test_bugfixes_p10.py"):
+        if path.parts[-2:] in {("tests", "test_bugfixes_p10.py"), ("tests", "test_linux_scripts_static.py")}:
             continue
 
         rel_path = path.relative_to(REPO_ROOT).as_posix()
@@ -86,7 +90,9 @@ def scan_claims() -> tuple[list[tuple[str, int, str, str]], list[tuple[str, int,
             for phrase in FORBIDDEN_PHRASES:
                 if phrase.lower() in lower_line:
                     # Allow explicit negative statements such as 'Never write "detects zero-day attacks"' or 'no "zero-day detected"'
-                    if any(neg in lower_line for neg in ("never write", 'no "', "forbidding", "do not claim", "does not")):
+                    if any(neg in lower_line for neg in ("never write", 'no "', "forbidding", "do not claim", "does not", "forbidden")):
+                        continue
+                    if phrase.lower() == "equivalence verified" and ("user-reported" in lower_line and "partial" in lower_line):
                         continue
                     findings_forbidden.append((rel_path, idx, phrase, line.strip()))
 

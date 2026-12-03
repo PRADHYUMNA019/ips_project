@@ -381,3 +381,12 @@ def test_p11_item5_requirements_and_setup_linux_venv():
     assert "--only-binary=:all:" in sh_txt
     assert "requirements-linux.txt" in sh_txt
     assert "import bcc" in sh_txt
+
+
+def test_p11_item6_check_claims_forbidden_linux_overclaims():
+    """Prompt 11 Item 6c: check_claims.py forbids unsubstantiated Linux/equivalence victory phrases."""
+    cc_mod = _load_module_from_path("_check_claims_mod", REPO_ROOT / "audit" / "check_claims.py")
+    for required_phrase in ("kernel verified", "fully verified on Linux", "19/19", "equivalence verified"):
+        assert required_phrase in cc_mod.FORBIDDEN_PHRASES
+    forbidden, _ = cc_mod.scan_claims()
+    assert forbidden == [], f"Forbidden overclaims detected in repo: {forbidden}"
