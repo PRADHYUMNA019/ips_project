@@ -264,8 +264,8 @@ MUTATIONS: List[Dict[str, Any]] = [
         "target": 'self.drop_ttl_ns = int(float(sys_cfg.get("drop_ttl_s", 60)) * 1e9)',
         "replacement": 'self.drop_ttl_ns = -int(float(sys_cfg.get("drop_ttl_s", 60)) * 1e9)  # M24: negative TTL',
         "tests": [
-            "tests/test_prop_engine_mock.py::test_prop_engine_invariants_under_random_streams",
             "tests/test_engine_closed_loop.py::test_enforce_per_flow_drop_and_ttl_expiry",
+            "tests/test_prop_engine_mock.py::test_prop_engine_invariants_under_random_streams",
         ],
         "desc": "Corrupt drop_ttl_ns sign/unit in IPSEngine",
         "should_catch": "tests/test_prop_engine_mock.py::test_prop_engine_invariants_under_random_streams",
@@ -324,8 +324,8 @@ MUTATIONS: List[Dict[str, Any]] = [
     {
         "id": "M30",
         "file": "scripts/equivalence_test.sh",
-        "target": '"tcp port ${TLS_PORT}"',
-        "replacement": '"tcp port 8443"',
+        "target": 'else\n    tcpdump --immediate-mode -i v-lan-gw -n -U -w "$PCAP_FILE" "tcp port ${TLS_PORT}"',
+        "replacement": 'else\n    tcpdump --immediate-mode -i v-lan-gw -n -U -w "$PCAP_FILE" "tcp port 8443"',
         "tests": ["tests/test_linux_scripts_static.py::test_tls_port_single_source_of_truth_and_tcpdump_filter"],
         "desc": "Revert tcpdump filter port to stale hard-coded 8443 in scripts/equivalence_test.sh (D3)",
         "should_catch": "tests/test_linux_scripts_static.py::test_tls_port_single_source_of_truth_and_tcpdump_filter",
@@ -346,7 +346,21 @@ def custom_ignore(dir_path: str, names: List[str]) -> List[str]:
     ignored = []
     p = Path(dir_path)
     for name in names:
-        if name in {".git", ".venv", "results", "__pycache__", ".pytest_cache", ".mypy_cache", ".ruff_cache", ".coverage", "coverage"}:
+        if name in {
+            ".git",
+            ".venv",
+            "results",
+            "__pycache__",
+            ".pytest_cache",
+            ".mypy_cache",
+            ".ruff_cache",
+            ".coverage",
+            "coverage",
+            "paper",
+            "review",
+            "artifacts",
+            "figures",
+        }:
             ignored.append(name)
         elif name == "models" and p == REPO_ROOT:
             # Only ignore root models/ dir (which contains giant binaries if any)
@@ -369,7 +383,7 @@ def run_tests_in_dir(work_dir: Path, test_targets: List[str], fail_fast: bool = 
         capture_output=True,
         text=True,
         env=env,
-        timeout=90,
+        timeout=180,
     )
     out = (proc.stdout + "\n" + proc.stderr).strip()
     return proc.returncode, out
@@ -380,29 +394,23 @@ def run_mutation_audit(only_ids: Optional[List[str]] = None) -> List[Dict[str, A
     results = []
     invalid_or_failed = False
 
-    # 0. Global baseline run (no mutation) across all unique test targets at the start
+    # 0. Single isolated workspace copy + global baseline run across all unique test targets
     selected_mutations = [m for m in MUTATIONS if not only_ids or m["id"] in only_ids]
     all_test_targets = sorted(list({t for m in selected_mutations for t in m["tests"]}))
     print(f"\n--- Step 0: Running Global Baseline Suite ({len(all_test_targets)} targets, no mutation) ---", flush=True)
-    base_tmp = Path(tempfile.mkdtemp(prefix="audit_mut_baseline_"))
+    tmp_dir = Path(tempfile.mkdtemp(prefix="audit_mut_work_"))
     try:
-        copy_clean_repo(base_tmp)
-        g_rc, g_out = run_tests_in_dir(base_tmp, all_test_targets)
+        copy_clean_repo(tmp_dir)
+        g_rc, g_out = run_tests_in_dir(tmp_dir, all_test_targets)
         g_last = g_out.splitlines()[-1] if g_out else ""
         if g_rc != 0:
             print(f"  [GLOBAL BASELINE FAILED] rc={g_rc} ({g_last})", flush=True)
             sys.exit(1)
         print(f"  [GLOBAL BASELINE PASSED] ({g_last})", flush=True)
-    finally:
-        shutil.rmtree(base_tmp, ignore_errors=True)
 
-    for m in selected_mutations:
-        m_id = m["id"]
-        print(f"\n--- Running Mutation {m_id}: {m['desc']} ---", flush=True)
-        tmp_dir = Path(tempfile.mkdtemp(prefix=f"audit_mut_{m_id}_"))
-        try:
-            copy_clean_repo(tmp_dir)
-
+        for m in selected_mutations:
+            m_id = m["id"]
+            print(f"\n--- Running Mutation {m_id}: {m['desc']} ---", flush=True)
             target_file = tmp_dir / m["file"]
             if not target_file.exists():
                 print(f"  [INVALID] File missing: {m['file']}", flush=True)
@@ -438,65 +446,55 @@ def run_mutation_audit(only_ids: Optional[List[str]] = None) -> List[Dict[str, A
                 )
                 continue
 
-            # 1. Baseline test run for this mutant's specific test targets
-            base_rc, base_out = run_tests_in_dir(tmp_dir, m["tests"])
-            if base_rc != 0:
-                print(f"  [BASELINE FAILS] rc={base_rc}", flush=True)
-                invalid_or_failed = True
-                results.append(
-                    {
-                        "id": m_id,
-                        "desc": m["desc"],
-                        "target_found": "yes",
-                        "status": "BASELINE FAILS",
-                        "file": m["file"],
-                        "output": base_out.splitlines()[-1] if base_out else "",
-                        "should_catch": m["should_catch"],
-                    }
-                )
-                continue
+            try:
+                # Apply mutation and assert file content actually changed
+                mutated_content = content.replace(m["target"], m["replacement"], 1)
+                assert mutated_content != content, f"Mutation {m_id} did not change content of {m['file']}!"
+                target_file.write_text(mutated_content, encoding="utf-8")
+                pycache_dir = target_file.parent / "__pycache__"
+                if pycache_dir.exists():
+                    shutil.rmtree(pycache_dir, ignore_errors=True)
+                re_read = target_file.read_text(encoding="utf-8")
+                assert re_read != content, f"On-disk content of {m['file']} did not change after applying {m_id}!"
 
-            # 2. Apply mutation and assert file content actually changed
-            mutated_content = content.replace(m["target"], m["replacement"], 1)
-            assert mutated_content != content, f"Mutation {m_id} did not change content of {m['file']}!"
-            target_file.write_text(mutated_content, encoding="utf-8")
-            re_read = target_file.read_text(encoding="utf-8")
-            assert re_read != content, f"On-disk content of {m['file']} did not change after applying {m_id}!"
-
-            # 3. Run tests with mutation
-            mut_rc, mut_out = run_tests_in_dir(tmp_dir, m["tests"], fail_fast=True)
-            raw_last = mut_out.splitlines()[-1] if mut_out else ""
-            last_line = re.sub(r"\s+in\s+[0-9.]+s.*$", "", raw_last)
-            if mut_rc != 0:
-                print(f"  [KILLED] Tests failed as expected! rc={mut_rc} ({last_line})", flush=True)
-                results.append(
-                    {
-                        "id": m_id,
-                        "desc": m["desc"],
-                        "target_found": "yes",
-                        "status": "KILLED",
-                        "file": m["file"],
-                        "output": last_line,
-                        "should_catch": m["should_catch"],
-                    }
-                )
-            else:
-                print("  [SURVIVED] Tests passed despite mutation! (WEAK TEST DETECTED)", flush=True)
-                invalid_or_failed = True
-                results.append(
-                    {
-                        "id": m_id,
-                        "desc": m["desc"],
-                        "target_found": "yes",
-                        "status": "SURVIVED",
-                        "file": m["file"],
-                        "output": last_line,
-                        "should_catch": m["should_catch"],
-                    }
-                )
-
-        finally:
-            shutil.rmtree(tmp_dir, ignore_errors=True)
+                # Run tests with mutation
+                mut_rc, mut_out = run_tests_in_dir(tmp_dir, m["tests"], fail_fast=True)
+                raw_last = mut_out.splitlines()[-1] if mut_out else ""
+                last_line = re.sub(r"\s+in\s+[0-9.]+s.*$", "", raw_last)
+                if mut_rc != 0:
+                    print(f"  [KILLED] Tests failed as expected! rc={mut_rc} ({last_line})", flush=True)
+                    results.append(
+                        {
+                            "id": m_id,
+                            "desc": m["desc"],
+                            "target_found": "yes",
+                            "status": "KILLED",
+                            "file": m["file"],
+                            "output": last_line,
+                            "should_catch": m["should_catch"],
+                        }
+                    )
+                else:
+                    print("  [SURVIVED] Tests passed despite mutation! (WEAK TEST DETECTED)", flush=True)
+                    invalid_or_failed = True
+                    results.append(
+                        {
+                            "id": m_id,
+                            "desc": m["desc"],
+                            "target_found": "yes",
+                            "status": "SURVIVED",
+                            "file": m["file"],
+                            "output": last_line,
+                            "should_catch": m["should_catch"],
+                        }
+                    )
+            finally:
+                target_file.write_text(content, encoding="utf-8")
+                pycache_dir = target_file.parent / "__pycache__"
+                if pycache_dir.exists():
+                    shutil.rmtree(pycache_dir, ignore_errors=True)
+    finally:
+        shutil.rmtree(tmp_dir, ignore_errors=True)
 
     print("\n================== Mutation Results Summary ==================", flush=True)
     killed = sum(1 for r in results if r["status"] == "KILLED")

@@ -196,3 +196,18 @@
     - `audit/check_claims.py`: `Explicit Forbidden Phrases: 0` / `Schema Sync Errors: 0`
     - `audit/mutation_runner.py`: `Total: 28 | KILLED: 28 | SURVIVED: 0 | BASELINE FAILS: 0 | INVALID: 0`
     - `demo\run_demo.ps1`: `OVERALL: PASS` / `CLEAN_CLONE_ALL_5_CHECKS_PASSED`
+
+---
+
+## Prompt 11 (`p11-linux-fixes`) — First Real Linux VM Run Defect Fixes (`V1` Windows Execution)
+
+> **Log Hygiene Note (`P11.5c` & `P11.6d`)**: Raw `.log` files under `demo/evidence/logs/*.log` (38 files), `audit/mutation_results.md`, and `demo/evidence/smoke/smoke_pipeline_summary.json` were untracked (`git rm --cached`) and added to `.gitignore` so running tests/audits on Windows or a Linux VM never dirties the git working tree (`TEST_ACCESS.log` remains tracked).
+
+- **Item 1 (`P11.1:`) — `RED -> GREEN` Static Script Checks & Mutants `M28–M31`**:
+  - Command: `python -m pytest tests/test_linux_scripts_static.py -v` -> `6 passed` (`RED` on `2cc90b3`: `gw=10, netns=13, bpf_cflags=2, tls_port=1, gen_invoc=8`).
+  - Command: `python audit/mutation_runner.py --only M28,M29,M30,M31` -> `Total: 4 | KILLED: 4 | SURVIVED: 0`.
+- **Item 2 (`P11.2:`) — Generator Sleep Cap, `--max-runtime`, & `REAL` Windows Loopback Measurement**:
+  - Command: `python -m pytest tests/test_generator.py -k "test_p11_2c" -v` -> `3 passed` (`RED` on `2cc90b3`: `still_hung_at_4.6s=True`).
+  - Command: 18 s local TLS loopback run (`127.0.0.1`, `sensor-01` + `plug-01`, `--legacy-echo --connection reconnect --max-msgs-per-conn 8 --time-scale 0.005`) -> **`REAL` Windows loopback**: `sensor-01 (42 conns, 336 msgs, 18.00s) + plug-01 (15 conns, 116 msgs, 18.00s) = 57 TLS connections, 452 msgs in 18.02s`.
+- **Items 3–7 (`P11.3:`–`P11.7:`) & Final Gate**:
+  - Commands: `python -m pytest -q` (`138 passed`), `python audit/check_claims.py` (`0` forbidden phrases, `0` sync errors), `python audit/check_netns_refs.py` (`Total findings: 0`), `python audit/mutation_runner.py` (`32/32 KILLED`), `python demo/run_smoke_pipeline.py --epochs 10 --check-determinism` (`10/10 IDENTICAL`), Git-for-Windows `bash -n` across all `25` `.sh` scripts (`0` syntax errors — syntax check only, not Linux evidence).
