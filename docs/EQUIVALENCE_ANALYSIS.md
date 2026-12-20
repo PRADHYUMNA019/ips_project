@@ -64,6 +64,24 @@
 
 ---
 
+## 4b. Pre-Registered 3-Run Decision Rule (`Prompt 13 C5` — Written BEFORE Seeing 3-Run VM Output)
+
+When `diagnostics_run{1,2,3}.json` arrive from `scripts/vm_after_pull.sh` / `E1`, classify the root cause strictly by this pre-committed rule (never loosen the pass/fail targets in §1):
+
+1. **Verdict = `SYSTEMATIC_SKEW_OR_INDEX_BUG` (Hypothesis B)** if across `>= 2 / 3` runs:
+   - `first_packet_disagreement_count > 0`, **OR**
+   - the same `position` bin dominates error (`> 50%` of worst-10 outliers), **OR**
+   - `same_dir` (`0->0`, `1->1`) gaps show a **constant signed median offset `|median(IAT_kern - IAT_pcap)| >= 50 us`** even on `> 1 ms` gaps.
+   *Action:* Open a kernel/extractor finding in `docs/KERNEL_FINDINGS_FOR_VM.md` (do NOT loosen thresholds).
+2. **Verdict = `CAPTURE_ASYMMETRY_OR_VM_JITTER` (Hypothesis A)** if across `>= 2 / 3` runs:
+   - `first_packet_disagreement_count == 0`, **AND**
+   - `same_dir` median signed offset is `< 20 us` while `dir_0_to_1` and `dir_1_to_0` show opposite signs, **AND**
+   - `log_feat_diff_max >= 0.05` occurs **exclusively** in `< 100 us` (or `100 us–1 ms`) bins while `> 10 ms` bins are `< 0.02`.
+   *Action:* Keep primary S6 verdict unchanged (`FAIL` if targets exceeded); test dual-ingress capture (`v-lan-gw` + `v-wan-gw`) or `--ts-mode nano_unsynced` as a separate diagnostic run.
+3. **Verdict = `INCONCLUSIVE`** otherwise (e.g., mixed signs or `< 20` matched flows).
+
+---
+
 ## 5. Exact VM Commands to Run 3x & Collect `diagnostics.json`
 
 After pulling `p11-linux-fixes` on the Ubuntu VM, run `scripts/vm_after_pull.sh` (or run the 3x loop manually):

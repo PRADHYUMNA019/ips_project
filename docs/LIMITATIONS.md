@@ -82,3 +82,22 @@ This document records architectural, experimental, and empirical limitations of 
 
 
 
+
+---
+
+## 8. Numbered Quick-Reference Limitations Register (`L1–L12`, Prompt 13 C2)
+
+| ID | Limitation | Evidence Class | Mitigation / Pointer |
+| --- | --- | --- | --- |
+| **L1** | Emulated Linux netns + cgroup gateway (no physical Raspberry Pi/ARM hardware) | `DESIGN / SCOPE` | `docs/TITLE_DECISION.md`, `docs/SCOPE_CHANGE_MEMO.md` |
+| **L2** | Generic SKB XDP on `veth` (not native driver NIC XDP) | `USER-VM` (`S4/S6e`) | Explicitly labelled beside every metric |
+| **L3** | IPv4 TCP/UDP TLS 1.2/1.3 only (no IPv6, QUIC/HTTP3, or ECH decoding) | `DESIGN / SCOPE` | `docs/spec.md` §1 |
+| **L4** | Track A real pcap eval covers **one C2 family (Merlin)** on lab Docker background | `REAL-offline` | Track B adds 11 families (`CIC-IDS2018` + `CTU-13`) |
+| **L5** | Zero-shot `TQH-C2 -> IoT-23` FPR collapses to `0.818–1.000` (UDP vs HTTPS shift) | `REAL-offline` | Deploy per-device-class benign baselines |
+| **L6** | `36.97%` of Merlin C2 flows terminate at `14–15` payload packets (`< k=16`) | `REAL-offline` | Progressive `[4, 8, 16]` mitigates (`k=8` catches `95%+`) |
+| **L7** | `SlowC2Tracker` gets `0%` recall on `>=1800s` beacons in ~1h windows & `12.37–52.38%` IoT-23 periodic benign FP | `REAL-offline` | Require multi-hour windows + per-flow pairing |
+| **L8** | `S6` kernel-vs-offline timing tail FAILED on `2026-12-03` VM run (`p95=1277 us`, `diff=0.209`) | `USER-VM` | 3x diagnostic rule in `docs/EQUIVALENCE_ANALYSIS.md` §4b |
+| **L9** | Live Linux ML detection, `A1–A5`, `iperf3` throughput, cgroup `S/M/L` not yet run | `NEEDS-LINUX` | `scripts/run_all_experiments.sh` (`docs/LINUX_RUN_GUIDE.md`) |
+| **L10** | Energy values on Windows are analytical **`ESTIMATE`** (no RAPL hardware counter) | `ESTIMATE` | `scripts/measure_energy_vm.py` RAPL hook for Linux |
+| **L11** | `CIC-IDS2018` processed CSVs carry published CICFlowMeter duplicate/labeling noise | `REAL-offline` | Cleaned (`Engelen 2021`, `Liu 2022`); residual risk disclosed |
+| **L12** | Post-`k=16` benign-prefix replay evasion bypasses Tier-1 during `BYPASS` TTL (`300s`) | `DESIGN / SCOPE` | Bounded TTL + Tier-2 periodicity tracking |
