@@ -196,4 +196,3 @@ def test_profile_model_inference_nonzero_energy_p14_3() -> None:
     assert prof["cpu_us_per_decision"] > 0.0
     assert prof["est_energy_uj_per_decision"] > 0.0
     assert prof["timing_reps"] >= 5
-

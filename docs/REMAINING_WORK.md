@@ -26,7 +26,7 @@
 | `P0` | `L` | `TITLE-3` | `PARTIAL` | `USER-VM` | Stage S4 attach and S6e drop passed (USER-REPORTED VM 2026-12-03), live ML closed-loop inline run pending | Run scripts/run_all_experiments.sh on VM and ingest via C6 |
 | `P0` | `M` | `TITLE-4` | `PARTIAL` | `USER-VM` | S6e dropped static UDP rule (pkts_dropped_verdict 2->3); ML-driven inline drop unmeasured | Run E3/E4 on Linux VM and ingest results |
 | `P0` | `S` | `TITLE-6` | `PARTIAL` | `UNIT` | Cgroup profiles S/M/L defined but not yet executed on Linux VM | Run E8 cgroup S/M/L sweep on Linux VM |
-| `P1` | `S` | `R1-S10e` | `PARTIAL` | `REAL-offline` | Windows CPU timer rounds <15ms batch calls to 0.0; live Linux E5/E8 pending | Run E5/E8 on Ubuntu VM |
+| `P1` | `S` | `R1-S10e` | `PARTIAL` | `REAL-offline` | Windows energy ESTIMATE fixed with repeated perf_counter_ns (0.0 eliminated, P14.3); live Linux RAPL/E5/E8 pending | Run E5/E8 on Ubuntu VM |
 | `P1` | `S` | `SYN-O5` | `PARTIAL` | `REAL-offline` | Measured on x86 Windows host; live Linux cgroup S/M/L profiles unmeasured | Run E8 cgroup S/M/L sweep on Ubuntu VM |
 
 ## Owner: `GUIDE` (4 items)
