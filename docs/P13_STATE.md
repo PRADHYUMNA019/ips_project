@@ -1,9 +1,9 @@
 # Prompt 13 Execution State (`docs/P13_STATE.md`)
 
 - **Branch:** `p13-complete` (branched from `p11-linux-fixes` @ `0020372`; `origin/p12-complete` could not be checked because `git fetch origin` failed with TLS error below)
-- **Last commit SHA:** `P13.A1` (in progress)
-- **Current phase / item:** `A2` — Requirements Traceability Matrix (`docs/RTM.md`, `docs/rtm.csv`, `audit/check_rtm.py`)
-- **Next exact step:** Write `docs/rtm.csv`, run `python audit/check_rtm.py --render-md`, test `tests/test_rtm.py`, commit `P13.A2:`.
+- **Last commit SHA:** `f4a4331` (`P13.A1`)
+- **Current phase / item:** `A2` — Requirements Traceability Matrix complete; committing `P13.A2:`
+- **Next exact step:** Generate `docs/REMAINING_WORK.md` from `docs/rtm.csv` (`A3`), commit `P13.A3:`, then start `B1`.
 - **Open blockers:**
   1. `git fetch origin` / `git push` HTTPS TLS error: `schannel: SEC_E_UNTRUSTED_ROOT (0x80090325)` (system/proxy cert chain untrusted; TLS verification is NOT bypassed). Local commits proceed; push pending network TLS fix.
   2. `docs/source_documents/` is absent (`Drift_Resilient_Inline_IPS_Synopsis_1.docx` and Review-1 `.pptx` not placed in repo) — working from Prompt 13 §0.2 transcription (`TODO_USER` noted).
@@ -13,9 +13,9 @@
 
 | Item | Priority | Status | Commit | Notes |
 | --- | --- | --- | --- | --- |
-| A1 Bootstrap & baseline | P0 | DONE | pending-sha | 137 passed + 1 skip, 32/32 mutants, ruff/mypy/vulture/yamllint/pip-audit -r PASS, bandit High 1->0, Med 12->11, 10/10 smoke identical, 0 broken links, fresh clone 137 passed |
-| A2 RTM (`docs/RTM.md`, `rtm.csv`, `check_rtm.py`) | P0 | IN PROGRESS | — | `audit/check_rtm.py` & `tests/test_rtm.py` drafted |
-| A3 Remaining-work register | P0 | PENDING | — | |
+| A1 Bootstrap & baseline | P0 | DONE | `f4a4331` | 137 passed + 1 skip, 32/32 mutants, ruff/mypy/vulture/yamllint/pip-audit -r PASS, bandit High 1->0, Med 12->11, 10/10 smoke identical, 0 broken links, fresh clone 137 passed |
+| A2 RTM (`docs/RTM.md`, `rtm.csv`, `check_rtm.py`) | P0 | DONE | pending-sha | 56 rows (`DONE=14`, `PARTIAL=24`, `MISSING=16`, `SUPERSEDED-BY-DESIGN=2`); 4/4 `tests/test_rtm.py` PASS |
+| A3 Remaining-work register | P0 | IN PROGRESS | — | |
 | B1 Track B datasets & frozen protocol | P0 | PENDING | — | |
 | B2 Track B models, fusion, policy engine | P0 | PENDING | — | |
 | B3 Track B LOAO, drift, simulator | P0 | PENDING | — | |
