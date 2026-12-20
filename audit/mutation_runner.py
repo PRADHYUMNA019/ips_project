@@ -339,6 +339,24 @@ MUTATIONS: List[Dict[str, Any]] = [
         "desc": "Reintroduce 50x-slower `--time-scale 50` in scripts/verify_linux.sh S6c (D4)",
         "should_catch": "tests/test_linux_scripts_static.py::test_all_generator_invocations_bounded_and_time_scale_le_1",
     },
+    {
+        "id": "M32",
+        "file": "ips/synopsis_track/fusion.py",
+        "target": "return np.clip((self.w_sup * s + self.w_anom * a) / denom, 0.0, 1.0)",
+        "replacement": "return np.clip((self.w_anom * s + self.w_sup * a) / denom, 0.0, 1.0)  # M32: swapped",
+        "tests": ["tests/test_trackb.py::test_risk_fusion_weights_and_val_selection"],
+        "desc": "Swap supervised and anomaly fusion weights in RiskFusion (Track B B2)",
+        "should_catch": "tests/test_trackb.py::test_risk_fusion_weights_and_val_selection",
+    },
+    {
+        "id": "M33",
+        "file": "ips/synopsis_track/policy.py",
+        "target": "if r >= self.cfg.tau_block:",
+        "replacement": "if r < self.cfg.tau_block:  # M33: inverted threshold",
+        "tests": ["tests/test_trackb.py::test_policy_engine_actions_hysteresis_token_bucket_and_log"],
+        "desc": "Invert BLOCK threshold comparison in PolicyEngine (Track B B2)",
+        "should_catch": "tests/test_trackb.py::test_policy_engine_actions_hysteresis_token_bucket_and_log",
+    },
 ]
 
 

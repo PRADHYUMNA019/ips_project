@@ -17,8 +17,8 @@
 | A2 RTM (`docs/RTM.md`, `rtm.csv`, `check_rtm.py`) | P0 | DONE | `cc6ff2f` | 56 rows (`DONE=14`, `PARTIAL=24`, `MISSING=16`, `SUPERSEDED-BY-DESIGN=2`); 4/4 `tests/test_rtm.py` PASS |
 | A3 Remaining-work register | P0 | DONE | `cd01f59` | `docs/REMAINING_WORK.md` generated (`42` open items) via `audit/gen_remaining_work.py` |
 | B1 Track B datasets & frozen protocol | P0 | IN PROGRESS | pending-sha | Protocol frozen before any model run; `CIC-IDS2018` (2.83 GB) + `CTU-13` (556 MB) downloading |
-| B2 Track B models, fusion, policy engine | P0 | PENDING | — | |
-| B3 Track B LOAO, drift, simulator | P0 | PENDING | — | |
+| B2 Track B models, fusion, policy engine | P0 | DONE | pending-sha | `ips/synopsis_track/` (6 models, calibrated fusion, ALLOW/THROTTLE/BLOCK + token bucket + JSONL, drift ADWIN/PageHinkley + controlled review, simulator), `7/7` tests PASS, `M32/M33 KILLED` |
+| B3 Track B LOAO, drift, simulator | P0 | IN PROGRESS | — | Code complete in `ips/synopsis_track/`; waiting for dataset downloads to execute on real data |
 | B5 Track B comparison table & figure | P0 | PENDING | — | |
 | B7 Scope-change memo for guide | P0 | PENDING | — | |
 | C1 Track A final offline evaluation | P0 | PENDING | — | |

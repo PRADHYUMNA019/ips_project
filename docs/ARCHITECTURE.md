@@ -151,6 +151,9 @@ matching the aggregate `mean_log_iat / 7.0` (`10^7 µs = 10 s -> 1.0`; `1 h = 3.
 2. **Stateless online/offline parity**: `IPSEngine.handle_early_flow_event`, `pcap_to_flows.py`, and all dataset adapters call `build_early_vector` directly without carrying external scaler artifacts alongside ONNX models.
 3. **Balanced squared-error contribution**: Previously (`FEATURE_SCHEMA_VERSION = 1`), raw `log10(1 + iat_us)` spanned `[0, ~7.5]` (`~50×` larger squared error than `sizes`), dominating autoencoder MSE. Dividing by `7.0` puts all feature groups on `[0, 1.5]`.
 
+### 5.2 Design Note: Mapping Track B `THROTTLE` Action to XDP (Design Only — No `.c` Edits)
+Track B's policy engine (`ips/synopsis_track/policy.py`) outputs `ALLOW`, `THROTTLE`, or `BLOCK` (matching Synopsis §1/O4). The frozen Linux kernel fast path (`ebpf/ips_engine.c`, `SCHEMA_VERSION 4`) currently implements `VERDICT_ALLOW` / `VERDICT_BYPASS` / `VERDICT_DROP` plus a Tier-0 per-source SYN token bucket. Mapping `THROTTLE` into XDP without breaking eBPF verifier bounds would extend `verdict_entry` with a `VERDICT_THROTTLE` code and per-entry `(tokens, last_refill_ns, rate_pps, burst)` token bucket checked under `BPF_MAP_TYPE_LRU_HASH`: packets consuming available tokens return `XDP_PASS`, while excess packets return `XDP_DROP` (or pass to a `tc` HTB/fq_codel shaping queue in future work). No edits were made to `ebpf/*.c` under Prompt 13 Rule R3.
+
 ---
 
 ## 6. Component Summary
