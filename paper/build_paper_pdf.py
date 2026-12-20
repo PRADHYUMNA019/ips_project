@@ -42,10 +42,14 @@ def build_pdf_from_md(md_path: Path, pdf_path: Path, max_sections: int | None = 
     )
     styles = getSampleStyleSheet()
     s_title = ParagraphStyle("PaperTitle", parent=styles["Title"], fontSize=14, leading=17, spaceAfter=8)
-    s_h1 = ParagraphStyle("H1", parent=styles["Heading1"], fontSize=11.5, leading=14, spaceBefore=10, spaceAfter=4, textColor=colors.HexColor("#103050"))
+    s_h1 = ParagraphStyle(
+        "H1", parent=styles["Heading1"], fontSize=11.5, leading=14, spaceBefore=10, spaceAfter=4, textColor=colors.HexColor("#103050")
+    )
     s_h2 = ParagraphStyle("H2", parent=styles["Heading2"], fontSize=10, leading=12.5, spaceBefore=7, spaceAfter=3)
     s_body = ParagraphStyle("Body", parent=styles["BodyText"], fontSize=8.8, leading=11.6, spaceAfter=4.5)
-    s_note = ParagraphStyle("Note", parent=styles["BodyText"], fontSize=8.0, leading=10.5, backColor=colors.HexColor("#F2F5F8"), borderPadding=5, spaceAfter=6)
+    s_note = ParagraphStyle(
+        "Note", parent=styles["BodyText"], fontSize=8.0, leading=10.5, backColor=colors.HexColor("#F2F5F8"), borderPadding=5, spaceAfter=6
+    )
     s_cell = ParagraphStyle("Cell", parent=styles["BodyText"], fontSize=6.8, leading=8.4)
 
     story = []
@@ -147,7 +151,9 @@ def main() -> int:
     md_path = REPO_ROOT / "paper" / "main.md"
     build_pdf_from_md(md_path, REPO_ROOT / "paper" / "main.pdf")
     build_pdf_from_md(md_path, REPO_ROOT / "paper" / "abstract_onepage.pdf", abstract_only=True)
-    print(f"[DONE] Built paper/main.pdf ({(REPO_ROOT / 'paper' / 'main.pdf').stat().st_size:,} B) and paper/abstract_onepage.pdf ({(REPO_ROOT / 'paper' / 'abstract_onepage.pdf').stat().st_size:,} B)")
+    print(
+        f"[DONE] Built paper/main.pdf ({(REPO_ROOT / 'paper' / 'main.pdf').stat().st_size:,} B) and paper/abstract_onepage.pdf ({(REPO_ROOT / 'paper' / 'abstract_onepage.pdf').stat().st_size:,} B)"
+    )
     return 0
 
 

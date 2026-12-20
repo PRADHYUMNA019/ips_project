@@ -46,9 +46,19 @@ def _make_gantt_png(out_png: Path) -> None:
     fig, ax = plt.subplots(figsize=(8.2, 3.8))
     y = np.arange(len(tasks))[::-1]
     for yi, (name, ps, pe, as_, ae) in zip(y, tasks):
-        ax.barh(yi + 0.16, pe - ps + 1, left=ps - 0.5, height=0.28, color="#0072B2", alpha=0.85, label="Planned" if yi == len(tasks) - 1 else "")
+        ax.barh(
+            yi + 0.16, pe - ps + 1, left=ps - 0.5, height=0.28, color="#0072B2", alpha=0.85, label="Planned" if yi == len(tasks) - 1 else ""
+        )
         color = "#E69F00" if "USER" in name else "#009E73"
-        ax.barh(yi - 0.16, ae - as_ + 1, left=as_ - 0.5, height=0.28, color=color, alpha=0.85, label="Actual / Pending (USER)" if yi in (len(tasks) - 1, 1) else "")
+        ax.barh(
+            yi - 0.16,
+            ae - as_ + 1,
+            left=as_ - 0.5,
+            height=0.28,
+            color=color,
+            alpha=0.85,
+            label="Actual / Pending (USER)" if yi in (len(tasks) - 1, 1) else "",
+        )
     ax.set_yticks(y)
     ax.set_yticklabels([t[0] for t in tasks], fontsize=8.5)
     ax.set_xticks(range(1, 16))
@@ -84,9 +94,18 @@ def build_report() -> Path:
 
     # University template placeholders (NEVER fabricate approvals/signatures!)
     for title, body in (
-        ("[TEMPLATE PLACEHOLDER — COVER PAGE]", "Apply official Amrita School of Computing, Mysuru cover template.\nWorking Title (TITLE_DECISION_PENDING): Drift-Resilient On-Device Inline Intrusion Prevention for Encrypted Traffic in Resource-Constrained Smart Systems Against Zero-Day Attacks\nTeam 42: Pradhyumna P (MY.AC.P2MCA25234), Dhyan H. D. (MY.AC.P2MCA25216)\nGuide: Dr. Rachaita Dutta | Co-guide: Santhosh Kumar B. J."),
-        ("[TEMPLATE PLACEHOLDER — CERTIFICATE]", "Insert official signed college bonafide certificate page here. (No signatures or approvals fabricated.)"),
-        ("[TEMPLATE PLACEHOLDER — DECLARATION]", "Insert signed student originality declaration page here. (Apply Amrita font/margin template.)"),
+        (
+            "[TEMPLATE PLACEHOLDER — COVER PAGE]",
+            "Apply official Amrita School of Computing, Mysuru cover template.\nWorking Title (TITLE_DECISION_PENDING): Drift-Resilient On-Device Inline Intrusion Prevention for Encrypted Traffic in Resource-Constrained Smart Systems Against Zero-Day Attacks\nTeam 42: Pradhyumna P (MY.AC.P2MCA25234), Dhyan H. D. (MY.AC.P2MCA25216)\nGuide: Dr. Rachaita Dutta | Co-guide: Santhosh Kumar B. J.",
+        ),
+        (
+            "[TEMPLATE PLACEHOLDER — CERTIFICATE]",
+            "Insert official signed college bonafide certificate page here. (No signatures or approvals fabricated.)",
+        ),
+        (
+            "[TEMPLATE PLACEHOLDER — DECLARATION]",
+            "Insert signed student originality declaration page here. (Apply Amrita font/margin template.)",
+        ),
         ("[TEMPLATE PLACEHOLDER — ACKNOWLEDGEMENT]", "Insert student acknowledgement page here."),
     ):
         doc.add_heading(title, level=1)
@@ -182,10 +201,16 @@ def build_report() -> Path:
     ta_csv = REPO_ROOT / "demo" / "evidence" / "real" / "results_main.csv"
     if ta_csv.exists():
         df_a = pd.read_csv(ta_csv)
-        cols = [c for c in ("checkpoint_k", "model", "auroc_mean", "auprc_mean", "tpr_at_0p01_mean", "achieved_fpr_0p01_mean") if c in df_a.columns]
+        cols = [
+            c
+            for c in ("checkpoint_k", "model", "auroc_mean", "auprc_mean", "tpr_at_0p01_mean", "achieved_fpr_0p01_mean")
+            if c in df_a.columns
+        ]
         if cols:
             sub = df_a[cols].head(15)
-            _add_table(doc, cols, [[f"{v:.4f}" if isinstance(v, float) else str(v) for v in r] for r in sub.itertuples(index=False, name=None)])
+            _add_table(
+                doc, cols, [[f"{v:.4f}" if isinstance(v, float) else str(v) for v in r] for r in sub.itertuples(index=False, name=None)]
+            )
     doc.add_paragraph(
         "Honest negative findings: 36.97% of Merlin C2 flows end before k=16; zero-shot TQH-C2 -> IoT-23 FPR is 0.818-1.000; "
         "SlowC2Tracker achieves 0% recall on 1,800s/3,600s beacons within ~1h captures and triggers 12.37-52.38% FPs on periodic IoT-23 benign pairs."
@@ -194,14 +219,24 @@ def build_report() -> Path:
     if res_ta_final.exists():
         dfl = pd.read_csv(res_ta_final)
         doc.add_heading("8.1 Track A 12-Capture LOCO-CV (C1)", level=2)
-        _add_table(doc, list(dfl.columns), [[f"{v:.4f}" if isinstance(v, float) else str(v) for v in r] for r in dfl.itertuples(index=False, name=None)])
+        _add_table(
+            doc,
+            list(dfl.columns),
+            [[f"{v:.4f}" if isinstance(v, float) else str(v) for v in r] for r in dfl.itertuples(index=False, name=None)],
+        )
 
     doc.add_heading("9. Results — Track B (Synopsis-Complete, OFFLINE / SIMULATED)", level=1)
     tb_csv = REPO_ROOT / "demo" / "evidence" / "track_b" / "comparison.csv"
     if tb_csv.exists():
         dfb = pd.read_csv(tb_csv)
-        cols = [c for c in ("dataset", "model", "f1", "balanced_acc", "auroc", "fpr_at_tpr90", "model_size_kb", "latency_b1_p50_us") if c in dfb.columns]
-        _add_table(doc, cols, [[f"{v:.4f}" if isinstance(v, float) else str(v) for v in r] for r in dfb[cols].itertuples(index=False, name=None)])
+        cols = [
+            c
+            for c in ("dataset", "model", "f1", "balanced_acc", "auroc", "fpr_at_tpr90", "model_size_kb", "latency_b1_p50_us")
+            if c in dfb.columns
+        ]
+        _add_table(
+            doc, cols, [[f"{v:.4f}" if isinstance(v, float) else str(v) for v in r] for r in dfb[cols].itertuples(index=False, name=None)]
+        )
     else:
         doc.add_paragraph("PENDING: Track B dataset download/run in progress (see docs/RESULTS_TRACKB.md).")
 
