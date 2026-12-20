@@ -43,3 +43,25 @@
 1. **Zero Linux / XDP Runtime Evidence (`OPEN-V2-01`)**: Until Prompt 7 runs in an Ubuntu VM, inline drop latency, verifier load acceptance on the target kernel, and `systemd` cgroup throughput remain `0%` executed.
 2. **Single Lab C2 Dataset (`TQH-C2 Testbed D`)**: High `AUROC` (`0.9967` at `k=8`, `0.9999` at `k=16`) reflects Go/Merlin HTTP/2-TLS vs. `benign_traffic_v2.py` in a controlled Docker subnet; multi-framework generalisation (Sliver, Cobalt Strike, real residential background) is untested.
 3. **Post-`k=16` Stateful Evasion**: Once a flow passes `k = 16` benignly and receives `VERDICT_BYPASS` (`TTL = 300 s`), packets `17+` are not inspected in user space; an attacker who replays 16 benign TLS records on a hijacked session before exfiltrating can evade Tier-1 (mitigated only partially by `bypass_ttl_s = 300 s` and Tier-2 `SlowC2Tracker`).
+
+---
+
+## 4. Prompt 13 Expanded 15-Objection Hostile Examiner Register (`E1`)
+
+| # | Strongest Objection | Honest Answer | Evidence | Fix / Mitigation | Residual Risk |
+| --- | --- | --- | --- | --- | --- |
+| 1 | Real data is lab-emulated, not enterprise backbone | True — `TQH-C2 D` uses Docker lab HTTPS + Merlin; `CESNET` is 28.4 GB (>10 GB cap) | `docs/DATA_PROVENANCE.md` | Added Track B (`CIC-IDS2018`, `CTU-13`) | Real enterprise TLS drift remains future work |
+| 2 | Only one C2 family in Track A | True — Merlin HTTP/2-over-TLS only | `docs/RESULTS_OFFLINE.md` | Track B adds 5 `CIC-IDS2018` + 6 `CTU-13` families (LOAO) | Multi-framework raw TLS pcaps still needed |
+| 3 | "Zero-day" overclaims historical benchmarks | True — never CVE 0-days | `docs/TITLE_DECISION.md`, `docs/SCOPE_CHANGE_MEMO.md` | Relabelled *"unseen attack classes / benign-only"* | Title edit awaits guide sign-off (`Q1/Q5`) |
+| 4 | "On-device" without Raspberry Pi hardware | True — x86 Windows + Linux cgroup emulation | `docs/RESOURCE_MODEL.md`, `L1` | Scope banner on every doc + title options | No physical ARM board measured |
+| 5 | Generic XDP on `veth` ≠ native NIC XDP | True — SKB mode only | `docs/LINUX_EVIDENCE.md`, `L2` | XDP mode stated next to every VM result | Lower throughput ceiling than native driver |
+| 6 | Live Linux ML detection has never run | True — `0%` live ML testbed | `docs/LINUX_EVIDENCE.md`, `L9` | Built `run_all_experiments.sh` + `ingest_vm_results.py` | Requires user Ubuntu VM execution |
+| 7 | `S6` timing equivalence FAILED (`p95=1277 us`, `diff=0.209`) | True — pre-registered target NOT met | `docs/EQUIVALENCE_ANALYSIS.md`, `L8` | Added pre-registered 3-run decision rule (`C5`) | Root cause unknown until 3x VM run |
+| 8 | Zero-shot `TQH-C2 -> IoT-23` FPR is `81.8%–100%` | True — UDP/NTP/SSDP vs HTTPS shift | `docs/RESULTS_TRACKA_FINAL.md` §5 | Reported openly; `Real_S1` G4 refusal explained | Site-specific benign training mandatory |
+| 9 | `SlowC2Tracker` gets `0%` recall at `1800s/3600s` & `52.4%` IoT-23 FP | True — `<8` beacons in 1h; periodic NTP/heartbeat | `slow_c2_tracker_study.csv`, `L7` | Paired with per-flow scores + honest baseline | Multi-hour captures required |
+| 10 | `k=4` recall at `1%` FPR is poor (`0.005` C1 single-seed, `0.0054` P10) | True — TLS handshakes overlap at `k=4` | `docs/RESULTS_TRACKA_FINAL.md`, `L6` | Progressive `[4,8,16]` escalates to `k=8` (`0.958` recall) | `k=4` catches only extreme anomalies |
+| 11 | `CIC-IDS2018` CSVs have published CICFlowMeter bugs | True — Engelen 2021 & Liu 2022 | `docs/FEATURE_POLICY.md`, `L11` | Dropped dup headers, `inf`/`NaN`, dups, `Dst Port` | Residual upstream labeling noise remains |
+| 12 | Post-`k=16` benign-prefix replay evasion | True — `BYPASS` skips packets `17+` for `300s` | `docs/THREAT_MODEL.md` T2, `L12` | Bounded TTL + Tier-2 tracker | Stateful replay adversary can evade Tier-1 |
+| 13 | Energy values are formulas, not hardware watts | True — Windows lacks RAPL | `docs/RESULTS_TRACKB.md` §5, `L10` | Labelled `ESTIMATE` + `measure_energy_vm.py` RAPL hook | Most VirtualBox VMs lack RAPL |
+| 14 | Track B CSV results do not validate eBPF code | True — distinct feature spaces & pipelines | `docs/SCOPE_AND_TRACKS.md` | Strict dual-track separation in paper/report | None if scope respected |
+| 15 | Test-split leakage / silent p-hacking risk | Mitigated — frozen plans committed first, `TEST_ACCESS.log`, `test_zero_leakage_p13.py` | `docs/EXPERIMENT_PLAN.md`, `docs/EVAL_PROTOCOL_SYNOPSIS.md`, `docs/EVAL_PROTOCOL_FINAL.md` | `fill_numbers.py` refuses `synthetic: true` | `core5` subset chosen for S3 speed (pre-model) |
