@@ -357,6 +357,33 @@ MUTATIONS: List[Dict[str, Any]] = [
         "desc": "Invert BLOCK threshold comparison in PolicyEngine (Track B B2)",
         "should_catch": "tests/test_trackb.py::test_policy_engine_actions_hysteresis_token_bucket_and_log",
     },
+    {
+        "id": "M34",
+        "file": "scripts/equivalence_test.sh",
+        "target": 'tcpdump -Q in --immediate-mode --time-stamp-precision=nano ${TS_J_LAN_ARGS[@]+"${TS_J_LAN_ARGS[@]}"} -i v-lan-gw',
+        "replacement": 'tcpdump --immediate-mode --time-stamp-precision=nano ${TS_J_LAN_ARGS[@]+"${TS_J_LAN_ARGS[@]}"} -i v-lan-gw',
+        "tests": ["tests/test_linux_scripts_static.py::test_p15_equivalence_script_dual_ingress_and_flow_loop"],
+        "desc": "Drop '-Q in' ingress-only capture flag on v-lan-gw in scripts/equivalence_test.sh (Prompt 15)",
+        "should_catch": "tests/test_linux_scripts_static.py::test_p15_equivalence_script_dual_ingress_and_flow_loop",
+    },
+    {
+        "id": "M35",
+        "file": "scripts/equivalence_test.sh",
+        "target": 'tcpdump --immediate-mode --time-stamp-precision=nano ${TS_J_LAN_ARGS[@]+"${TS_J_LAN_ARGS[@]}"} -i v-lan-gw -n -U -w "$PCAP_FILE" "tcp port ${TLS_PORT}"',
+        "replacement": 'tcpdump --immediate-mode --time-stamp-precision=nano ${TS_J_LAN_ARGS[@]+"${TS_J_LAN_ARGS[@]}"} -i v-lan-gw -n -U -w "$PCAP_FILE" "tcp port 8443"',
+        "tests": ["tests/test_linux_scripts_static.py::test_tls_port_single_source_of_truth_and_tcpdump_filter"],
+        "desc": "Revert legacy tcpdump filter port to stale 8443 in scripts/equivalence_test.sh (Prompt 15)",
+        "should_catch": "tests/test_linux_scripts_static.py::test_tls_port_single_source_of_truth_and_tcpdump_filter",
+    },
+    {
+        "id": "M36",
+        "file": "scripts/equivalence_test.sh",
+        "target": '            --max-connections "$SENSOR_NEED" \\\n            --time-scale 0.005 \\',
+        "replacement": '            --max-connections "$SENSOR_NEED" \\\n            --time-scale 0.05 \\',
+        "tests": ["tests/test_linux_scripts_static.py::test_p15_equivalence_script_dual_ingress_and_flow_loop"],
+        "desc": "Raise generator --time-scale above 0.005 in scripts/equivalence_test.sh (Prompt 15)",
+        "should_catch": "tests/test_linux_scripts_static.py::test_p15_equivalence_script_dual_ingress_and_flow_loop",
+    },
 ]
 
 

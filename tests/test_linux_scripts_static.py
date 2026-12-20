@@ -461,3 +461,82 @@ def test_p11_item7_vm_after_pull_script_and_shell_syntax_sanity():
                 check=False,
             )
             assert proc.returncode == 0, f"bash -n failed on {sh_path.name}: {proc.stderr}"
+
+
+def check_equivalence_script_p15(text: str, tls_port: int = 8883) -> List[str]:
+    """Static verification of Prompt 15 requirements on scripts/equivalence_test.sh."""
+    errors: List[str] = []
+    logical = _iter_logical_sh_lines(text)
+
+    if 'TS_CAPTURE="${TS_CAPTURE:-ingress_both}"' not in text:
+        errors.append("default TS_CAPTURE must be 'ingress_both'")
+    if '"$TS_CAPTURE" == "legacy"' not in text:
+        errors.append("TS_CAPTURE=legacy comparison branch missing")
+
+    q_in_ifaces: List[str] = []
+    for _ln, line in logical:
+        if re.match(r"^tcpdump\b", line) and "-Q in" in line:
+            m_if = re.search(r"-i\s+([^\s]+)", line)
+            if m_if:
+                q_in_ifaces.append(m_if.group(1).strip("\"'"))
+            if "--immediate-mode" not in line or "-U" not in line or "--time-stamp-precision=nano" not in line:
+                errors.append(f"tcpdump -Q in line missing --immediate-mode / -U / nano precision: {line}")
+            if "tcp port ${TLS_PORT}" not in line and f"tcp port {tls_port}" not in line:
+                errors.append(f"tcpdump -Q in line missing canonical TLS port filter: {line}")
+
+    if sorted(q_in_ifaces) != ["v-lan-gw", "v-wan-gw"] or len(q_in_ifaces) != 2:
+        errors.append(f"expected exactly two tcpdump -Q in invocations on v-lan-gw and v-wan-gw, found: {q_in_ifaces}")
+
+    if "capture_meta.json" not in text:
+        errors.append("capture_meta.json provenance file not written")
+    if "kill -0" not in text or "exit 2" not in text or "ERROR:" not in text:
+        errors.append("missing fail-fast error exit path when tcpdump -Q in exits early")
+
+    if "TARGET_CONNS=45" not in text:
+        errors.append("missing TARGET_CONNS=45 flow-count target")
+    if "HARD_CAP_S=60" not in text:
+        errors.append("missing HARD_CAP_S=60 wall-clock cap")
+    if "while (( COMPLETED_CONNS < TARGET_CONNS ))" not in text:
+        errors.append("missing completed-connection generation loop")
+
+    gen_lines = [line for _ln, line in logical if "benign_iot_generator.py" in line]
+    if not gen_lines:
+        errors.append("no benign_iot_generator.py invocations found")
+    for gl in gen_lines:
+        if "timeout -k 2" not in gl:
+            errors.append(f"generator invocation missing 'timeout -k 2': {gl}")
+        m_ts = re.search(r"--time-scale\s+([0-9]+(?:\.[0-9]+)?)", gl)
+        if not m_ts or float(m_ts.group(1)) > 0.005:
+            errors.append(f"generator --time-scale missing or > 0.005: {gl}")
+        if "--connection reconnect" not in gl or "--max-msgs-per-conn 8" not in gl:
+            errors.append(f"generator missing --connection reconnect / --max-msgs-per-conn 8: {gl}")
+
+    return errors
+
+
+def test_p15_equivalence_script_dual_ingress_and_flow_loop():
+    """UNIT TEST (Prompt 15 Task 5a): verify dual -Q in capture, legacy branch, fail-fast, and 45-conn/60s loop."""
+    eq_text = (REPO_ROOT / "scripts" / "equivalence_test.sh").read_text(encoding="utf-8")
+    sys_cfg = yaml.safe_load((REPO_ROOT / "configs" / "system.yaml").read_text(encoding="utf-8")) or {}
+    tls_port = int(sys_cfg.get("system", {}).get("tls_port", 8883))
+    assert tls_port == 8883
+    errs = check_equivalence_script_p15(eq_text, tls_port=tls_port)
+    assert errs == [], "\n".join(errs)
+
+
+def test_p15_equivalence_static_checks_fail_on_old_script():
+    """UNIT TEST (Prompt 15 Task 5a): confirm static checks FAIL on pre-P15 single-interface equivalence_test.sh."""
+    old_script = """#!/usr/bin/env bash
+tcpdump --immediate-mode -i v-lan-gw -n -U -w "$PCAP_FILE" "tcp port ${TLS_PORT}" &
+for dev in sensor-01 plug-01; do
+    timeout 25 ip netns exec "$dev" python3 "$REPO_DIR/traffic/benign_iot_generator.py" \\
+        --device-from-config "$dev" --legacy-echo --connection reconnect --max-msgs-per-conn 8 --time-scale 0.005 --duration 18 &
+done
+"""
+    errs = check_equivalence_script_p15(old_script, tls_port=8883)
+    joined = "\n".join(errs)
+    assert "ingress_both" in joined
+    assert "TS_CAPTURE=legacy" in joined
+    assert "v-lan-gw" in joined and "v-wan-gw" in joined
+    assert "TARGET_CONNS=45" in joined
+    assert "timeout -k 2" in joined

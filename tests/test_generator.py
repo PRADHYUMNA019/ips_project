@@ -446,3 +446,35 @@ def test_p11_2c_reconnect_yields_at_least_3_distinct_connections(tls_server):
     assert not t.is_alive()
     assert res["connections"] >= 3, f"Expected >= 3 distinct TCP connections, got {res.get('connections')}"
     assert res["msg_count"] == res["connections"]
+
+
+def test_p15_max_connections_stops_promptly(tls_server):
+    """UNIT TEST (Prompt 15 Task 4): max_connections stops promptly at target completed connections well before duration cap."""
+    PROFILES["_test_p15_maxconn"] = {
+        "interval_s": (1.0, 0.1),
+        "payload_size": (32, 64),
+        "burst_probability": 0.0,
+        "burst_count": (0, 0),
+        "reconnect_after_msgs": (10, 10),
+    }
+    res = {}
+    t0 = time.time()
+    t = threading.Thread(
+        target=run_iot_device,
+        args=("p15-maxconn", "_test_p15_maxconn", tls_server.host, tls_server.port),
+        kwargs={
+            "duration_s": 30.0,
+            "result_holder": res,
+            "connection_type": "reconnect",
+            "time_scale": 0.005,
+            "max_msgs_per_conn": 4,
+            "max_connections": 5,
+        },
+    )
+    t.start()
+    t.join(timeout=15.0)
+    elapsed = time.time() - t0
+    assert not t.is_alive(), "Generator with max_connections=5 did not stop promptly"
+    assert res["completed_connections"] == 5, f"Expected 5 completed connections, got {res}"
+    assert res["msg_count"] == 20, f"Expected 5*4=20 messages, got {res.get('msg_count')}"
+    assert elapsed < 10.0, f"Expected early stop well below duration_s=30, took {elapsed:.2f}s"

@@ -573,3 +573,323 @@ def test_p11_item4_diagnostics_flags_systematic_skew_on_small_gaps(tmp_path):
     assert diag_png.exists() and diag_png.stat().st_size > 1000
     loaded_diag = json.loads(diag_json.read_text(encoding="utf-8"))
     assert "systematic skew on small gaps" in loaded_diag["flags"]
+
+
+def _write_nano_pcap(path: str, records: list[tuple[int, bytes]]) -> None:
+    """Write a nanosecond-resolution libpcap file (magic 0xa1b23c4d) so dpkt yields Decimal timestamps."""
+    import struct
+
+    with open(path, "wb") as f:
+        f.write(struct.pack("<IHHiIII", 0xA1B23C4D, 2, 4, 0, 0, 65535, 1))
+        for ts_ns, frame in records:
+            sec = ts_ns // 1_000_000_000
+            nsec = ts_ns % 1_000_000_000
+            f.write(struct.pack("<IIII", sec, nsec, len(frame), len(frame)))
+            f.write(frame)
+
+
+def _make_tcp_eth(
+    src_ip: str,
+    sport: int,
+    dst_ip: str,
+    dport: int,
+    payload_len: int,
+    seq: int = 1,
+    ack: int = 1,
+    flags: int = dpkt.tcp.TH_ACK | dpkt.tcp.TH_PUSH,
+) -> bytes:
+    tcp = dpkt.tcp.TCP(sport=sport, dport=dport, seq=seq, ack=ack, flags=flags, data=b"X" * payload_len)
+    ip = dpkt.ip.IP(src=socket.inet_aton(src_ip), dst=socket.inet_aton(dst_ip), p=dpkt.ip.IP_PROTO_TCP, data=tcp)
+    ip.len = len(ip)
+    return bytes(dpkt.ethernet.Ethernet(data=ip))
+
+
+def test_p15_multi_pcap_merge_nanosecond_and_tie_handling(tmp_path):
+    """UNIT TEST (Prompt 15 Task 5b): multi-pcap nanosecond merge, tie stability, iface checks, and legacy path."""
+    from ips.eval.equivalence import extract_raw_pcap_flows_from_pcaps, normalize_pcap_args
+
+    lan_pcap = str(tmp_path / "lan_in.pcap")
+    wan_pcap = str(tmp_path / "wan_in.pcap")
+    legacy_pcap = str(tmp_path / "equiv_capture.pcap")
+
+    t0 = 1_700_000_000_123_456_789  # exact nanosecond timestamp (Decimal in dpkt)
+    # 4 payload packets: LAN at t0, WAN at t0+50us, LAN & WAN tie at t0+150us (stable sort -> LAN before WAN!)
+    lan_recs = [
+        (t0 - 1_000_000, _make_tcp_eth("10.0.1.11", 51001, "10.0.2.10", 8883, 0, seq=10, ack=0, flags=dpkt.tcp.TH_SYN)),
+        (t0, _make_tcp_eth("10.0.1.11", 51001, "10.0.2.10", 8883, 180, seq=11, ack=21)),
+        (t0 + 150_000, _make_tcp_eth("10.0.1.11", 51001, "10.0.2.10", 8883, 96, seq=191, ack=141)),
+    ]
+    wan_recs = [
+        (t0 + 50_000, _make_tcp_eth("10.0.2.10", 8883, "10.0.1.11", 51001, 120, seq=21, ack=191)),
+        (t0 + 150_000, _make_tcp_eth("10.0.2.10", 8883, "10.0.1.11", 51001, 64, seq=141, ack=287)),
+    ]
+    _write_nano_pcap(lan_pcap, lan_recs)
+    _write_nano_pcap(wan_pcap, wan_recs)
+    _write_nano_pcap(legacy_pcap, sorted(lan_recs + wan_recs, key=lambda r: r[0]))
+
+    assert normalize_pcap_args([f"{lan_pcap},{wan_pcap}"]) == [lan_pcap, wan_pcap]
+    flows, cap_info = extract_raw_pcap_flows_from_pcaps([lan_pcap, wan_pcap], early_n=4)
+    assert len(flows) == 1
+    f0 = flows[0]
+    assert f0["sizes"] == [180, 120, 96, 64]
+    assert f0["dirs"] == [0, 1, 0, 1]
+    assert f0["ingress_ifaces"] == ["lan", "wan", "lan", "wan"]
+    assert f0["timestamps_ns"] == [t0, t0 + 50_000, t0 + 150_000, t0 + 150_000]
+    assert f0["iat_ns"] == [50_000, 100_000, 0]
+    assert cap_info["per_interface_packet_counts"]["lan"]["payload_packets"] == 2
+    assert cap_info["per_interface_packet_counts"]["wan"]["payload_packets"] == 2
+    assert len(cap_info["pcap_provenance"]) == 2
+    assert all(len(p["sha256"]) == 64 for p in cap_info["pcap_provenance"])
+
+    ke = [
+        {
+            "ip_a": "10.0.1.11",
+            "port_a": 51001,
+            "ip_b": "10.0.2.10",
+            "port_b": 8883,
+            "proto": "TCP",
+            "valid_len": 4,
+            "checkpoint_idx": 0,
+            "lan_ifindex": 7,
+            "wan_ifindex": 8,
+            "ingress_ifindexes": [7, 8, 7, 8],
+            "first_ts_ns": 5_000_000_000,
+            "last_ts_ns": 5_001_150_000,
+            "sizes": [180, 120, 96, 64],
+            "dirs": [0, 1, 0, 1],
+            "iat_ns": [50_000, 100_000, 0],
+        }
+    ]
+    metrics = compare_flows(flows, ke, early_n=4, lan_ifindex=7, wan_ifindex=8, capture_info=cap_info, capture_mode="ingress_both")
+    assert metrics["passed"] is True
+    assert metrics["interface_disagreements"] == 0
+    assert metrics["diagnostics"]["interface_checks"]["checked_packets"] == 4
+
+    # Single-pcap legacy path continues to work identically
+    legacy_flows = extract_raw_pcap_flows(legacy_pcap, early_n=4)
+    assert len(legacy_flows) == 1
+    assert legacy_flows[0]["sizes"] == [180, 120, 96, 64]
+    assert legacy_flows[0]["dirs"] == [0, 1, 0, 1]
+
+    # Pre-registered >=40 offline flows gate rejects 1-flow run when min_flows=40
+    m_min40 = compare_flows(flows, ke, early_n=4, min_flows=40)
+    assert m_min40["passed"] is False
+    assert any("offline_flows_below_target" in fl for fl in m_min40["diagnostics"]["flags"])
+
+
+def test_p15_cross_iface_duplicate_segment_rule_vs_retransmit(tmp_path):
+    """UNIT TEST (Prompt 15 Task 5b): drop cross-interface duplicate keeping XDP first-seen ingress; keep same-iface retransmit."""
+    from ips.eval.equivalence import extract_raw_pcap_flows_from_pcaps
+
+    lan_pcap = str(tmp_path / "lan_in.pcap")
+    wan_pcap = str(tmp_path / "wan_in.pcap")
+    t0 = 1_700_000_000_000_000_000
+
+    # Pkt 1: LAN-sourced seg seq=100 appears on BOTH lan_in (t0+5us) and wan_in (t0+1us reflection) -> keep lan copy!
+    # Pkt 2: Same-interface TCP retransmission of seq=200 on lan_in twice -> keep BOTH copies!
+    # Pkt 3: WAN reply seq=500 on wan_in.
+    lan_recs = [
+        (t0 + 5_000, _make_tcp_eth("10.0.1.11", 52001, "10.0.2.10", 8883, 100, seq=100, ack=1)),
+        (t0 + 20_000, _make_tcp_eth("10.0.1.11", 52001, "10.0.2.10", 8883, 150, seq=200, ack=1)),
+        (t0 + 40_000, _make_tcp_eth("10.0.1.11", 52001, "10.0.2.10", 8883, 150, seq=200, ack=1)),
+    ]
+    wan_recs = [
+        (t0 + 1_000, _make_tcp_eth("10.0.1.11", 52001, "10.0.2.10", 8883, 100, seq=100, ack=1)),
+        (t0 + 60_000, _make_tcp_eth("10.0.2.10", 8883, "10.0.1.11", 52001, 80, seq=500, ack=350)),
+    ]
+    _write_nano_pcap(lan_pcap, lan_recs)
+    _write_nano_pcap(wan_pcap, wan_recs)
+
+    flows, cap_info = extract_raw_pcap_flows_from_pcaps([lan_pcap, wan_pcap], early_n=8)
+    assert cap_info["cross_iface_duplicates_removed"] == 1
+    assert cap_info["cross_iface_duplicate_examples"][0]["kept_iface"] == "lan"
+    assert cap_info["cross_iface_duplicate_examples"][0]["dropped_iface"] == "wan"
+    assert len(flows) == 1
+    assert flows[0]["sizes"] == [100, 150, 150, 80]
+    assert flows[0]["ingress_ifaces"] == ["lan", "lan", "lan", "wan"]
+    assert flows[0]["timestamps_ns"][0] == t0 + 5_000
+
+
+def test_p15_mismatch_forensics_reordering_missing_extra_and_non_iat_1p0(tmp_path):
+    """UNIT TEST (Prompt 15 Task 3 & 5b): classify REORDERING/MISSING/EXTRA, one-sided flows, and trace 1.0 diff to dir slot."""
+    import csv
+
+    # Flow 1: deliberately REORDERED opposite-direction packets (slots 1 and 2 swapped) -> diff=1.0 on dir slot
+    pf_reord = {
+        "ip_a": "10.0.1.11",
+        "port_a": 53001,
+        "ip_b": "10.0.2.10",
+        "port_b": 8883,
+        "proto": "TCP",
+        "sizes": [100, 220, 80, 90],
+        "dirs": [0, 0, 1, 1],
+        "timestamps_ns": [1000, 2000, 3000, 4000],
+        "ingress_ifaces": ["lan", "lan", "wan", "wan"],
+        "iat_ns": [1000, 1000, 1000],
+        "valid_len": 4,
+    }
+    ke_reord = {
+        "ip_a": "10.0.1.11",
+        "port_a": 53001,
+        "ip_b": "10.0.2.10",
+        "port_b": 8883,
+        "proto": "TCP",
+        "valid_len": 4,
+        "checkpoint_idx": 0,
+        "last_ts_ns": 9_004_000,
+        "sizes": [100, 80, 220, 90],
+        "dirs": [0, 1, 0, 1],
+        "iat_ns": [1000, 1000, 1000],
+    }
+
+    # Flow 2: offline MISSING a packet (only 3 pkts in pcap vs 4 in kernel)
+    pf_miss = {
+        "ip_a": "10.0.1.11",
+        "port_a": 53002,
+        "ip_b": "10.0.2.10",
+        "port_b": 8883,
+        "proto": "TCP",
+        "sizes": [100, 80, 90],
+        "dirs": [0, 1, 1],
+        "timestamps_ns": [1000, 2000, 4000],
+        "ingress_ifaces": ["lan", "wan", "wan"],
+        "iat_ns": [1000, 2000],
+        "valid_len": 3,
+    }
+    ke_miss = {
+        "ip_a": "10.0.1.11",
+        "port_a": 53002,
+        "ip_b": "10.0.2.10",
+        "port_b": 8883,
+        "proto": "TCP",
+        "valid_len": 4,
+        "checkpoint_idx": 0,
+        "last_ts_ns": 9_004_000,
+        "sizes": [100, 80, 220, 90],
+        "dirs": [0, 1, 0, 1],
+        "iat_ns": [1000, 1000, 1000],
+    }
+
+    # Flow 3: offline has an EXTRA packet inserted before slot 2 (kernel pkts [100,80,220,90] appear in full pcap [100,55,80,220,90])
+    pf_extra = {
+        "ip_a": "10.0.1.11",
+        "port_a": 53003,
+        "ip_b": "10.0.2.10",
+        "port_b": 8883,
+        "proto": "TCP",
+        "sizes": [100, 55, 80, 220, 90],
+        "dirs": [0, 0, 1, 0, 1],
+        "timestamps_ns": [1000, 1500, 2000, 3000, 4000],
+        "ingress_ifaces": ["lan", "lan", "wan", "lan", "wan"],
+        "iat_ns": [500, 500, 1000, 1000],
+        "valid_len": 5,
+    }
+    ke_extra = {
+        "ip_a": "10.0.1.11",
+        "port_a": 53003,
+        "ip_b": "10.0.2.10",
+        "port_b": 8883,
+        "proto": "TCP",
+        "valid_len": 4,
+        "checkpoint_idx": 0,
+        "last_ts_ns": 9_004_000,
+        "sizes": [100, 80, 220, 90],
+        "dirs": [0, 1, 0, 1],
+        "iat_ns": [1000, 1000, 1000],
+    }
+
+    # Flow 4: exact match on sizes/dirs, but 5 ms (>1 ms) IAT outlier on wan->lan
+    pf_ok = {
+        "ip_a": "10.0.1.11",
+        "port_a": 53004,
+        "ip_b": "10.0.2.10",
+        "port_b": 8883,
+        "proto": "TCP",
+        "sizes": [100, 80, 120, 60],
+        "dirs": [0, 1, 0, 1],
+        "timestamps_ns": [1_000_000, 6_050_000, 7_050_000, 8_050_000],
+        "ingress_ifaces": ["lan", "wan", "lan", "wan"],
+        "iat_ns": [5_050_000, 1_000_000, 1_000_000],
+        "valid_len": 4,
+    }
+    ke_ok = {
+        "ip_a": "10.0.1.11",
+        "port_a": 53004,
+        "ip_b": "10.0.2.10",
+        "port_b": 8883,
+        "proto": "TCP",
+        "valid_len": 4,
+        "checkpoint_idx": 0,
+        "last_ts_ns": 9_002_050_000,
+        "sizes": [100, 80, 120, 60],
+        "dirs": [0, 1, 0, 1],
+        "iat_ns": [50_000, 1_000_000, 1_000_000],
+    }
+
+    # Flow 5 (kernel-only) and Flow 6 (pcap-only)
+    ke_only = {
+        "ip_a": "10.0.1.11",
+        "port_a": 53005,
+        "ip_b": "10.0.2.10",
+        "port_b": 8883,
+        "proto": "TCP",
+        "valid_len": 4,
+        "checkpoint_idx": 0,
+        "first_ts_ns": 100,
+        "last_ts_ns": 500,
+        "sizes": [100, 80, 120, 60],
+        "dirs": [0, 1, 0, 1],
+        "iat_ns": [100, 100, 100],
+    }
+    pf_only = {
+        "ip_a": "10.0.1.11",
+        "port_a": 53006,
+        "ip_b": "10.0.2.10",
+        "port_b": 8883,
+        "proto": "TCP",
+        "sizes": [100, 80],
+        "dirs": [0, 1],
+        "timestamps_ns": [100, 200],
+        "ingress_ifaces": ["lan", "wan"],
+        "iat_ns": [100],
+        "valid_len": 2,
+    }
+
+    metrics = compare_flows(
+        [pf_reord, pf_miss, pf_extra, pf_ok, pf_only],
+        [ke_reord, ke_miss, ke_extra, ke_ok, ke_only],
+        early_n=4,
+        capture_mode="ingress_both",
+    )
+    assert metrics["passed"] is False
+    # Mismatched flows MUST NOT be dropped or hidden: 4 matched, only 1 exact match (25%)
+    assert metrics["matched_flows"] == 4
+    assert metrics["size_exact_match_rate"] == 0.25
+    assert metrics["dir_exact_match_rate"] == 0.25
+    assert metrics["feature_vec_max_abs_diff"] == pytest.approx(1.0, abs=1e-6)
+
+    diag = metrics["diagnostics"]
+    assert diag["size_dir_mismatch_count"] == 3
+    assert diag["size_dir_mismatch_classifications"] == {"REORDERING": 1, "MISSING": 1, "EXTRA": 1}
+    assert diag["max_feature_diff_explained_by_size_dir_mismatch"] is True
+    assert diag["max_non_iat_diff_on_exact_match_flows"] == 0.0
+    assert diag["worst_10_non_iat_feature_diffs"][0]["category"] == "direction"
+    assert diag["worst_10_non_iat_feature_diffs"][0]["abs_diff"] == pytest.approx(1.0, abs=1e-6)
+    assert diag["kernel_only_flow_count"] == 1
+    assert diag["pcap_only_flow_count"] == 1
+    assert diag["ordering_diagnostics"]["flows_with_reordering"] == 1
+    assert diag["ordering_diagnostics"]["outliers_gt_1ms_count"] == 1
+    assert diag["ordering_diagnostics"]["outliers_gt_1ms_by_iface_dir"] == {"wan:wan->lan": 1}
+
+    report_md = tmp_path / "report.md"
+    write_equivalence_report(metrics, str(report_md), smoke_watermark=True)
+    mismatches_csv = tmp_path / "mismatches.csv"
+    onesided_csv = tmp_path / "one_sided_flows.csv"
+    assert mismatches_csv.exists() and onesided_csv.exists()
+    with open(mismatches_csv, encoding="utf-8") as f:
+        m_rows = list(csv.DictReader(f))
+    assert len(m_rows) == 3
+    assert {r["classification"] for r in m_rows} == {"REORDERING", "MISSING", "EXTRA"}
+    with open(onesided_csv, encoding="utf-8") as f:
+        o_rows = list(csv.DictReader(f))
+    assert {r["side"] for r in o_rows} == {"kernel_only", "pcap_only"}
