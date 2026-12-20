@@ -4,7 +4,7 @@
 > **Honesty Boundary:** Track B CSV/binetflow results are **NOT** evidence about the eBPF/XDP fast path (`docs/SCOPE_AND_TRACKS.md`). Resource figures are measured on an **x86 Windows host, NOT the target device**; energy figures are **`ESTIMATE`**.
 > **Terminology:** Leave-one-attack-class-out (LOAO) evaluates **unseen attack classes**, NOT true CVE zero-day exploits.
 
-## 1. Model Comparison (Selected on Validation Balanced Accuracy — Never Test)
+## 1a. Balanced / Capped Subsample Model Comparison (Selected on Validation Balanced Accuracy — Never Test)
 
 | Dataset | Model | Kind | Val BA | Test Prec | Test Rec | Test F1 | Test BA | AUROC | FPR@TPR90 | Size (KB) | Lat b1 p50 (µs) |
 | --- | --- | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
@@ -22,6 +22,45 @@
 | `ctu13` | `IsolationForest` | `anomaly` | 0.9014 | 0.9081 | 0.8603 | 0.8835 | 0.9049 | 0.9458 | 0.1548 | 1146.8 | 4697.7 |
 | `ctu13` | `Autoencoder_INT8` | `anomaly` | 0.9055 | 0.8996 | 0.8693 | 0.8839 | 0.9064 | 0.9636 | 0.1039 | 6.6 | 49.2 |
 | `ctu13` | `Fused(logistic:RandomForest+Autoencoder_INT8)` | `fused` | 0.9684 | 0.9371 | 0.9786 | 0.9574 | 0.9703 | 0.9971 | 0.0007 | 0.0 | 0.0 |
+
+## 1b. Natural-Prevalence & Full Raw Benign Test FPR (`REAL PUBLIC DATA`, `seed = 42`, P14.2)
+
+> Computed by `python -m ips.synopsis_track.natural_prevalence` without re-tuning thresholds (thresholds remain chosen strictly on `val`). Each capture's test split is resampled to its **raw attack prevalence**, and **ALL** clean raw benign test flows strictly after `val_max_ts` are scored with **no subsampling cap** (`CIC-IDS2018`: `527,641` benign flows; `CTU-13`: `10,124` Normal flows). Raw CSVs: [`natural_prevalence_counts.csv`](../demo/evidence/track_b/natural_prevalence_counts.csv), [`natural_prevalence_metrics.csv`](../demo/evidence/track_b/natural_prevalence_metrics.csv), [`natural_prevalence_per_capture.csv`](../demo/evidence/track_b/natural_prevalence_per_capture.csv).
+> **Caveat on CTU-13 `Background`:** Raw `.binetflow` files contain `95%–99.8%` unlabeled `Background` flows (`prev_incl_bg = 0.055%–1.158%`), excluded per Garcia et al. (2014). Natural-prevalence resampling below matches the **labeled** `Normal + Botnet` ratio (`35.9%` pooled; `36.1%` achieved across test scenarios with both classes; `S7_Sogou` has `0` test botnet rows).
+> **Timestamp artifact noted:** `CIC-IDS2018` `2018-02-14` raw CSV contains `ts_min = 1970-01-05 03:01:17`.
+
+| Dataset | Capture | Raw Benign | Raw Attack | Raw BG Excl. | Raw Prev (Labeled) | Raw Prev (incl. BG) | Cached Test Prev |
+| --- | --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| `cic_ids2018` | `2018-02-14` | 667,626 | 380,949 | 0 | 36.33% | 36.33% | 37.71% |
+| `cic_ids2018` | `2018-02-16` | 446,772 | 601,802 | 0 | 57.39% | 57.39% | 56.21% |
+| `cic_ids2018` | `2018-02-21` | 360,833 | 687,742 | 0 | 65.59% | 65.59% | 33.17% |
+| `cic_ids2018` | `2018-03-01` | 238,037 | 93,063 | 0 | 28.11% | 28.11% | 40.46% |
+| `cic_ids2018` | `2018-03-02` | 762,384 | 286,191 | 0 | 27.29% | 27.29% | 57.52% |
+| `ctu13` | `S2_Neris` | 9,120 | 20,941 | 1,778,061 | 69.66% | 1.16% | 50.31% |
+| `ctu13` | `S4_Rbot` | 25,268 | 2,580 | 1,093,228 | 9.26% | 0.23% | 40.84% |
+| `ctu13` | `S5_Virut` | 4,679 | 901 | 124,252 | 16.15% | 0.69% | 44.00% |
+| `ctu13` | `S6_Menti` | 7,494 | 4,630 | 546,795 | 38.19% | 0.83% | 21.20% |
+| `ctu13` | `S7_Sogou` | 1,677 | 63 | 112,337 | 3.62% | 0.06% | 0.00% |
+| `ctu13` | `S12_NSIS` | 7,628 | 2,168 | 315,675 | 22.13% | 0.67% | 22.65% |
+
+| Dataset | Model | Nat Prev | Nat PR-AUC | Nat F1 | Nat Bal Acc | Nat AUROC | All-Benign Test n | All-Benign FP | All-Benign FPR |
+| --- | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| `cic_ids2018` | `RandomForest` | 42.35% | 0.9527 | 0.8829 | 0.8959 | 0.9563 | 527,641 | 9,577 | 0.01815 |
+| `cic_ids2018` | `LinearSVM` | 42.35% | 0.9287 | 0.9049 | 0.9171 | 0.9439 | 527,641 | 25,197 | 0.04775 |
+| `cic_ids2018` | `HoeffdingTree` | 42.35% | 0.9226 | 0.9220 | 0.9292 | 0.9275 | 527,641 | 10,513 | 0.01992 |
+| `cic_ids2018` | `SmallNN_INT8` | 42.35% | 0.9707 | 0.9324 | 0.9376 | 0.9701 | 527,641 | 3,497 | 0.00663 |
+| `cic_ids2018` | `IsolationForest` | 42.35% | 0.4575 | 0.5510 | 0.5655 | 0.5891 | 527,641 | 280,734 | 0.53205 |
+| `cic_ids2018` | `Autoencoder_INT8` | 42.35% | 0.4692 | 0.7051 | 0.7193 | 0.6451 | 527,641 | 186,660 | 0.35376 |
+| `cic_ids2018` | `Fused(logistic:SmallNN_INT8+Autoencoder_INT8)` | 42.35% | 0.9708 | 0.9324 | 0.9376 | 0.9701 | 527,641 | 3,501 | 0.00664 |
+| `ctu13` | `RandomForest` | 36.05% | 0.9947 | 0.9473 | 0.9647 | 0.9965 | 10,124 | 493 | 0.04870 |
+| `ctu13` | `LinearSVM` | 36.05% | 0.9555 | 0.8886 | 0.9153 | 0.9666 | 10,124 | 811 | 0.08011 |
+| `ctu13` | `HoeffdingTree` | 36.05% | 0.9149 | 0.8776 | 0.8943 | 0.9301 | 10,124 | 181 | 0.01788 |
+| `ctu13` | `SmallNN_INT8` | 36.05% | 0.9809 | 0.9322 | 0.9448 | 0.9850 | 10,124 | 323 | 0.03190 |
+| `ctu13` | `IsolationForest` | 36.05% | 0.8632 | 0.8647 | 0.8918 | 0.9369 | 10,124 | 653 | 0.06450 |
+| `ctu13` | `Autoencoder_INT8` | 36.05% | 0.9373 | 0.8681 | 0.8970 | 0.9539 | 10,124 | 769 | 0.07596 |
+| `ctu13` | `Fused(logistic:RandomForest+Autoencoder_INT8)` | 36.05% | 0.9945 | 0.9458 | 0.9639 | 0.9963 | 10,124 | 512 | 0.05057 |
+
+*Key honesty observation:* On `CIC-IDS2018`, unsupervised anomaly detectors collapse under natural prevalence and full benign evaluation (`IsolationForest` PR-AUC `0.4575`, all-benign FPR `53.2%`; `Autoencoder_INT8` PR-AUC `0.4692`, all-benign FPR `35.4%`), whereas `SmallNN_INT8` and `Fused` remain strong (`0.66%` FPR on `527,641` benign flows). On `CTU-13`, `RandomForest` and `Fused` retain high PR-AUC (`0.9947` / `0.9945`), but full-benign FPR rises to `4.87%` / `5.06%` (`493` / `512` false alarms out of `10,124` Normal flows).
 
 ## 2. Leave-One-Attack-Class-Out (LOAO — Unseen Attack Classes, 1,000-Bootstrap 95% CI)
 

@@ -5,3 +5,7 @@
 2026-12-20T09:11:48Z | track_a_p14_1 | purpose=p14_1_k4_reconciliation_5seed | file=tqh_c2_d_test.parquet | sha256=757bb6be97e18c7745f2c0c9a8fd4a67077aa76914fd1e7c0fca0fb482158ead
 2026-12-20T09:21:46Z | track_a_c1 | purpose=p14_1_reproduce_offline_fixed | file=tqh_c2_d_test.parquet | sha256=757bb6be97e18c7745f2c0c9a8fd4a67077aa76914fd1e7c0fca0fb482158ead
 2026-12-20T09:21:46Z | track_a_c1 | purpose=p14_1_cross_domain_iot23_fixed | file=iot23_benign_flows.parquet | sha256=9b6a1e7e53a9424cf2d8ab4b1c8fc5eeb033f7e481af522a04daff9647ef8578
+2026-12-20T09:27:52Z | track_b_test | purpose=p14_2_natural_prevalence_cic_ids2018 | file=cic_ids2018_test.parquet | sha256=2907c1fa55fe91c98c012f68a8b7db13b23832c3d80fac6ce6b13b74cd66c63e
+2026-12-20T09:27:52Z | track_b_raw_test | purpose=p14_2_all_benign_test_fpr_cic_ids2018 | dataset=cic_ids2018 | id=95458fcaa253fada
+2026-12-20T09:29:22Z | track_b_test | purpose=p14_2_natural_prevalence_ctu13 | file=ctu13_test.parquet | sha256=ec75b37f5071bbfc1c30638781308b53de62ac3adde61aea5450bc42c5952ea6
+2026-12-20T09:29:22Z | track_b_raw_test | purpose=p14_2_all_benign_test_fpr_ctu13 | dataset=ctu13 | id=a79323cc2de30053
