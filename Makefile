@@ -5,7 +5,7 @@ PYTHON ?= python3
 DATA ?= results/smoke/smoke_train_sess.csv
 TEST_DATA ?= results/smoke/smoke_quick_test.csv
 
-.PHONY: setup test test-all audit demo smoke real-offline paper clean \
+.PHONY: setup test test-all audit demo smoke real-offline reproduce-offline paper clean \
         topo topo-down certs data-audit features train eval-offline eval-system reproduce
 
 setup:
@@ -29,6 +29,7 @@ audit:
 	$(PYTHON) audit/check_netns_refs.py
 	$(PYTHON) audit/check_canonical_key.py
 	$(PYTHON) audit/check_claims.py
+	$(PYTHON) audit/check_rtm.py
 
 demo:
 	OMP_NUM_THREADS=4 MKL_NUM_THREADS=4 $(PYTHON) demo/run_smoke_pipeline.py --fast
@@ -38,6 +39,9 @@ smoke:
 
 real-offline:
 	OMP_NUM_THREADS=4 MKL_NUM_THREADS=4 $(PYTHON) demo/run_real_offline_p10.py
+
+reproduce-offline:
+	OMP_NUM_THREADS=4 MKL_NUM_THREADS=4 $(PYTHON) -m ips.reproduce_offline --real
 
 paper:
 	$(PYTHON) paper/fill_numbers.py

@@ -101,6 +101,16 @@ Open [`demo/evidence/CLAIMS_VS_EVIDENCE.md`](../demo/evidence/CLAIMS_VS_EVIDENCE
    - Replaying recorded public pcaps breaks closed-loop TCP/TLS state (retransmissions, congestion control, TLS handshakes cannot react to an inline `XDP_DROP`). Public datasets are therefore strictly offline-only (`Rule H5`).
 6. **What does the remaining 20% (after Prompt 7's 80% milestone) cover?**
    - Full verified literature review & citations, guide-requested ablations, optional physical embedded hardware deployment (Raspberry Pi / OpenWrt router) + libbpf/CO-RE migration, additional public datasets, and camera-ready paper formatting.
+7. **Examiner FAQ (Prompt 13 D3 — Concise Honest Answers):**
+   - *Why an autoencoder instead of only a supervised classifier?* Gateways rarely have attack labels for novel threats at startup; Track A trains strictly on benign traffic, while Track B adds supervised classifiers (`RF`, `LinearSVC`, `HoeffdingTree`, `SmallNN_INT8`) + calibrated fusion for the synopsis comparison.
+   - *Why only one C2 family in Track A?* `TQH-C2 Testbed D` contains Merlin HTTP/2-over-TLS raw pcaps; we never extrapolate Merlin recall to arbitrary C2s, and Track B adds `11` families across `CIC-IDS2018` + `CTU-13` via LOAO.
+   - *Why INT8 dynamic quantization?* Shrinks `k=16` AE from `17.57 KB -> 9.59 KB` (`45.4%` smaller, `reduce_range=True`) with zero AUROC loss (`1.0000`) on `TQH-C2 D`.
+   - *Generic vs. native XDP?* VirtualBox `veth` interfaces support generic SKB XDP only; native driver XDP requires physical NICs and yields higher throughput.
+   - *What does "zero-day" mean here?* Strictly **unseen-by-the-model attack classes** (benign-only AE or LOAO withheld classes), NOT undisclosed CVE zero-days in the wild.
+   - *TLS 1.3 metadata only — no decryption?* Yes: strictly IP/L4 header-derived payload lengths, direction, and inter-arrival timing (`FEATURE_SCHEMA_VERSION = 2`); no keys, no SNI, no plaintext.
+   - *Ethics & safety?* Attack scripts enforce `assert_isolated_target` (RFC1918/loopback only), never touch external hosts, and log every decision/update as JSONL.
+   - *Scalability?* BPF map memory at `N=4,096` concurrent flows is `1.677 MiB`; live multi-core throughput remains pending `E5/E8` on Ubuntu VM.
+   - *Why keep Track A and Track B separate?* Different feature spaces (per-packet `3N+8` vs flow summary CSVs) — Track B CSV results are **not** evidence about eBPF/XDP (`docs/SCOPE_AND_TRACKS.md`).
 
 ---
 

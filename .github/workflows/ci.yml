@@ -1,9 +1,13 @@
 ---
+# NOTE: CI does NOT run Linux kernel runtime/XDP packet-drop tests (V2).
+# kernel-compile checks syntax/compilation only (V2-compile); kernel-load is experimental.
 name: CI
 
 "on":
   push:
     branches:
+      - p13-complete
+      - p11-linux-fixes
       - p10-complete
       - p9-fixes
       - p8-demo

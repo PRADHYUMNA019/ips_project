@@ -810,10 +810,32 @@ def run_cli():
     parser.add_argument("--telemetry-out", default=os.path.join(REPO_DIR, "results", "logs", "engine_v2.jsonl"))
     parser.add_argument("--duration", type=float, default=0.0, help="Run duration in seconds (0 = until interrupted)")
     parser.add_argument("--mock", action="store_true", help="Use MockBPFBackend instead of BCC")
+    parser.add_argument("--dry-run", action="store_true", help="Validate config, schema, and model loading without root/BCC")
+    parser.add_argument("--metrics", default=None, help="Optional path to export JSONL engine metrics on exit")
     args = parser.parse_args()
 
     cfg = load_system_config(args.config)
     bypass_ovr = None if args.bypass is None else (args.bypass == "on")
+
+    if args.dry_run:
+        mock_b = MockBPFBackend(early_n=int(cfg["system"]["early_n"]))
+        eng = IPSEngine(config=cfg, backend=mock_b, mode_override=args.mode, bypass_override=bypass_ovr)
+        if args.metrics:
+            eng.export_metrics_jsonl(args.metrics)
+        print(
+            json.dumps(
+                {
+                    "dry_run": True,
+                    "status": "OK",
+                    "early_n": int(cfg["system"]["early_n"]),
+                    "checkpoints": list(cfg["system"]["checkpoints"]),
+                    "mode": eng.mode,
+                    "ckpt_sessions_loaded": sorted(int(k) for k in eng.ckpt_sessions.keys()),
+                    "fallback_session_loaded": eng.ort_session is not None,
+                }
+            )
+        )
+        return
 
     if args.mock:
         backend = MockBPFBackend(early_n=int(cfg["system"]["early_n"]))

@@ -130,7 +130,7 @@ run_phase "E2_benign_live" "$((E2_DUR + 120))" "
     bash '$REPO_DIR/scripts/topology.sh' create
     ip netns exec srv python3 '$REPO_DIR/traffic/tls_server.py' --port '${TLS_PORT}' &
     sleep 1
-    python3 -m ips.engine --config '$REPO_DIR/configs/system.yaml' --mode enforce --out-events '$OUT_DIR/E2_events.jsonl' --duration '$E2_DUR' &
+    python3 -m ips.engine --config '$REPO_DIR/configs/system.yaml' --mode enforce --events-out '$OUT_DIR/E2_events.jsonl' --duration '$E2_DUR' &
     ENG_PID=\$!
     sleep 2
     timeout '$((E2_DUR + 20))' python3 '$REPO_DIR/traffic/benign_iot_generator.py' --duration '$E2_DUR' --time-scale 0.02 --connection reconnect --max-runtime '$((E2_DUR + 15))' || true
