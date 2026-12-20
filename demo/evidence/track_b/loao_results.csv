@@ -26,6 +26,7 @@ ctu13,Neris,"unseen attack class (LOAO), NOT true zero-day",Fused,2125,0.7129,0.
 ctu13,Rbot,"unseen attack class (LOAO), NOT true zero-day",RandomForest,1191,0.9924,0.9874,0.9966,flow,0.9941,0.9899,0.9983,flow,0.9966,0.9933,0.9992,flow
 ctu13,Rbot,"unseen attack class (LOAO), NOT true zero-day",IsolationForest,1191,0.0,0.0,0.0,flow,0.0008,0.0,0.0025,flow,0.953,0.9412,0.9639,flow
 ctu13,Rbot,"unseen attack class (LOAO), NOT true zero-day",Fused,1191,0.9924,0.9874,0.9966,flow,0.9941,0.9899,0.9983,flow,0.9958,0.9916,0.9992,flow
+ctu13,Sogou,"UNABLE_TO_EVALUATE_ZERO_TEST_ROWS (train=63, val=0, test=0)",ALL,0,,,,none,,,,none,,,,none
 ctu13,Virut,"unseen attack class (LOAO), NOT true zero-day",RandomForest,491,0.6578,0.6171,0.7006,flow,0.7312,0.6904,0.7699,flow,0.8778,0.8473,0.9084,flow
 ctu13,Virut,"unseen attack class (LOAO), NOT true zero-day",IsolationForest,491,0.0081,0.002,0.0163,flow,0.0631,0.0428,0.0855,flow,0.8534,0.8208,0.8839,flow
 ctu13,Virut,"unseen attack class (LOAO), NOT true zero-day",Fused,491,0.6558,0.6151,0.6986,flow,0.7576,0.7189,0.7963,flow,0.8859,0.8574,0.9145,flow

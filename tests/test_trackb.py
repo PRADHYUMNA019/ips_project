@@ -184,3 +184,16 @@ def test_simulator_deterministic_and_test_lock_logs(tmp_path: Path) -> None:
     assert len(loaded) == 2
     entry = log_p.read_text(encoding="utf-8")
     assert "unit_test_check" in entry and "sha256=" in entry
+
+
+def test_profile_model_inference_nonzero_energy_p14_3() -> None:
+    from ips.synopsis_track.run_trackb import _profile_model_inference
+
+    X_tr, y_tr = _make_synth_data(200, 10, seed=42)
+    m = SmallNNONNXTrackB(seed=42, epochs=2, batch_size=64)
+    m.fit(X_tr, y_tr)
+    prof = _profile_model_inference(m, X_tr)
+    assert prof["cpu_us_per_decision"] > 0.0
+    assert prof["est_energy_uj_per_decision"] > 0.0
+    assert prof["timing_reps"] >= 5
+

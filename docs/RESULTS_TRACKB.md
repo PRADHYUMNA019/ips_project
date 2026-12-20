@@ -93,6 +93,7 @@
 | `ctu13` | `Rbot` | `RandomForest` | 1191 | 0.992 [0.987,0.997] | 0.994 [0.990,0.998] | 0.997 [0.993,0.999] |
 | `ctu13` | `Rbot` | `IsolationForest` | 1191 | 0.000 [0.000,0.000] | 0.001 [0.000,0.003] | 0.953 [0.941,0.964] |
 | `ctu13` | `Rbot` | `Fused` | 1191 | 0.992 [0.987,0.997] | 0.994 [0.990,0.998] | 0.996 [0.992,0.999] |
+| `ctu13` | `Sogou` | `ALL` | 0 | N/A (`UNABLE_TO_EVALUATE_ZERO_TEST_ROWS: train=63, val=0, test=0`) | N/A | N/A |
 | `ctu13` | `Virut` | `RandomForest` | 491 | 0.658 [0.617,0.701] | 0.731 [0.690,0.770] | 0.878 [0.847,0.908] |
 | `ctu13` | `Virut` | `IsolationForest` | 491 | 0.008 [0.002,0.016] | 0.063 [0.043,0.086] | 0.853 [0.821,0.884] |
 | `ctu13` | `Virut` | `Fused` | 491 | 0.656 [0.615,0.699] | 0.758 [0.719,0.796] | 0.886 [0.857,0.914] |
@@ -110,6 +111,14 @@
 | `ctu13` | `PageHinkley` | `False` | 1 / 1944 | 0 | 2 | 0 | 8 | 1.0000 |
 | `ctu13` | `PageHinkley` | `True` | 1 / 1944 | 0 | 1 | 1 | 1 | 0.8448 |
 
+### 3b. P14.3 Root-Cause Diagnostic: `CIC-IDS2018` Flat AE / `"drift NONE"` & Zero-Row `Sogou` LOAO Fold
+
+- **`CIC-IDS2018` `Autoencoder_INT8` + `"drift NONE"` (raw evidence: [`p14_cic_drift_diag.json`](../demo/evidence/track_b/p14_cic_drift_diag.json)):**
+  - **Not reconstruction collapse:** `X_te std = 2.3141` vs `recon std = 2.2930` (`67 / 79` features active with `std > 0.1`).
+  - **Heavy-tailed benign MSE pins the calibrator sigmoid flat:** On `val` benign, raw MSE is `p50 = 0.0337`, `p95 = 0.6911`, **`p99 = 2.5115`**, `max = 9.3665` (`cal_center = 2.5115`, `cal_scale = 0.8260`). Meanwhile `95%` of `CIC-IDS2018` test attack flows have raw MSE **`<= 0.2704`** (`p50 = 0.1138`, `p95 = 0.2704`, `p99 = 2.5060`), *lower* than benign `p90` (`0.4616`). That puts almost all test scores deep in the sigmoid lower tail (`benign med = 0.0478`, `attack med = 0.0520`; same pattern in `IsolationForest`: `0.0526` vs `0.0654`).
+  - **Why `0` alarms (`NONE`) and `final_metric = 0.0000`:** Across the `15` chronological windows (`50` subsampled flows fed per window = `750` total), window-mean calibrated score stays compressed in **`[0.0489, 0.1027]`** (max shift `0.0538`). Neither `ADWIN(delta=0.002)` nor `PageHinkley(delta=0.005, threshold=25.0)` fires on a `0.05` swing. At `base_tau = p99(val benign) = 0.5000`, overall test attack recall is **`0.0099`** (`ben_fpr = 0.0103`), producing `tp = 0` (`F1 = 0.0000`) in `11 / 15` windows including the final window `w14` (`2018-03-02#2`: `tp=0, fp=13, fn=851`). **No thresholds were changed.**
+- **`CTU-13` `Sogou` LOAO fold (`UNABLE_TO_EVALUATE_ZERO_TEST_ROWS`):** All `63` `Sogou` botnet rows in `S7_Sogou` (`capture20110816-2.binetflow`, `1,274 s` span) occur at relative capture time **`0.088–0.422`** (`ts_epoch 1313502796..1313503222`). Under the frozen chronological `60/20/20` split, **`train = 63, val = 0, test = 0`**. Therefore `Sogou` **cannot be evaluated** in the chronological test split; it is now explicitly emitted as `UNABLE_TO_EVALUATE_ZERO_TEST_ROWS` in `loao_results.csv` instead of being silently skipped.
+
 ## 4. Event-Driven Simulator (`ALLOW` / `THROTTLE` / `BLOCK`, Seed `42`)
 
 | Dataset | Flows | Prec | Rec | F1 | Bal Acc | FP-Block Rate | Allow / Throttle / Block | Rate-Limit Drops |
@@ -117,22 +126,24 @@
 | `cic_ids2018` | 24000 | 0.9677 | 0.8720 | 0.9174 | 0.9241 | 0.00758 | 14266 / 404 / 9330 | 1 |
 | `ctu13` | 12989 | 0.9662 | 0.9603 | 0.9633 | 0.9704 | 0.00523 | 8253 / 187 / 4549 | 18 |
 
-## 5. Resource Profiling (`x86 Windows host, NOT target device`; Energy = `ESTIMATE`)
+## 5. Resource Profiling (`x86 Windows host, NOT target device`; Energy = `ESTIMATE`, `perf_counter_ns` repeated `>= 250 ms` on `val` batch `2,000`, P14.3)
 
-| Dataset | Model | Size (KB) | Params | Lat p50 / p99 (µs) | Throughput (flows/s) | Peak RAM (KB) | CPU (µs/dec) | Energy EST (µJ/dec) |
+| Dataset | Model | Size (KB) | Params | Lat p50 / p99 (µs) | Throughput (flows/s) | Peak RAM (KB) | Wall (µs/dec) | Energy EST (µJ/dec) |
 | --- | --- | ---: | ---: | --- | ---: | ---: | ---: | ---: |
-| `cic_ids2018` | `RandomForest` | 9117.9 | 116376 | 13817.0 / 59245.8 | 53505 | 294.5 | 15.6 | 234.4 |
-| `cic_ids2018` | `LinearSVM` | 3.5 | 80 | 827.1 / 1656.7 | 312280 | 1314.1 | 0.0 | 0.0 |
-| `cic_ids2018` | `HoeffdingTree` | 6295.9 | 27 | 63.5 / 427.6 | 3104 | 32.0 | 304.7 | 4570.3 |
-| `cic_ids2018` | `SmallNN_INT8` | 6.9 | 3105 | 41.3 / 107.4 | 2834467 | 617.8 | 0.0 | 0.0 |
-| `cic_ids2018` | `IsolationForest` | 1242.8 | 13340 | 5187.4 / 6342.3 | 49059 | 123.0 | 23.4 | 351.6 |
-| `cic_ids2018` | `Autoencoder_INT8` | 9.7 | 4311 | 48.8 / 92.1 | 1970638 | 2469.4 | 0.0 | 0.0 |
-| `ctu13` | `RandomForest` | 4514.7 | 57458 | 25503.1 / 28744.4 | 37305 | 291.7 | 31.2 | 468.8 |
-| `ctu13` | `LinearSVM` | 2.0 | 19 | 1034.0 / 1722.2 | 329224 | 361.0 | 0.0 | 0.0 |
-| `ctu13` | `HoeffdingTree` | 1503.2 | 23 | 17.2 / 72.5 | 12827 | 32.1 | 78.1 | 1171.9 |
-| `ctu13` | `SmallNN_INT8` | 5.0 | 1153 | 43.8 / 79.2 | 3225286 | 141.2 | 0.0 | 0.0 |
-| `ctu13` | `IsolationForest` | 1146.8 | 12782 | 4697.7 / 5523.8 | 51268 | 123.0 | 23.4 | 351.6 |
-| `ctu13` | `Autoencoder_INT8` | 6.6 | 1322 | 49.2 / 72.2 | 3386386 | 563.1 | 0.0 | 0.0 |
+| `cic_ids2018` | `RandomForest` | 8955.8 | 114300 | 13225.5 / 13803.5 | 83376 | 295.9 | 11.994 | 179.91 |
+| `cic_ids2018` | `LinearSVM` | 3.5 | 80 | 634.9 / 992.7 | 860695 | 1314.2 | 1.162 | 17.43 |
+| `cic_ids2018` | `HoeffdingTree` | 6295.9 | 27 | 55.6 / 141.9 | 22696 | 32.0 | 44.061 | 660.91 |
+| `cic_ids2018` | `SmallNN_INT8` | 6.9 | 3105 | 21.6 / 135.9 | 8148014 | 617.7 | 0.123 | 1.84 |
+| `cic_ids2018` | `IsolationForest` | 1234.5 | 13244 | 2764.6 / 3584.4 | 187746 | 123.0 | 5.326 | 79.90 |
+| `cic_ids2018` | `Autoencoder_INT8` | 9.7 | 4311 | 74.0 / 92.3 | 4594580 | 2469.3 | 0.218 | 3.26 |
+| `ctu13` | `RandomForest` | 4498.2 | 57246 | 12806.2 / 13573.2 | 141819 | 294.4 | 7.051 | 105.77 |
+| `ctu13` | `LinearSVM` | 2.0 | 19 | 653.6 / 937.8 | 1914694 | 360.9 | 0.522 | 7.83 |
+| `ctu13` | `HoeffdingTree` | 1503.6 | 23 | 10.2 / 38.0 | 104676 | 32.1 | 9.553 | 143.30 |
+| `ctu13` | `SmallNN_INT8` | 5.0 | 1153 | 21.6 / 34.1 | 11191158 | 141.2 | 0.089 | 1.34 |
+| `ctu13` | `IsolationForest` | 1168.3 | 13032 | 2794.6 / 3563.6 | 207197 | 123.0 | 4.826 | 72.39 |
+| `ctu13` | `Autoencoder_INT8` | 6.6 | 1322 | 72.6 / 93.0 | 8654273 | 563.1 | 0.116 | 1.73 |
+
+*Note (P14.3 before/after):* Replacing single-batch `time.process_time()` (15.6 ms Windows tick) with repeated `time.perf_counter_ns()` (`>= 250 ms`, `5–1,399` reps) eliminated all six `0.0` CPU/energy entries (`LinearSVM`, `SmallNN_INT8`, `Autoencoder_INT8` on both datasets). Energy remains an analytical **`ESTIMATE`** (`wall_s_per_decision × 15 W assumed CPU TDP`, x86 Windows host).
 
 ## 6. Dataset Cleaning & Selection Notes
 

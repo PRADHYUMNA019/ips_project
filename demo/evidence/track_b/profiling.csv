@@ -1,13 +1,13 @@
-dataset,model,kind,model_size_kb,param_count,latency_b1_p50_us,latency_b1_p99_us,throughput_flows_per_s,peak_ram_kb,cpu_us_per_decision,est_energy_uj_per_decision,platform_label,energy_label
-cic_ids2018,RandomForest,supervised,9117.94,116376,13817.05,59245.8,53505.4,294.53,15.62,234.38,x86 Windows host (NOT target embedded device),ESTIMATE (15W assumed CPU TDP)
-cic_ids2018,LinearSVM,supervised,3.46,80,827.15,1656.65,312280.4,1314.11,0.0,0.0,x86 Windows host (NOT target embedded device),ESTIMATE (15W assumed CPU TDP)
-cic_ids2018,HoeffdingTree,supervised,6295.92,27,63.5,427.65,3103.7,32.04,304.69,4570.31,x86 Windows host (NOT target embedded device),ESTIMATE (15W assumed CPU TDP)
-cic_ids2018,SmallNN_INT8,supervised,6.9,3105,41.3,107.36,2834467.0,617.77,0.0,0.0,x86 Windows host (NOT target embedded device),ESTIMATE (15W assumed CPU TDP)
-cic_ids2018,IsolationForest,anomaly,1242.77,13340,5187.35,6342.34,49058.7,122.95,23.44,351.56,x86 Windows host (NOT target embedded device),ESTIMATE (15W assumed CPU TDP)
-cic_ids2018,Autoencoder_INT8,anomaly,9.69,4311,48.8,92.07,1970637.6,2469.37,0.0,0.0,x86 Windows host (NOT target embedded device),ESTIMATE (15W assumed CPU TDP)
-ctu13,RandomForest,supervised,4514.73,57458,25503.1,28744.42,37304.6,291.7,31.25,468.75,x86 Windows host (NOT target embedded device),ESTIMATE (15W assumed CPU TDP)
-ctu13,LinearSVM,supervised,2.02,19,1034.0,1722.21,329223.5,360.98,0.0,0.0,x86 Windows host (NOT target embedded device),ESTIMATE (15W assumed CPU TDP)
-ctu13,HoeffdingTree,supervised,1503.17,23,17.25,72.46,12827.1,32.11,78.12,1171.88,x86 Windows host (NOT target embedded device),ESTIMATE (15W assumed CPU TDP)
-ctu13,SmallNN_INT8,supervised,5.0,1153,43.8,79.2,3225286.5,141.21,0.0,0.0,x86 Windows host (NOT target embedded device),ESTIMATE (15W assumed CPU TDP)
-ctu13,IsolationForest,anomaly,1146.85,12782,4697.7,5523.78,51268.4,122.95,23.44,351.56,x86 Windows host (NOT target embedded device),ESTIMATE (15W assumed CPU TDP)
-ctu13,Autoencoder_INT8,anomaly,6.59,1322,49.2,72.2,3386386.3,563.12,0.0,0.0,x86 Windows host (NOT target embedded device),ESTIMATE (15W assumed CPU TDP)
+dataset,model,kind,model_size_kb,param_count,latency_b1_p50_us,latency_b1_p99_us,throughput_flows_per_s,peak_ram_kb,cpu_us_per_decision,est_energy_uj_per_decision,timing_reps,timing_elapsed_ms,platform_label,energy_label
+cic_ids2018,RandomForest,supervised,8955.75,114300,13225.5,13803.51,83375.9,295.91,11.9939,179.9081,11,263.87,x86 Windows host (NOT target embedded device),"ESTIMATE (15W assumed CPU TDP, perf_counter_ns repeated)"
+cic_ids2018,LinearSVM,supervised,3.46,80,634.9,992.67,860694.9,1314.2,1.1619,17.4278,108,250.96,x86 Windows host (NOT target embedded device),"ESTIMATE (15W assumed CPU TDP, perf_counter_ns repeated)"
+cic_ids2018,HoeffdingTree,supervised,6295.94,27,55.55,141.91,22696.0,32.04,44.0606,660.9084,5,440.61,x86 Windows host (NOT target embedded device),"ESTIMATE (15W assumed CPU TDP, perf_counter_ns repeated)"
+cic_ids2018,SmallNN_INT8,supervised,6.9,3105,21.6,135.86,8148014.0,617.73,0.1227,1.8409,1019,250.12,x86 Windows host (NOT target embedded device),"ESTIMATE (15W assumed CPU TDP, perf_counter_ns repeated)"
+cic_ids2018,IsolationForest,anomaly,1234.52,13244,2764.6,3584.36,187746.0,122.95,5.3263,79.8952,24,255.66,x86 Windows host (NOT target embedded device),"ESTIMATE (15W assumed CPU TDP, perf_counter_ns repeated)"
+cic_ids2018,Autoencoder_INT8,anomaly,9.69,4311,73.95,92.28,4594580.2,2469.32,0.2176,3.2647,575,250.29,x86 Windows host (NOT target embedded device),"ESTIMATE (15W assumed CPU TDP, perf_counter_ns repeated)"
+ctu13,RandomForest,supervised,4498.16,57246,12806.15,13573.22,141818.8,294.35,7.0513,105.7688,18,253.85,x86 Windows host (NOT target embedded device),"ESTIMATE (15W assumed CPU TDP, perf_counter_ns repeated)"
+ctu13,LinearSVM,supervised,2.02,19,653.6,937.8,1914694.0,360.94,0.5223,7.8341,240,250.69,x86 Windows host (NOT target embedded device),"ESTIMATE (15W assumed CPU TDP, perf_counter_ns repeated)"
+ctu13,HoeffdingTree,supervised,1503.59,23,10.2,38.01,104675.6,32.06,9.5533,143.2999,14,267.49,x86 Windows host (NOT target embedded device),"ESTIMATE (15W assumed CPU TDP, perf_counter_ns repeated)"
+ctu13,SmallNN_INT8,supervised,5.0,1153,21.6,34.1,11191158.4,141.17,0.0894,1.3403,1399,250.02,x86 Windows host (NOT target embedded device),"ESTIMATE (15W assumed CPU TDP, perf_counter_ns repeated)"
+ctu13,IsolationForest,anomaly,1168.34,13032,2794.6,3563.64,207197.2,122.99,4.8263,72.3948,26,250.97,x86 Windows host (NOT target embedded device),"ESTIMATE (15W assumed CPU TDP, perf_counter_ns repeated)"
+ctu13,Autoencoder_INT8,anomaly,6.59,1322,72.6,93.0,8654272.6,563.07,0.1155,1.7332,1082,250.05,x86 Windows host (NOT target embedded device),"ESTIMATE (15W assumed CPU TDP, perf_counter_ns repeated)"

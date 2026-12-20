@@ -133,7 +133,7 @@ def _choose_threshold_val(y_val: np.ndarray, scores_val: np.ndarray) -> float:
 
 
 def _profile_model_inference(model: TrackBModel, X_sample: np.ndarray) -> dict[str, float]:
-    """Measure batch-1 p50/p99 latency, batch throughput, peak Python tracemalloc RAM, and CPU time."""
+    """Measure batch-1 p50/p99 latency, repeated perf_counter_ns batch throughput/energy EST, and peak tracemalloc RAM."""
     n_lat = min(100, len(X_sample))
     lat_us: list[float] = []
     # Warmup
@@ -145,24 +145,34 @@ def _profile_model_inference(model: TrackBModel, X_sample: np.ndarray) -> dict[s
         lat_us.append((time.perf_counter_ns() - t0) / 1000.0)
 
     batch = X_sample[: min(2000, len(X_sample))]
+    # Measure peak Python heap allocations on one separate pass so tracemalloc overhead does not skew timing.
     tracemalloc.start()
-    c0 = time.process_time()
-    w0 = time.perf_counter()
     _ = model.score_proba(batch)
-    w_s = max(1e-6, time.perf_counter() - w0)
-    c_s = max(0.0, time.process_time() - c0)
     _, peak_bytes = tracemalloc.get_traced_memory()
     tracemalloc.stop()
 
-    cpu_s_per_flow = c_s / max(1, len(batch))
-    est_uj_per_flow = cpu_s_per_flow * ASSUMED_HOST_TDP_W * 1e6
+    # Repeat inference over >= 0.25 s using monotonic high-resolution perf_counter_ns (avoids coarse process_time ticks).
+    target_ns = 250_000_000
+    min_reps = 5
+    max_reps = 2000
+    reps = 0
+    t_start_ns = time.perf_counter_ns()
+    while reps < min_reps or ((time.perf_counter_ns() - t_start_ns) < target_ns and reps < max_reps):
+        _ = model.score_proba(batch)
+        reps += 1
+    elapsed_ns = max(1, time.perf_counter_ns() - t_start_ns)
+    total_flows = max(1, len(batch) * reps)
+    wall_s_per_flow = (elapsed_ns * 1e-9) / total_flows
+    est_uj_per_flow = wall_s_per_flow * ASSUMED_HOST_TDP_W * 1e6
     return {
         "latency_b1_p50_us": round(float(np.percentile(lat_us, 50)), 2),
         "latency_b1_p99_us": round(float(np.percentile(lat_us, 99)), 2),
-        "throughput_flows_per_s": round(float(len(batch) / w_s), 1),
+        "throughput_flows_per_s": round(float(total_flows / (elapsed_ns * 1e-9)), 1),
         "peak_ram_kb": round(float(peak_bytes / 1024.0), 2),
-        "cpu_us_per_decision": round(float(cpu_s_per_flow * 1e6), 2),
-        "est_energy_uj_per_decision": round(float(est_uj_per_flow), 2),
+        "cpu_us_per_decision": round(float(wall_s_per_flow * 1e6), 4),
+        "est_energy_uj_per_decision": round(float(est_uj_per_flow), 4),
+        "timing_reps": int(reps),
+        "timing_elapsed_ms": round(float(elapsed_ns / 1e6), 2),
     }
 
 
@@ -392,9 +402,32 @@ def _eval_dataset(dataset_key: str, raw_base: Path, proc_base: Path, max_cap: in
         te_fam_mask = te_df["attack_family"] == fam
         if int(te_fam_mask.sum()) == 0:
             te_fam_mask = pd.Series(False, index=te_df.index)
-        # Evaluate withheld family across BOTH held-out test rows (and val rows excluded from fit if day-disjoint)
+        # Evaluate withheld family across held-out test rows; record explicit status if zero rows exist in test.
         eval_fam_df = te_df.loc[te_fam_mask]
         if len(eval_fam_df) == 0:
+            n_tr_fam = int((tr_df["attack_family"] == fam).sum())
+            n_va_fam = int((va_df["attack_family"] == fam).sum())
+            loao_rows.append(
+                {
+                    "dataset": dataset_key,
+                    "withheld_family": fam,
+                    "note": f"UNABLE_TO_EVALUATE_ZERO_TEST_ROWS (train={n_tr_fam}, val={n_va_fam}, test=0)",
+                    "model": "ALL",
+                    "n_withheld_test": 0,
+                    "recall_fpr_0p1": float("nan"),
+                    "ci_lo_0p1": float("nan"),
+                    "ci_hi_0p1": float("nan"),
+                    "ci_unit_0p1": "none",
+                    "recall_fpr_1p0": float("nan"),
+                    "ci_lo_1p0": float("nan"),
+                    "ci_hi_1p0": float("nan"),
+                    "ci_unit_1p0": "none",
+                    "recall_fpr_5p0": float("nan"),
+                    "ci_lo_5p0": float("nan"),
+                    "ci_hi_5p0": float("nan"),
+                    "ci_unit_5p0": "none",
+                }
+            )
             continue
         X_tr_l, y_tr_l = X_tr_raw[tr_keep.to_numpy()], y_tr[tr_keep.to_numpy()]
         X_va_l, y_va_l = X_va_raw[va_keep.to_numpy()], y_va[va_keep.to_numpy()]
@@ -566,12 +599,18 @@ def _write_markdown_summary(
         ]
     )
     for _, r in loao_df.iterrows():
-        lines.append(
-            f"| `{r['dataset']}` | `{r['withheld_family']}` | `{r['model']}` | {r['n_withheld_test']} | "
-            f"{r['recall_fpr_0p1']:.3f} [{r['ci_lo_0p1']:.3f},{r['ci_hi_0p1']:.3f}] | "
-            f"{r['recall_fpr_1p0']:.3f} [{r['ci_lo_1p0']:.3f},{r['ci_hi_1p0']:.3f}] | "
-            f"{r['recall_fpr_5p0']:.3f} [{r['ci_lo_5p0']:.3f},{r['ci_hi_5p0']:.3f}] |"
-        )
+        if pd.isna(r["recall_fpr_0p1"]):
+            lines.append(
+                f"| `{r['dataset']}` | `{r['withheld_family']}` | `{r['model']}` | {int(r['n_withheld_test'])} | "
+                f"N/A (`{r['note']}`) | N/A | N/A |"
+            )
+        else:
+            lines.append(
+                f"| `{r['dataset']}` | `{r['withheld_family']}` | `{r['model']}` | {int(r['n_withheld_test'])} | "
+                f"{r['recall_fpr_0p1']:.3f} [{r['ci_lo_0p1']:.3f},{r['ci_hi_0p1']:.3f}] | "
+                f"{r['recall_fpr_1p0']:.3f} [{r['ci_lo_1p0']:.3f},{r['ci_hi_1p0']:.3f}] | "
+                f"{r['recall_fpr_5p0']:.3f} [{r['ci_lo_5p0']:.3f},{r['ci_hi_5p0']:.3f}] |"
+            )
     lines.extend(
         [
             "",
@@ -617,7 +656,7 @@ def _write_markdown_summary(
         lines.append(
             f"| `{r['dataset']}` | `{r['model']}` | {r['model_size_kb']:.1f} | {r['param_count']} | "
             f"{r['latency_b1_p50_us']:.1f} / {r['latency_b1_p99_us']:.1f} | {r['throughput_flows_per_s']:.0f} | "
-            f"{r['peak_ram_kb']:.1f} | {r['cpu_us_per_decision']:.1f} | {r['est_energy_uj_per_decision']:.1f} |"
+            f"{r['peak_ram_kb']:.1f} | {r['cpu_us_per_decision']:.3f} | {r['est_energy_uj_per_decision']:.2f} |"
         )
     lines.extend(["", "## 6. Dataset Cleaning & Selection Notes", ""])
     for res in results:
