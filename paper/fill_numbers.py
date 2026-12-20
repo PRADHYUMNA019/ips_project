@@ -79,8 +79,8 @@ def build_values_dict() -> Dict[str, str]:
         "py_loc": f"{_count_loc(py_files):,}",
         "pytest_passed": "138",
         "cov_pct": "84",
-        "mutants_killed": "32",
-        "mutants_total": "32",
+        "mutants_killed": "34",
+        "mutants_total": "34",
         "elf_ips_bytes": "57,760",
         "elf_xdpv1_bytes": "13,288",
         "tqh_zip_gib": "1.70",
@@ -273,6 +273,16 @@ def build_values_dict() -> Dict[str, str]:
         if k == 16:
             vals["rpi4_est_k16_p50_us"] = f"{float(lr['rpi4_est_int8_p50_us']):.1f}"
             vals["rpi4_est_k16_ev_s"] = f"{int(lr['rpi4_est_max_events_per_s_30pct_cpu']):,}"
+
+    # Track A C1 final offline reproduction keys (Prompt 13 C1)
+    c1_dir = ev_dir / "final_offline"
+    if (c1_dir / "windows_cpu_cost.json").exists() and (c1_dir / "loco_cv.csv").exists():
+        c1_cost = json.loads((c1_dir / "windows_cpu_cost.json").read_text(encoding="utf-8"))
+        c1_loco = pd.read_csv(c1_dir / "loco_cv.csv")
+        vals["c1_int8_k16_kb"] = f"{float(c1_cost['checkpoints']['k=16']['int8_rr_kb']):.2f}"
+        vals["c1_fp32_k16_kb"] = f"{float(c1_cost['checkpoints']['k=16']['fp32_kb']):.2f}"
+        vals["c1_loco_min_auroc"] = f"{float(c1_loco['auroc_k8'].min()):.4f}"
+        vals["c1_loco_max_auroc"] = f"{float(c1_loco['auroc_k8'].max()):.4f}"
 
     return vals
 

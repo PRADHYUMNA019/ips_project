@@ -23,9 +23,9 @@ REPO_ROOT = Path(__file__).resolve().parent.parent
 def _md_inline_to_rl(text: str) -> str:
     text = re.sub(r"<!--.*?-->", "", text)
     text = re.sub(r"\[([^\]]+)\]\([^)]+\)", r"\1", text)
+    text = text.replace("`", "")
     text = escape(text)
     text = re.sub(r"\*\*([^*]+)\*\*", r"<b>\1</b>", text)
-    text = re.sub(r"`([^`]+)`", r"<font name='Courier' size='8'>\1</font>", text)
     return text.strip()
 
 

@@ -35,6 +35,9 @@ def collect_evidence_numbers(dirs: tuple[Path, ...] = EVIDENCE_DIRS) -> set[floa
                     vals.add(round(v, 2))
                     vals.add(round(v * 100.0, 2))
                     vals.add(round(v * 100.0, 1))
+                    if 0.0 <= v <= 1.0:
+                        vals.add(round((1.0 - v) * 100.0, 2))
+                        vals.add(round((1.0 - v) * 100.0, 1))
                 except ValueError:
                     pass
     return vals
