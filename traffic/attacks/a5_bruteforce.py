@@ -50,6 +50,9 @@ def build_mqtt_connect_packet(client_id: str, username: str, password: str) -> b
 def run_a5_bruteforce(
     target_ip="10.0.2.10", target_port=8883, attempts=30, duration_s=20.0, manifest_path="results/manifest.csv", run_id="run_exp"
 ):
+    from traffic.attacks._safety_guard import assert_isolated_target
+
+    assert_isolated_target(target_ip)
     print(f"[A5 BRUTE FORCE] Attacking MQTT credentials on {target_ip}:{target_port} ({attempts} attempts)")
     writer = ManifestWriter(manifest_path, run_id=run_id)
     start_ts = time.time()

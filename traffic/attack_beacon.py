@@ -13,6 +13,9 @@ import time
 INTERVAL_MS = float(sys.argv[1]) if len(sys.argv) > 1 else 20.0
 DURATION_S = float(sys.argv[2]) if len(sys.argv) > 2 else 120.0
 SERVER = ("10.0.2.10", 8883)
+from traffic.attacks._safety_guard import assert_isolated_target
+
+assert_isolated_target(SERVER[0])
 
 print("\033[1;31m" + "=" * 80)
 print("  [ATTACKER SIMULATOR] Launching Periodic C2 Beaconing over TLS")

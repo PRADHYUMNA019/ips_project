@@ -19,6 +19,9 @@ from traffic.manifest import ManifestWriter
 
 
 def run_a1_flood(target_ip="10.0.2.10", target_port=8883, duration_s=10.0, manifest_path="results/manifest.csv", run_id="run_exp"):
+    from traffic.attacks._safety_guard import assert_isolated_target
+
+    assert_isolated_target(target_ip)
     print(f"[A1 FLOOD] Launching volumetric TLS handshake flood against {target_ip}:{target_port} for {duration_s}s")
     writer = ManifestWriter(manifest_path, run_id=run_id)
     start_ts = time.time()

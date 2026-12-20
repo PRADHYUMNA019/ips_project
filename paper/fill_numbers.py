@@ -300,9 +300,34 @@ def sync_paper_figures() -> None:
                 shutil.copy2(p, fig_dst / p.name)
 
 
+def load_linux_results_keys(linux_path: Path) -> Dict[str, str]:
+    """Load verified Linux experiment paper keys; strictly refuse synthetic: true manifests (Prompt 13 C3)."""
+    json_path = linux_path / "results_linux.json" if linux_path.is_dir() else linux_path
+    manifest_path = (linux_path / "manifest.json") if linux_path.is_dir() else (linux_path.parent / "manifest.json")
+    if manifest_path.exists():
+        man = json.loads(manifest_path.read_text(encoding="utf-8"))
+        if bool(man.get("synthetic", False)):
+            raise ValueError(f"REFUSED: {manifest_path} has synthetic=true — smoke data cannot populate paper numbers!")
+    if not json_path.exists():
+        raise FileNotFoundError(f"Linux results JSON not found: {json_path}")
+    data = json.loads(json_path.read_text(encoding="utf-8"))
+    if bool(data.get("synthetic", False)):
+        raise ValueError(f"REFUSED: {json_path} has synthetic=true — smoke data cannot populate paper numbers!")
+    return {str(k): str(v) for k, v in data.get("paper_keys", {}).items()}
+
+
 def main() -> int:
+    import argparse
+
+    parser = argparse.ArgumentParser(description="Populate paper/main.md and paper/main.tex from verified results")
+    parser.add_argument("--linux-results", default=None, help="Optional path to results_linux.json or results dir (refuses synthetic=true)")
+    args = parser.parse_args()
+
     sync_paper_figures()
     values = build_values_dict()
+    if args.linux_results:
+        linux_keys = load_linux_results_keys(Path(args.linux_results))
+        values.update(linux_keys)
 
     md_tpl = (REPO_ROOT / "paper" / "main.template.md").read_text(encoding="utf-8")
     md_out = render_template(md_tpl, values, is_latex=False)

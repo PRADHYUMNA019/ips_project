@@ -31,6 +31,9 @@ def run_a3_c2_beacon(
     manifest_path="results/manifest.csv",
     run_id="run_exp",
 ):
+    from traffic.attacks._safety_guard import assert_isolated_target
+
+    assert_isolated_target(target_ip)
     print(f"[A3 C2 BEACON] Starting TLS C2: interval={interval_s}s, jitter={jitter_pct * 100}%, mode={mode}, duration={duration_s}s")
     writer = ManifestWriter(manifest_path, run_id=run_id)
     start_ts = time.time()
