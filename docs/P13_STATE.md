@@ -24,7 +24,7 @@
 | C1 Track A final offline evaluation | P0 | PENDING | — | |
 | C3 Linux experiment pack & analyzer | P0 | PENDING | — | |
 | C4 Stage-label correction (`LINUX-TESTBED`) | P0 | DONE | pending-sha | `S2, S3, S8b` renamed to `LINUX-TESTBED`; `KERNEL-LIVE` kept for `S4, S6, S6c, S6e` only |
-| C6 VM-results ingestion script | P0 | PENDING | — | |
+| C6 VM-results ingestion script | P0 | DONE | pending-sha | `scripts/ingest_vm_results.py`, `docs/VM_RESULTS_INBOX/README.md`, `tests/test_ingest_vm_results.py` PASS |
 | D1 Full claim-tagged paper draft & build | P0 | PENDING | — | |
 | D2 `report/ProjectReport.docx` | P0 | PENDING | — | |
 | B4 Resource profiling & energy estimate | P1 | PENDING | — | After all P0s |
