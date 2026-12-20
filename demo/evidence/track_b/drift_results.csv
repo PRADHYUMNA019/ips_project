@@ -1,0 +1,9 @@
+dataset,detector,guarded_review,windows,drift_onset_window,detection_delay_windows,detection_delay_flows,detection_delay_s,false_drift_alarms,total_alarms,accepted_updates,held_for_review,recovery_time_windows,pre_drift_metric,min_post_drift_metric,final_metric
+cic_ids2018,ADWIN,False,15,5,,,,0,0,0,0,,0.0,0.0,0.0
+cic_ids2018,ADWIN,True,15,5,,,,0,0,0,0,,0.0,0.0,0.0
+cic_ids2018,PageHinkley,False,15,5,,,,0,0,0,0,,0.0,0.0,0.0
+cic_ids2018,PageHinkley,True,15,5,,,,0,0,0,0,,0.0,0.0,0.0
+ctu13,ADWIN,False,18,6,2,2916,2156.0,0,2,2,0,7,0.7788,0.0,0.8448
+ctu13,ADWIN,True,18,6,2,2916,2156.0,0,2,1,1,2,0.7788,0.7127,0.8448
+ctu13,PageHinkley,False,18,6,1,1944,1286.0,0,2,2,0,8,0.7788,0.0,1.0
+ctu13,PageHinkley,True,18,6,1,1944,1286.0,0,2,1,1,1,0.7788,0.7127,0.8448

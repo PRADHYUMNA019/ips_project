@@ -1,0 +1,3 @@
+seed,total_flows,precision,recall,f1,balanced_accuracy,block_only_recall,fp_blocking_rate,fp_throttle_rate,allow_count,throttle_count,block_count,throttled_rate_limit_drops,drift_delay_windows,drift_false_alarms,drift_held_for_review,recovery_time_windows,dataset,tau_throttle,tau_block
+42,24000,0.9677,0.872,0.9174,0.9241,0.8544,0.007577,0.016216,14266,404,9330,1,20,4,1,16,cic_ids2018,0.3352,0.4905
+42,12989,0.9662,0.9603,0.9633,0.9704,0.9456,0.005229,0.014227,8253,187,4549,18,7,2,1,1,ctu13,0.6137,0.8414

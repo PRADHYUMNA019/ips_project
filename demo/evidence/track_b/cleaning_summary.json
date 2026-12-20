@@ -1,0 +1,161 @@
+{
+  "cic_ids2018": {
+    "dataset": "cic_ids2018",
+    "total_retained": 120000,
+    "train_rows": 72000,
+    "val_rows": 24000,
+    "test_rows": 24000,
+    "family_counts_total": {
+      "Benign": 60000,
+      "BruteForce": 12000,
+      "DoS": 12000,
+      "DDoS": 12000,
+      "Infiltration": 12000,
+      "Bot": 12000
+    },
+    "files": [
+      {
+        "file": "Wednesday-14-02-2018_TrafficForML_CICFlowMeter.csv",
+        "day": "2018-02-14",
+        "raw_rows": 1048575,
+        "dup_headers_dropped": 0,
+        "bad_ts_dropped": 0,
+        "inf_nan_replaced": 7648,
+        "exact_dups_dropped": 226618,
+        "retained_rows": 24000,
+        "family_counts": {
+          "Benign": 12000,
+          "BruteForce": 12000
+        }
+      },
+      {
+        "file": "Friday-16-02-2018_TrafficForML_CICFlowMeter.csv",
+        "day": "2018-02-16",
+        "raw_rows": 1048575,
+        "dup_headers_dropped": 1,
+        "bad_ts_dropped": 0,
+        "inf_nan_replaced": 0,
+        "exact_dups_dropped": 147587,
+        "retained_rows": 24000,
+        "family_counts": {
+          "Benign": 12000,
+          "DoS": 12000
+        }
+      },
+      {
+        "file": "Wednesday-21-02-2018_TrafficForML_CICFlowMeter.csv",
+        "day": "2018-02-21",
+        "raw_rows": 1048575,
+        "dup_headers_dropped": 0,
+        "bad_ts_dropped": 0,
+        "inf_nan_replaced": 0,
+        "exact_dups_dropped": 17563,
+        "retained_rows": 24000,
+        "family_counts": {
+          "Benign": 12000,
+          "DDoS": 12000
+        }
+      },
+      {
+        "file": "Thursday-01-03-2018_TrafficForML_CICFlowMeter.csv",
+        "day": "2018-03-01",
+        "raw_rows": 331125,
+        "dup_headers_dropped": 25,
+        "bad_ts_dropped": 0,
+        "inf_nan_replaced": 5838,
+        "exact_dups_dropped": 30873,
+        "retained_rows": 24000,
+        "family_counts": {
+          "Benign": 12000,
+          "Infiltration": 12000
+        }
+      },
+      {
+        "file": "Friday-02-03-2018_TrafficForML_CICFlowMeter.csv",
+        "day": "2018-03-02",
+        "raw_rows": 1048575,
+        "dup_headers_dropped": 0,
+        "bad_ts_dropped": 0,
+        "inf_nan_replaced": 8100,
+        "exact_dups_dropped": 6779,
+        "retained_rows": 24000,
+        "family_counts": {
+          "Benign": 12000,
+          "Bot": 12000
+        }
+      }
+    ]
+  },
+  "ctu13": {
+    "dataset": "ctu13",
+    "total_retained": 64940,
+    "train_rows": 38963,
+    "val_rows": 12988,
+    "test_rows": 12989,
+    "family_counts_total": {
+      "Benign": 42598,
+      "Neris": 12000,
+      "Menti": 4630,
+      "Rbot": 2580,
+      "NSIS.ay": 2168,
+      "Virut": 901,
+      "Sogou": 63
+    },
+    "files": [
+      {
+        "file": "capture20110811.binetflow",
+        "scenario": "S2_Neris",
+        "family": "Neris",
+        "raw_rows": 1808122,
+        "background_dropped": 1778061,
+        "normal_retained": 9120,
+        "botnet_retained": 12000
+      },
+      {
+        "file": "capture20110815.binetflow",
+        "scenario": "S4_Rbot",
+        "family": "Rbot",
+        "raw_rows": 1121076,
+        "background_dropped": 1093228,
+        "normal_retained": 12000,
+        "botnet_retained": 2580
+      },
+      {
+        "file": "capture20110815-2.binetflow",
+        "scenario": "S5_Virut",
+        "family": "Virut",
+        "raw_rows": 129832,
+        "background_dropped": 124252,
+        "normal_retained": 4679,
+        "botnet_retained": 901
+      },
+      {
+        "file": "capture20110816.binetflow",
+        "scenario": "S6_Menti",
+        "family": "Menti",
+        "raw_rows": 558919,
+        "background_dropped": 546795,
+        "normal_retained": 7494,
+        "botnet_retained": 4630
+      },
+      {
+        "file": "capture20110816-2.binetflow",
+        "scenario": "S7_Sogou",
+        "family": "Sogou",
+        "raw_rows": 114077,
+        "background_dropped": 112337,
+        "normal_retained": 1677,
+        "botnet_retained": 63
+      },
+      {
+        "file": "capture20110819.binetflow",
+        "scenario": "S12_NSIS",
+        "family": "NSIS.ay",
+        "raw_rows": 325471,
+        "background_dropped": 315675,
+        "normal_retained": 7628,
+        "botnet_retained": 2168
+      }
+    ]
+  }
+}

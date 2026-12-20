@@ -24,7 +24,18 @@ Total Prompt-13 new download budget check: **`D:\` free = `305.15 GB`** (`>= 3x`
   > *"You may redistribute, republish, and mirror the CSE-CIC-IDS2018 dataset in any form. However, any use or redistribution of the data must include a citation to the CSE-CIC-IDS2018 dataset."*
 - **Citation:** Sharafaldin, I., Lashkari, A. H., & Ghorbani, A. A. (2018). *Toward Generating a New Intrusion Detection Dataset and Intrusion Traffic Characterization*, ICISSP 2018 (`DOI: 10.5220/0006639801080116`).
 - **Scope note:** Excluded `Thuesday-20-02-2018` (`4.05 GB`) and 4 overlapping-family days (`15-02`/`22-02`/`23-02`/`28-02`) after measuring single-stream S3 throughput at `0.06 MB/s` (`0.47 MB/s` at 8x parallel Range). Selected `core5` (`1.48 GB`: `14-02` `BruteForce`, `16-02` `DoS`, `21-02` `DDoS`, `01-03` `Infiltration`, `02-03` `Bot` + Benign; `--subset all9` remains supported). Known CICFlowMeter duplicate/labeling issues (Engelen et al., 2021; Liu et al., 2022) are documented in `docs/FEATURE_POLICY.md`.
-- **SHA-256 checksums:** Recorded in `D:\ips_data\track_b\manifest.json` and mirrored into `demo/evidence/track_b/download_manifest.json` upon download completion.
+- **SHA-256 checksums (`2,036,969,220 B` total across all 11 Track B files — full manifest in `demo/evidence/track_b/download_manifest.json`):**
+  - `Wednesday-14-02-2018` (`358,223,333 B`): `acff8bc61376ee031d80878ee6099e0b1a87a1bd711d8068298421418c9f8147`
+  - `Friday-16-02-2018` (`333,723,605 B`): `1a4919faa0c49c7af97230b0c2d076eba23ee6dd81103a3801d51ac316355d8b`
+  - `Wednesday-21-02-2018` (`328,893,673 B`): `a5f4a1c2689e0aa6566c03a58466de9c407c0be0cbd3cc69306544026611be04`
+  - `Thursday-01-03-2018` (`107,842,858 B`): `b0534c5d7d8b41e03df71c6966c995d116a8ed28e61f377c8b14cdf5d28f4edf`
+  - `Friday-02-03-2018` (`352,368,373 B`): `d96f38e7496aba83475031e6fb8c6fdf1abf6aa1b71325a917798f3c7de93de1`
+  - `capture20110811.binetflow` (`S2_Neris`, `247,231,783 B`): `7b5bbca3cc8acc5ac13153ec96cf0168a9e2e8ba084b36576e9853ffebb72dca`
+  - `capture20110815.binetflow` (`S4_Rbot`, `153,789,874 B`): `30353fcffe971e97839ccffaa1675535490420f1ba1f65e5c90f6a815a8ab2c0`
+  - `capture20110815-2.binetflow` (`S5_Virut`, `17,766,203 B`): `ef5c9ed6895d4ca5aec723449dae30054ccd1f6b091713a52ffcb681ff78a02c`
+  - `capture20110816.binetflow` (`S6_Menti`, `76,780,048 B`): `801800eeda9a5a44868b1e3e492f93dc6d52b5d14566c1d8431c9e85d0d2adaa`
+  - `capture20110816-2.binetflow` (`S7_Sogou`, `15,630,512 B`): `df0b5338190b967bd340a0d6c1bb3c34d1bbfb4b7ffa764c2dd26f77f1a26680`
+  - `capture20110819.binetflow` (`S12_NSIS`, `44,718,958 B`): `1098f0addacedc321c7baefad63ef0d9a0f26630d0155087d37e8da770dd9f2e`
 
 ### 2.2 `CTU-13` (Stratosphere Lab Official `.binetflow` Scenarios — 6 Distinct Botnet Families)
 - **Official Source:** `https://www.stratosphereips.org/datasets-ctu13` / `https://mcfp.felk.cvut.cz/publicDatasets/CTU-Malware-Capture-Botnet-<ID>/detailed-bidirectional-flow-labels/`

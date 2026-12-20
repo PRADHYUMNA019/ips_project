@@ -1,0 +1,7 @@
+{"window": 19, "detector": "ADWIN", "status": "ACCEPTED_BOUNDED", "tau_new": 0.392385}
+{"window": 26, "detector": "ADWIN", "status": "ACCEPTED_BOUNDED", "tau_new": 0.313908}
+{"window": 45, "detector": "ADWIN", "status": "ACCEPTED_BOUNDED", "tau_new": 0.308323}
+{"window": 49, "detector": "ADWIN", "status": "ACCEPTED_BOUNDED", "tau_new": 0.246659}
+{"window": 80, "detector": "ADWIN", "status": "HELD_FOR_REVIEW", "reason": "G4_CANARY_OR_STEP_BOUND", "tau_current": 0.246659, "tau_candidate": 0.770476}
+{"window": 96, "detector": "ADWIN", "status": "ACCEPTED_BOUNDED", "tau_new": 0.308323}
+{"window": 107, "detector": "ADWIN", "status": "ACCEPTED_BOUNDED", "tau_new": 0.385404}

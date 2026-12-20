@@ -1,0 +1,13 @@
+dataset,model,kind,model_size_kb,param_count,latency_b1_p50_us,latency_b1_p99_us,throughput_flows_per_s,peak_ram_kb,cpu_us_per_decision,est_energy_uj_per_decision,platform_label,energy_label
+cic_ids2018,RandomForest,supervised,9117.94,116376,13817.05,59245.8,53505.4,294.53,15.62,234.38,x86 Windows host (NOT target embedded device),ESTIMATE (15W assumed CPU TDP)
+cic_ids2018,LinearSVM,supervised,3.46,80,827.15,1656.65,312280.4,1314.11,0.0,0.0,x86 Windows host (NOT target embedded device),ESTIMATE (15W assumed CPU TDP)
+cic_ids2018,HoeffdingTree,supervised,6295.92,27,63.5,427.65,3103.7,32.04,304.69,4570.31,x86 Windows host (NOT target embedded device),ESTIMATE (15W assumed CPU TDP)
+cic_ids2018,SmallNN_INT8,supervised,6.9,3105,41.3,107.36,2834467.0,617.77,0.0,0.0,x86 Windows host (NOT target embedded device),ESTIMATE (15W assumed CPU TDP)
+cic_ids2018,IsolationForest,anomaly,1242.77,13340,5187.35,6342.34,49058.7,122.95,23.44,351.56,x86 Windows host (NOT target embedded device),ESTIMATE (15W assumed CPU TDP)
+cic_ids2018,Autoencoder_INT8,anomaly,9.69,4311,48.8,92.07,1970637.6,2469.37,0.0,0.0,x86 Windows host (NOT target embedded device),ESTIMATE (15W assumed CPU TDP)
+ctu13,RandomForest,supervised,4514.73,57458,25503.1,28744.42,37304.6,291.7,31.25,468.75,x86 Windows host (NOT target embedded device),ESTIMATE (15W assumed CPU TDP)
+ctu13,LinearSVM,supervised,2.02,19,1034.0,1722.21,329223.5,360.98,0.0,0.0,x86 Windows host (NOT target embedded device),ESTIMATE (15W assumed CPU TDP)
+ctu13,HoeffdingTree,supervised,1503.17,23,17.25,72.46,12827.1,32.11,78.12,1171.88,x86 Windows host (NOT target embedded device),ESTIMATE (15W assumed CPU TDP)
+ctu13,SmallNN_INT8,supervised,5.0,1153,43.8,79.2,3225286.5,141.21,0.0,0.0,x86 Windows host (NOT target embedded device),ESTIMATE (15W assumed CPU TDP)
+ctu13,IsolationForest,anomaly,1146.85,12782,4697.7,5523.78,51268.4,122.95,23.44,351.56,x86 Windows host (NOT target embedded device),ESTIMATE (15W assumed CPU TDP)
+ctu13,Autoencoder_INT8,anomaly,6.59,1322,49.2,72.2,3386386.3,563.12,0.0,0.0,x86 Windows host (NOT target embedded device),ESTIMATE (15W assumed CPU TDP)

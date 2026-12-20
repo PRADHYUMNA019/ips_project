@@ -1,0 +1,102 @@
+{
+  "generated_utc": "2026-12-20T08:51:14Z",
+  "out_dir": "D:\\ips_data\\track_b",
+  "subset": "core5",
+  "total_bytes": 2036969220,
+  "files": [
+    {
+      "dataset": "CTU-13",
+      "day_or_scenario": "S2_Neris",
+      "filename": "capture20110811.binetflow",
+      "url": "https://mcfp.felk.cvut.cz/publicDatasets/CTU-Malware-Capture-Botnet-43/detailed-bidirectional-flow-labels/capture20110811.binetflow",
+      "bytes": 247231783,
+      "sha256": "7b5bbca3cc8acc5ac13153ec96cf0168a9e2e8ba084b36576e9853ffebb72dca",
+      "family": "Neris"
+    },
+    {
+      "dataset": "CTU-13",
+      "day_or_scenario": "S4_Rbot",
+      "filename": "capture20110815.binetflow",
+      "url": "https://mcfp.felk.cvut.cz/publicDatasets/CTU-Malware-Capture-Botnet-45/detailed-bidirectional-flow-labels/capture20110815.binetflow",
+      "bytes": 153789874,
+      "sha256": "30353fcffe971e97839ccffaa1675535490420f1ba1f65e5c90f6a815a8ab2c0",
+      "family": "Rbot"
+    },
+    {
+      "dataset": "CTU-13",
+      "day_or_scenario": "S5_Virut",
+      "filename": "capture20110815-2.binetflow",
+      "url": "https://mcfp.felk.cvut.cz/publicDatasets/CTU-Malware-Capture-Botnet-46/detailed-bidirectional-flow-labels/capture20110815-2.binetflow",
+      "bytes": 17766203,
+      "sha256": "ef5c9ed6895d4ca5aec723449dae30054ccd1f6b091713a52ffcb681ff78a02c",
+      "family": "Virut"
+    },
+    {
+      "dataset": "CTU-13",
+      "day_or_scenario": "S6_Menti",
+      "filename": "capture20110816.binetflow",
+      "url": "https://mcfp.felk.cvut.cz/publicDatasets/CTU-Malware-Capture-Botnet-47/detailed-bidirectional-flow-labels/capture20110816.binetflow",
+      "bytes": 76780048,
+      "sha256": "801800eeda9a5a44868b1e3e492f93dc6d52b5d14566c1d8431c9e85d0d2adaa",
+      "family": "Menti"
+    },
+    {
+      "dataset": "CTU-13",
+      "day_or_scenario": "S7_Sogou",
+      "filename": "capture20110816-2.binetflow",
+      "url": "https://mcfp.felk.cvut.cz/publicDatasets/CTU-Malware-Capture-Botnet-48/detailed-bidirectional-flow-labels/capture20110816-2.binetflow",
+      "bytes": 15630512,
+      "sha256": "df0b5338190b967bd340a0d6c1bb3c34d1bbfb4b7ffa764c2dd26f77f1a26680",
+      "family": "Sogou"
+    },
+    {
+      "dataset": "CTU-13",
+      "day_or_scenario": "S12_NSIS",
+      "filename": "capture20110819.binetflow",
+      "url": "https://mcfp.felk.cvut.cz/publicDatasets/CTU-Malware-Capture-Botnet-53/detailed-bidirectional-flow-labels/capture20110819.binetflow",
+      "bytes": 44718958,
+      "sha256": "1098f0addacedc321c7baefad63ef0d9a0f26630d0155087d37e8da770dd9f2e",
+      "family": "NSIS.ay"
+    },
+    {
+      "dataset": "CIC-IDS2018",
+      "day_or_scenario": "2018-02-14",
+      "filename": "Wednesday-14-02-2018_TrafficForML_CICFlowMeter.csv",
+      "url": "https://cse-cic-ids2018.s3.ca-central-1.amazonaws.com/Processed%20Traffic%20Data%20for%20ML%20Algorithms/Wednesday-14-02-2018_TrafficForML_CICFlowMeter.csv",
+      "bytes": 358223333,
+      "sha256": "acff8bc61376ee031d80878ee6099e0b1a87a1bd711d8068298421418c9f8147"
+    },
+    {
+      "dataset": "CIC-IDS2018",
+      "day_or_scenario": "2018-02-16",
+      "filename": "Friday-16-02-2018_TrafficForML_CICFlowMeter.csv",
+      "url": "https://cse-cic-ids2018.s3.ca-central-1.amazonaws.com/Processed%20Traffic%20Data%20for%20ML%20Algorithms/Friday-16-02-2018_TrafficForML_CICFlowMeter.csv",
+      "bytes": 333723605,
+      "sha256": "1a4919faa0c49c7af97230b0c2d076eba23ee6dd81103a3801d51ac316355d8b"
+    },
+    {
+      "dataset": "CIC-IDS2018",
+      "day_or_scenario": "2018-02-21",
+      "filename": "Wednesday-21-02-2018_TrafficForML_CICFlowMeter.csv",
+      "url": "https://cse-cic-ids2018.s3.ca-central-1.amazonaws.com/Processed%20Traffic%20Data%20for%20ML%20Algorithms/Wednesday-21-02-2018_TrafficForML_CICFlowMeter.csv",
+      "bytes": 328893673,
+      "sha256": "a5f4a1c2689e0aa6566c03a58466de9c407c0be0cbd3cc69306544026611be04"
+    },
+    {
+      "dataset": "CIC-IDS2018",
+      "day_or_scenario": "2018-03-01",
+      "filename": "Thursday-01-03-2018_TrafficForML_CICFlowMeter.csv",
+      "url": "https://cse-cic-ids2018.s3.ca-central-1.amazonaws.com/Processed%20Traffic%20Data%20for%20ML%20Algorithms/Thursday-01-03-2018_TrafficForML_CICFlowMeter.csv",
+      "bytes": 107842858,
+      "sha256": "b0534c5d7d8b41e03df71c6966c995d116a8ed28e61f377c8b14cdf5d28f4edf"
+    },
+    {
+      "dataset": "CIC-IDS2018",
+      "day_or_scenario": "2018-03-02",
+      "filename": "Friday-02-03-2018_TrafficForML_CICFlowMeter.csv",
+      "url": "https://cse-cic-ids2018.s3.ca-central-1.amazonaws.com/Processed%20Traffic%20Data%20for%20ML%20Algorithms/Friday-02-03-2018_TrafficForML_CICFlowMeter.csv",
+      "bytes": 352368373,
+      "sha256": "d96f38e7496aba83475031e6fb8c6fdf1abf6aa1b71325a917798f3c7de93de1"
+    }
+  ]
+}

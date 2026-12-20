@@ -1,0 +1,5 @@
+{"window": 21, "detector": "ADWIN", "status": "ACCEPTED_BOUNDED", "tau_new": 0.766941}
+{"window": 24, "detector": "ADWIN", "status": "ACCEPTED_BOUNDED", "tau_new": 0.658016}
+{"window": 39, "detector": "ADWIN", "status": "HELD_FOR_REVIEW", "reason": "G4_CANARY_OR_STEP_BOUND", "tau_current": 0.658016, "tau_candidate": 0.998753}
+{"window": 45, "detector": "ADWIN", "status": "ACCEPTED_BOUNDED", "tau_new": 0.577036}
+{"window": 58, "detector": "ADWIN", "status": "ACCEPTED_BOUNDED", "tau_new": 0.461629}
