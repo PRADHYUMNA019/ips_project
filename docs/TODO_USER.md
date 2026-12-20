@@ -4,6 +4,11 @@ This document tracks all operations that cannot be performed in the current deve
 
 ---
 
+## 0. Missing Approved Source Documents (Prompt 13 `A1`)
+- Place copies of the approved synopsis (`Drift_Resilient_Inline_IPS_Synopsis_1.docx`) and Review-1 deck (`.pptx`) under `docs/source_documents/` so `docs/RTM.md` can be cross-checked directly against the originals (currently using Prompt 13 §0.2 transcription).
+
+---
+
 ## 1. Linux VM Environment Verification
 1. Boot an Ubuntu 22.04 or 24.04 environment (minimum 2 vCPU, 4 GB RAM recommended).
 2. Install system packages from `requirements-linux.txt`:

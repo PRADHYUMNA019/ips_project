@@ -41,4 +41,3 @@ phases:
     attack: "A5_bruteforce"
     target_ip: "10.0.2.10"
     target_port: 8883
-

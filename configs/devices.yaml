@@ -99,4 +99,3 @@ server:
   subnet: wan
   tls_port: 8883
   https_port: 8443
-

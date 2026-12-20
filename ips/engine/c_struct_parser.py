@@ -80,9 +80,53 @@ def _safe_eval_int_expr(expr: str, macros: Dict[str, int]) -> int:
         if not isinstance(node, allowed_nodes):
             raise ValueError(f"Unsupported AST node {type(node).__name__} in C expression: {expr}")
 
-    # Replace `/` with `//` before eval if any integer division existed
-    val = eval(compile(tree, "<c_expr>", "eval"), {"__builtins__": {}}, {})  # noqa: S307
-    return int(val)
+    def _eval_node(node: ast.AST) -> int:
+        if isinstance(node, ast.Expression):
+            return _eval_node(node.body)
+        if isinstance(node, ast.Constant) and isinstance(node.value, (int, bool)):
+            return int(node.value)
+        if isinstance(node, ast.UnaryOp):
+            operand = _eval_node(node.operand)
+            if isinstance(node.op, ast.UAdd):
+                return +operand
+            if isinstance(node.op, ast.USub):
+                return -operand
+        if isinstance(node, ast.BinOp):
+            left = _eval_node(node.left)
+            right = _eval_node(node.right)
+            if isinstance(node.op, ast.Add):
+                return left + right
+            if isinstance(node.op, ast.Sub):
+                return left - right
+            if isinstance(node.op, ast.Mult):
+                return left * right
+            if isinstance(node.op, ast.FloorDiv):
+                return left // right
+            if isinstance(node.op, ast.Mod):
+                return left % right
+            if isinstance(node.op, ast.LShift):
+                return left << right
+            if isinstance(node.op, ast.RShift):
+                return left >> right
+        if isinstance(node, ast.Compare) and len(node.ops) == 1 and len(node.comparators) == 1:
+            left = _eval_node(node.left)
+            right = _eval_node(node.comparators[0])
+            op = node.ops[0]
+            if isinstance(op, ast.Eq):
+                return int(left == right)
+            if isinstance(op, ast.NotEq):
+                return int(left != right)
+            if isinstance(op, ast.Lt):
+                return int(left < right)
+            if isinstance(op, ast.LtE):
+                return int(left <= right)
+            if isinstance(op, ast.Gt):
+                return int(left > right)
+            if isinstance(op, ast.GtE):
+                return int(left >= right)
+        raise ValueError(f"Unsupported AST node {type(node).__name__} in C expression: {expr}")
+
+    return _eval_node(tree)
 
 
 def parse_c_defines(header_path: Optional[str] = None, early_n_override: Optional[int] = None) -> Dict[str, int]:

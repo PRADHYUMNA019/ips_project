@@ -60,7 +60,7 @@ def fetch_zenodo_manifest(api_url: str = ZENODO_API_URL) -> List[Dict[str, Any]]
 
 
 def verify_md5(path: str, expected_md5: str) -> bool:
-    h = hashlib.md5()  # noqa: S324 (used strictly to verify upstream Zenodo MD5 manifest)
+    h = hashlib.md5(usedforsecurity=False)  # upstream Zenodo checksum check only
     with open(path, "rb") as f:
         for chunk in iter(lambda: f.read(4 * 1024 * 1024), b""):
             h.update(chunk)
