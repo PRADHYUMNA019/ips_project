@@ -21,7 +21,7 @@
 | B3 Track B LOAO, drift, simulator | P0 | IN PROGRESS | — | Code complete in `ips/synopsis_track/`; waiting for dataset downloads to execute on real data |
 | B5 Track B comparison table & figure | P0 | PENDING | — | |
 | B7 Scope-change memo for guide | P0 | DONE | pending-sha | `docs/SCOPE_CHANGE_MEMO.md` with 8-row Promised-vs-Delivered table + 6 Y/N guide questions |
-| C1 Track A final offline evaluation | P0 | PENDING | — | |
+| C1 Track A final offline evaluation | P0 | DONE | pending-sha | `ips/reproduce_offline.py --real` (`63.47s`): 1k bootstrap CIs, 12-fold LOCO CV (`0.9929-0.9994`), 6 ablations, `reduce_range=True/False` vs FP32, Windows CPU cost, IoT-23 cross-domain |
 | C3 Linux experiment pack & analyzer | P0 | DONE | pending-sha | `run_all_experiments.sh` E1-E8, `analyze_linux_results.py`, `measure_energy_vm.py`, RFC1918 guard in all attack scripts, `fill_numbers.py` refuses `synthetic: true`, `LINUX_RUN_GUIDE.md`, 12/12 tests PASS |
 | C4 Stage-label correction (`LINUX-TESTBED`) | P0 | DONE | pending-sha | `S2, S3, S8b` renamed to `LINUX-TESTBED`; `KERNEL-LIVE` kept for `S4, S6, S6c, S6e` only |
 | C6 VM-results ingestion script | P0 | DONE | pending-sha | `scripts/ingest_vm_results.py`, `docs/VM_RESULTS_INBOX/README.md`, `tests/test_ingest_vm_results.py` PASS |

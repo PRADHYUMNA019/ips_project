@@ -1,0 +1,15 @@
+ablation,variant,auroc,fpr_at_alpha_0p01,canary_tpr
+log_iat_norm,with_div7_norm_k8,0.99507,0.01887,
+log_iat_norm,without_div7_norm_k8,0.92515,0.0106,
+masking,masked_MSE_all_flows_k16,0.96308,0.14437,
+masking,unmasked_MSE_all_flows_k16,0.9852,0.15762,
+quantization,FP32_k16,1.0,0.00709,
+quantization,INT8_reduce_range_True_k16,1.0,0.00834,
+threshold_method,EVT_k16_alpha0p01,1.0,0.00834,
+threshold_method,SplitConformal_k16_alpha0p01,1.0,0.00792,
+threshold_method,Mean3Sigma_k16_alpha0p01,1.0,0.00834,
+early_exit,progressive_4_8_16_equal,0.96564,0.01656,
+drift_guard,Real_S3_SingleDevice_Poison:plain_adwin_retrain,,0.0,0.1043
+drift_guard,Real_S3_SingleDevice_Poison:guarded_G1_G4,,0.2214,1.0
+drift_guard,Real_S4_Coordinated_Poison:plain_adwin_retrain,,0.0429,0.2
+drift_guard,Real_S4_Coordinated_Poison:guarded_G1_G4,,0.2357,1.0

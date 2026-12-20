@@ -1,0 +1,31 @@
+{
+  "platform_label": "x86 Windows host (NOT on-device / NOT target embedded hardware)",
+  "source": "real-offline",
+  "checkpoints": {
+    "k=4": {
+      "params": 1884,
+      "int8_rr_kb": 7.2,
+      "fp32_kb": 8.42,
+      "batch1_p50_us": 45.4,
+      "batch1_p99_us": 97.18,
+      "batch_throughput_flows_per_s": 1510183.4
+    },
+    "k=8": {
+      "params": 2664,
+      "int8_rr_kb": 8.0,
+      "fp32_kb": 11.47,
+      "batch1_p50_us": 42.9,
+      "batch1_p99_us": 55.24,
+      "batch_throughput_flows_per_s": 1469330.7
+    },
+    "k=16": {
+      "params": 4224,
+      "int8_rr_kb": 9.59,
+      "fp32_kb": 17.57,
+      "batch1_p50_us": 54.15,
+      "batch1_p99_us": 431.77,
+      "batch_throughput_flows_per_s": 1346914.9
+    }
+  },
+  "total_runtime_s": 63.47
+}
