@@ -18,12 +18,12 @@
 
 Total Prompt-13 new download budget check: **`D:\` free = `305.15 GB`** (`>= 3x` download size); planned total **`~3.39 GB <= 10.0 GB` R6 cap**.
 
-### 2.1 `CSE-CIC-IDS2018` (AWS S3 Official Processed CSVs — 9 non-Thuesday days)
+### 2.1 `CSE-CIC-IDS2018` (AWS S3 Official Processed CSVs — 5-day `core5` subset, `1.48 GB`)
 - **Official Source:** `https://www.unb.ca/cic/datasets/ids-2018.html` & AWS Open Data S3 `s3://cse-cic-ids2018/Processed Traffic Data for ML Algorithms/` (`ca-central-1`, anonymous HTTPS).
 - **Licence (quoted verbatim from `https://www.unb.ca/cic/datasets/ids-2018.html` on `2026-12-20`):**
   > *"You may redistribute, republish, and mirror the CSE-CIC-IDS2018 dataset in any form. However, any use or redistribution of the data must include a citation to the CSE-CIC-IDS2018 dataset."*
 - **Citation:** Sharafaldin, I., Lashkari, A. H., & Ghorbani, A. A. (2018). *Toward Generating a New Intrusion Detection Dataset and Intrusion Traffic Characterization*, ICISSP 2018 (`DOI: 10.5220/0006639801080116`).
-- **Scope note:** Excluded `Thuesday-20-02-2018_TrafficForML_CICFlowMeter.csv` (`4.05 GB`) to keep total download lean (`2.83 GB` across 9 days covering `BruteForce`, `DoS`, `DDoS`, `Web`, `Infiltration`, `Bot` + Benign). Known CICFlowMeter duplicate/labeling issues (Engelen et al., 2021; Liu et al., 2022) are documented in `docs/FEATURE_POLICY.md`.
+- **Scope note:** Excluded `Thuesday-20-02-2018` (`4.05 GB`) and 4 overlapping-family days (`15-02`/`22-02`/`23-02`/`28-02`) after measuring single-stream S3 throughput at `0.06 MB/s` (`0.47 MB/s` at 8x parallel Range). Selected `core5` (`1.48 GB`: `14-02` `BruteForce`, `16-02` `DoS`, `21-02` `DDoS`, `01-03` `Infiltration`, `02-03` `Bot` + Benign; `--subset all9` remains supported). Known CICFlowMeter duplicate/labeling issues (Engelen et al., 2021; Liu et al., 2022) are documented in `docs/FEATURE_POLICY.md`.
 - **SHA-256 checksums:** Recorded in `D:\ips_data\track_b\manifest.json` and mirrored into `demo/evidence/track_b/download_manifest.json` upon download completion.
 
 ### 2.2 `CTU-13` (Stratosphere Lab Official `.binetflow` Scenarios — 6 Distinct Botnet Families)

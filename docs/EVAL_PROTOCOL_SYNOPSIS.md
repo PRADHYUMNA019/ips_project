@@ -7,7 +7,7 @@
 
 ## 1. Datasets & Roles
 
-1. **`CSE-CIC-IDS2018`** (AWS S3 `cse-cic-ids2018/Processed Traffic Data for ML Algorithms/`, **9 non-Thuesday daily CSVs**, `2.83 GB`; skipping 4.05 GB `Thuesday-20-02-2018` to stay fast & well under 10 GB R6 cap):
+1. **`CSE-CIC-IDS2018`** (AWS S3 `cse-cic-ids2018/Processed Traffic Data for ML Algorithms/`, **5-day `core5` subset = `1.48 GB`** selected before any model run due to single-stream S3 bandwidth `0.06 MB/s`, covering **5 distinct attack families + same-day Benign**: `14-02` `BruteForce`, `16-02` `DoS`, `21-02` `DDoS`, `01-03` `Infiltration`, `02-03` `Bot`; skipping `Thuesday-20-02-2018` `4.05 GB` and 4 overlapping/duplicate-family days `15-02`/`22-02`/`23-02`/`28-02` — all 9 non-Thuesday days remain supported via `--subset all9`):
    - **6 consolidated attack families + Benign**: `BruteForce` (`14-02`), `DoS` (`15-02`, `16-02`), `DDoS` (`21-02`), `Web` (`22-02`, `23-02`), `Infiltration` (`28-02`, `01-03`), `Bot` (`02-03`).
    - *Subsampling for deterministic RAM/CPU safety (`R6`: `<= 4` threads, 15.7 GB host RAM)*: stream-parse each daily CSV, clean duplicate headers/`inf`/`NaN`, retain **ALL minority attack rows up to `50,000` per family per day** and deterministic chronologically-strided benign rows (up to `50,000` per day), keeping exact original `Timestamp` ordering and logging raw vs retained counts in `demo/evidence/track_b/dataset_cleaning_report.json`.
 2. **`CTU-13`** (Stratosphere Lab / CTU Prague, **6 `.binetflow` scenarios**, `555.9 MB`, `CC BY 2.0`):

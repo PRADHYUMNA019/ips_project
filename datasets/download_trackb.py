@@ -1,20 +1,20 @@
 #!/usr/bin/env python3
-"""datasets/download_trackb.py — Resumable, SHA-256-logged downloader for Track B datasets (Prompt 13 B1).
+"""datasets/download_trackb.py — Parallel Range-chunk, SHA-256-logged downloader for Track B (Prompt 13 B1).
 
 Downloads official processed flow CSVs/binetflows only (never raw 220 GB pcaps):
-- CSE-CIC-IDS2018 (9 non-Thuesday daily CSVs from AWS S3 anonymous HTTPS, ~2.83 GB)
 - CTU-13 (6 distinct botnet-family .binetflow files from CTU Prague Stratosphere, ~556 MB)
+- CSE-CIC-IDS2018 (AWS S3 anonymous HTTPS processed CSVs):
+  * `--subset core5` (default, ~1.48 GB): 14-02 (BruteForce), 16-02 (DoS), 21-02 (DDoS),
+    01-03 (Infiltration), 02-03 (Bot) — 5 distinct attack families + same-day Benign.
+  * `--subset all9` (~2.83 GB): all 9 non-Thuesday days.
 
-Enforces:
-- Strict HTTPS scheme validation (Bandit B310).
-- Disk free-space gate (>= 3x total planned download size).
-- Total download cap (<= 10 GB per Prompt 13 Rule R6).
-- Writes SHA-256 digests and exact byte sizes to demo/evidence/track_b/download_manifest.json.
+Enforces HTTPS scheme validation (Bandit B310), disk free-space gate (>= 3x), and 10 GiB R6 cap.
 """
 
 from __future__ import annotations
 
 import argparse
+import concurrent.futures
 import hashlib
 import json
 import os
@@ -28,9 +28,10 @@ from typing import Any
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
 MAX_TOTAL_BYTES = 10 * 1024 * 1024 * 1024  # 10 GiB Prompt 13 R6 cap
+CHUNK_BYTES = 4 * 1024 * 1024  # 4 MiB Range chunks
 
 CIC_S3_BASE = "https://cse-cic-ids2018.s3.ca-central-1.amazonaws.com/Processed%20Traffic%20Data%20for%20ML%20Algorithms/"
-CIC_FILES: list[tuple[str, str]] = [
+CIC_FILES_ALL9: list[tuple[str, str]] = [
     ("Wednesday-14-02-2018_TrafficForML_CICFlowMeter.csv", "2018-02-14"),
     ("Thursday-15-02-2018_TrafficForML_CICFlowMeter.csv", "2018-02-15"),
     ("Friday-16-02-2018_TrafficForML_CICFlowMeter.csv", "2018-02-16"),
@@ -41,6 +42,15 @@ CIC_FILES: list[tuple[str, str]] = [
     ("Thursday-01-03-2018_TrafficForML_CICFlowMeter.csv", "2018-03-01"),
     ("Friday-02-03-2018_TrafficForML_CICFlowMeter.csv", "2018-03-02"),
 ]
+CIC_FILES_CORE5: list[tuple[str, str]] = [
+    ("Wednesday-14-02-2018_TrafficForML_CICFlowMeter.csv", "2018-02-14"),  # BruteForce
+    ("Friday-16-02-2018_TrafficForML_CICFlowMeter.csv", "2018-02-16"),  # DoS
+    ("Wednesday-21-02-2018_TrafficForML_CICFlowMeter.csv", "2018-02-21"),  # DDoS
+    ("Thursday-01-03-2018_TrafficForML_CICFlowMeter.csv", "2018-03-01"),  # Infiltration
+    ("Friday-02-03-2018_TrafficForML_CICFlowMeter.csv", "2018-03-02"),  # Bot
+]
+# Backwards-compatible alias for run_trackb.py
+CIC_FILES = CIC_FILES_CORE5
 
 CTU_FILES: list[dict[str, str]] = [
     {
@@ -103,34 +113,59 @@ def _sha256(path: Path) -> str:
     return h.hexdigest()
 
 
-def _download_file(url: str, dest: Path, expected_size: int) -> tuple[int, str]:
+def _download_range_chunk(url: str, start: int, end: int, cpath: Path) -> int:
+    expected = end - start + 1
+    if cpath.exists() and cpath.stat().st_size == expected:
+        return expected
+    for attempt in range(4):
+        try:
+            req = urllib.request.Request(  # noqa: S310
+                url,
+                headers={"User-Agent": "ips-project-trackb/1.0", "Range": f"bytes={start}-{end}"},
+            )
+            with urllib.request.urlopen(req, timeout=90) as resp:  # noqa: S310
+                data = resp.read()
+            if len(data) != expected:
+                raise RuntimeError(f"Short chunk {start}-{end}: got {len(data)}, expected {expected}")
+            cpath.write_bytes(data)
+            return expected
+        except Exception:
+            if attempt == 3:
+                raise
+    return 0
+
+
+def _download_file_parallel(url: str, dest: Path, expected_size: int, workers: int) -> tuple[int, str]:
     _validate_https(url)
     dest.parent.mkdir(parents=True, exist_ok=True)
     if dest.exists() and expected_size > 0 and dest.stat().st_size == expected_size:
         return dest.stat().st_size, _sha256(dest)
 
-    part = dest.with_suffix(dest.suffix + ".part")
-    existing = part.stat().st_size if part.exists() else 0
-    headers = {"User-Agent": "ips-project-trackb/1.0"}
-    mode = "wb"
-    if existing > 0 and (expected_size == 0 or existing < expected_size):
-        headers["Range"] = f"bytes={existing}-"
-        mode = "ab"
-    else:
-        existing = 0
+    chunks_dir = dest.parent / f".chunks_{dest.stem}"
+    chunks_dir.mkdir(parents=True, exist_ok=True)
+    ranges: list[tuple[int, int, Path]] = []
+    idx = 0
+    pos = 0
+    while pos < expected_size:
+        end = min(expected_size - 1, pos + CHUNK_BYTES - 1)
+        ranges.append((pos, end, chunks_dir / f"c_{idx:05d}.bin"))
+        pos = end + 1
+        idx += 1
 
-    req = urllib.request.Request(url, headers=headers)  # noqa: S310
-    with urllib.request.urlopen(req, timeout=120) as resp:  # noqa: S310
-        status = getattr(resp, "status", 200)
-        if mode == "ab" and status != 206:
-            mode = "wb"
-            existing = 0
-        with part.open(mode) as fout:
-            shutil.copyfileobj(resp, fout, length=1024 * 1024)
+    with concurrent.futures.ThreadPoolExecutor(max_workers=workers) as ex:
+        futs = [ex.submit(_download_range_chunk, url, s, e, cp) for s, e, cp in ranges]
+        for fut in concurrent.futures.as_completed(futs):
+            fut.result()
 
+    part = dest.with_suffix(dest.suffix + ".assembled")
+    with part.open("wb") as fout:
+        for _, _, cp in ranges:
+            with cp.open("rb") as fin:
+                shutil.copyfileobj(fin, fout, length=1024 * 1024)
     os.replace(part, dest)
+    shutil.rmtree(chunks_dir, ignore_errors=True)
     size = dest.stat().st_size
-    if expected_size > 0 and size != expected_size:
+    if size != expected_size:
         raise RuntimeError(f"Size mismatch for {dest.name}: got {size}, expected {expected_size}")
     return size, _sha256(dest)
 
@@ -145,10 +180,12 @@ def get_data_root() -> Path:
 
 
 def main() -> int:
-    parser = argparse.ArgumentParser(description="Download Track B datasets (CIC-IDS2018 subset + CTU-13 binetflows)")
-    parser.add_argument("--out-dir", default=None, help="Base dir (default: $IPS_DATA_ROOT/track_b)")
-    parser.add_argument("--check-only", action="store_true", help="Print sizes and exit")
+    parser = argparse.ArgumentParser(description="Parallel downloader for Track B datasets (CTU-13 + CIC-IDS2018)")
+    parser.add_argument("--out-dir", default=None)
     parser.add_argument("--only", choices=["all", "cic", "ctu"], default="all")
+    parser.add_argument("--subset", choices=["core5", "all9"], default="core5")
+    parser.add_argument("--workers", type=int, default=16)
+    parser.add_argument("--check-only", action="store_true")
     args = parser.parse_args()
 
     out_dir = Path(args.out_dir) if args.out_dir else get_data_root() / "track_b"
@@ -156,11 +193,9 @@ def main() -> int:
     manifest_out = REPO_ROOT / "demo" / "evidence" / "track_b" / "download_manifest.json"
     manifest_out.parent.mkdir(parents=True, exist_ok=True)
 
+    cic_list = CIC_FILES_CORE5 if args.subset == "core5" else CIC_FILES_ALL9
     tasks: list[dict[str, Any]] = []
-    if args.only in {"all", "cic"}:
-        for fname, day in CIC_FILES:
-            url = CIC_S3_BASE + fname
-            tasks.append({"dataset": "CIC-IDS2018", "day_or_scenario": day, "filename": fname, "url": url, "subdir": "cic_ids2018"})
+    # Download CTU-13 first (smaller, 6 distinct botnet families!)
     if args.only in {"all", "ctu"}:
         for item in CTU_FILES:
             tasks.append(
@@ -173,15 +208,26 @@ def main() -> int:
                     "subdir": "ctu13",
                 }
             )
+    if args.only in {"all", "cic"}:
+        for fname, day in cic_list:
+            tasks.append(
+                {
+                    "dataset": "CIC-IDS2018",
+                    "day_or_scenario": day,
+                    "filename": fname,
+                    "url": CIC_S3_BASE + fname,
+                    "subdir": "cic_ids2018",
+                }
+            )
 
     total_bytes = 0
     for t in tasks:
         t["expected_bytes"] = _head_size(t["url"])
         total_bytes += t["expected_bytes"]
-        print(f"  [{t['dataset']}] {t['filename']}: {t['expected_bytes'] / 1e6:7.1f} MB")
+        print(f"  [{t['dataset']}] {t['filename']}: {t['expected_bytes'] / 1e6:7.1f} MB", flush=True)
 
     free_bytes = shutil.disk_usage(out_dir).free
-    print(f"TOTAL planned: {total_bytes / 1e9:.3f} GB | Free on {out_dir}: {free_bytes / 1e9:.2f} GB")
+    print(f"TOTAL planned: {total_bytes / 1e9:.3f} GB | Free on {out_dir}: {free_bytes / 1e9:.2f} GB | workers={args.workers}", flush=True)
     if total_bytes > MAX_TOTAL_BYTES:
         print(f"ERROR: exceeds 10 GiB cap ({total_bytes} > {MAX_TOTAL_BYTES})", file=sys.stderr)
         return 2
@@ -194,8 +240,8 @@ def main() -> int:
     records: list[dict[str, Any]] = []
     for t in tasks:
         dest = out_dir / t["subdir"] / t["filename"]
-        print(f"[*] Downloading {t['dataset']}/{t['filename']} ...", flush=True)
-        size, digest = _download_file(t["url"], dest, t["expected_bytes"])
+        print(f"[*] Downloading {t['dataset']}/{t['filename']} ({t['expected_bytes'] / 1e6:.1f} MB) ...", flush=True)
+        size, digest = _download_file_parallel(t["url"], dest, t["expected_bytes"], workers=args.workers)
         print(f"    [OK] {size:,} B  sha256={digest[:16]}...", flush=True)
         rec = {
             "dataset": t["dataset"],
@@ -212,12 +258,13 @@ def main() -> int:
     manifest = {
         "generated_utc": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
         "out_dir": str(out_dir),
+        "subset": args.subset,
         "total_bytes": sum(r["bytes"] for r in records),
         "files": records,
     }
     (out_dir / "manifest.json").write_text(json.dumps(manifest, indent=2), encoding="utf-8")
     manifest_out.write_text(json.dumps(manifest, indent=2), encoding="utf-8")
-    print(f"[DONE] Saved manifest ({len(records)} files, {manifest['total_bytes'] / 1e9:.3f} GB) -> {manifest_out}")
+    print(f"[DONE] Saved manifest ({len(records)} files, {manifest['total_bytes'] / 1e9:.3f} GB) -> {manifest_out}", flush=True)
     return 0
 
 
