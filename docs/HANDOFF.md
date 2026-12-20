@@ -54,7 +54,8 @@ python scripts/ingest_vm_results.py docs/VM_RESULTS_INBOX/vm_after_pull_<ts>.txt
 
 | Item | Reason Unfinished | Pointer / Fallback |
 | --- | --- | --- |
-| Live Linux `E1–E8`, `S6c`, 3x `S6` diagnostics | No Linux kernel / VM available in this Windows session (`Rule R3`) | List A above (`scripts/run_all_experiments.sh`) |
+| `S6` timing-feature equivalence (`FAIL`, `USER-REPORTED-VM` `2026-12-20`) | Kernel path matches the offline reference on sizes/dirs and event structure (intermittent `96.60%` in Run 4); timing-feature equivalence under VirtualBox is NOT yet within the pre-registered bound (`p95=931–11,357 us`, `max_vec_diff=0.395–1.000`). | Re-run `TS_CAPTURE=legacy` vs `TS_CAPTURE=ingress_both` (`docs/S6_DIAGNOSIS.md`) |
+| Live Linux `E1–E8` (`S4`/`S6e`/`S6c` PASS on `2026-12-20` VM; `E1–E8` pending) | No Linux kernel / VM available in this Windows session (`Rule R3`) | List A above (`scripts/run_all_experiments.sh`) |
 | `CESNET-TLS-Year22` (`28.397 GiB`) | Exceeds `10 GB` Prompt-13 `R6` download cap | Deferred to Linux VM (`datasets/download_cesnet.py`) |
 | `CIC-Darknet2020` & `ISCX-VPN2016` | Direct HTTP returns UNB HTML landing page (`Darknet2020`); raw `ISCX-VPN2016` is ~28 GB (>10 GB cap) | Recorded in `docs/DATA_PROVENANCE.md` & `SCOPE_CHANGE_MEMO.md` Q4 |
 | `CIC-IDS2018` remaining 4 days (`15-02, 22-02, 23-02, 28-02`) + `Thuesday-20-02` (`4.05 GB`) | `core5` (`1.48 GB`, 5 distinct families) chosen before any model run due to `0.06 MB/s` single-stream S3 speed | `--subset all9` supported in `datasets/download_trackb.py` |

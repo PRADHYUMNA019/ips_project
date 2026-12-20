@@ -32,7 +32,7 @@ python3 -c "from bcc import BPF; print('SYSTEM_BCC_OK')"
 
 ---
 
-## Step 3 — Checkout `p11-linux-fixes` & Build `.venv` (`scripts/setup_linux_venv.sh`)
+## Step 3 — Checkout `p13-complete` & Build `.venv` (`scripts/setup_linux_venv.sh`)
 
 > **Why `scripts/setup_linux_venv.sh` instead of Windows `requirements.txt` (D7)**:
 > - `requirements.txt` + `constraints.txt` hold **exact Windows Python 3.12.3 pins** (`pandas==2.2.3`, `torch==2.15.0+cpu`). On Ubuntu 26.04 (`Python 3.14`), `pandas==2.2.3` has no prebuilt `cp314` wheel and compiles from source for many minutes.
@@ -44,8 +44,7 @@ python3 -c "from bcc import BPF; print('SYSTEM_BCC_OK')"
 git clone https://github.com/PRADHYUMNA019/ips_project.git
 cd ips_project
 git fetch origin
-git checkout p11-linux-fixes
-git pull
+git checkout -B p13-complete origin/p13-complete
 
 bash scripts/setup_linux_venv.sh
 source .venv/bin/activate
@@ -79,16 +78,34 @@ sudo env "PATH=$PATH" bash scripts/verify_linux.sh
 cat results/verify/REPORT.md
 ```
 
-### Automated Post-Pull Verification (`scripts/vm_after_pull.sh`, Prompt 11 Item 7)
-To run preflight, `pytest -q`, netns audit, `S4 -> S6e -> S6c -> S6`, and the **3x repeated S6 equivalence diagnostic study** in one shot:
+### Automated Post-Pull Verification & S6 Dual-Ingress Diagnosis (`scripts/vm_after_pull.sh`, Prompt 15)
+To run preflight, `pytest -q`, netns audit, `S4 -> S6e -> S6c -> S6`, and the **3x repeated S6 equivalence diagnostic study** (with default `TS_CAPTURE=ingress_both` dual `-Q in` captures on `v-lan-gw` -> `lan_in.pcap` and `v-wan-gw` -> `wan_in.pcap`, 45-connection / 60 s generator loop, and timestamped non-destructive archives):
 
 ```bash
 source .venv/bin/activate
 sudo env "PATH=$PATH" bash scripts/vm_after_pull.sh
+
+# Side-by-side before/after comparison on the same commit:
+sudo env "PATH=$PATH" TS_CAPTURE=legacy       bash scripts/equivalence_test.sh
+sudo env "PATH=$PATH" TS_CAPTURE=ingress_both bash scripts/equivalence_test.sh
 ```
 
-**What to paste back for review**:
-1. `results/verify/vm_after_pull_<timestamp>.txt` (contains preflight, pytest, netns audit, `S4/S6e/S6c/S6` stage table, and side-by-side 3x `S6` diagnostics table), and
+**New S6 outputs under `results/equivalence/`** (each run also archived under `results/equivalence/run_<UTC>_<TS_CAPTURE>/`):
+- `lan_in.pcap`, `wan_in.pcap` (or `equiv_capture.pcap` when `TS_CAPTURE=legacy`)
+- `capture_meta.json` (`TS_CAPTURE`, interfaces, `tcpdump --version`, `tcpdump -J`, exact commands, kernel version)
+- `report.md`, `report.json`, `diagnostics.json`, `diagnostics.png` (worst-10 all & non-IAT feature diffs, `> 1 ms` outliers by interface/direction)
+- `mismatches.csv` (every `(flow, checkpoint)` size/dir mismatch classified `REORDERING`/`MISSING`/`EXTRA`/`OTHER`)
+- `one_sided_flows.csv` (flows observed only by kernel or only by pcap)
+
+**What to inspect & paste back for review** (see `docs/S6_DIAGNOSIS.md` §4 decision table):
+```bash
+cat results/equivalence/diagnostics.json
+head -80 results/equivalence/report.md
+head -40 results/equivalence/mismatches.csv
+cat results/equivalence/capture_meta.json
+```
+And from `vm_after_pull.sh`:
+1. `results/verify/vm_after_pull_<timestamp>.txt` (preflight, pytest, netns audit, `S4/S6e/S6c/S6`, and 3-repeat table with per-interface packet counts and mismatch counts), and
 2. `results/verify/REPORT.md`.
 
 ---
