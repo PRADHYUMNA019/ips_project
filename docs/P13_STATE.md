@@ -20,10 +20,10 @@
 | B2 Track B models, fusion, policy engine | P0 | DONE | pending-sha | `ips/synopsis_track/` (6 models, calibrated fusion, ALLOW/THROTTLE/BLOCK + token bucket + JSONL, drift ADWIN/PageHinkley + controlled review, simulator), `7/7` tests PASS, `M32/M33 KILLED` |
 | B3 Track B LOAO, drift, simulator | P0 | IN PROGRESS | — | Code complete in `ips/synopsis_track/`; waiting for dataset downloads to execute on real data |
 | B5 Track B comparison table & figure | P0 | PENDING | — | |
-| B7 Scope-change memo for guide | P0 | PENDING | — | |
+| B7 Scope-change memo for guide | P0 | DONE | pending-sha | `docs/SCOPE_CHANGE_MEMO.md` with 8-row Promised-vs-Delivered table + 6 Y/N guide questions |
 | C1 Track A final offline evaluation | P0 | PENDING | — | |
 | C3 Linux experiment pack & analyzer | P0 | PENDING | — | |
-| C4 Stage-label correction (`LINUX-TESTBED`) | P0 | PENDING | — | |
+| C4 Stage-label correction (`LINUX-TESTBED`) | P0 | DONE | pending-sha | `S2, S3, S8b` renamed to `LINUX-TESTBED`; `KERNEL-LIVE` kept for `S4, S6, S6c, S6e` only |
 | C6 VM-results ingestion script | P0 | PENDING | — | |
 | D1 Full claim-tagged paper draft & build | P0 | PENDING | — | |
 | D2 `report/ProjectReport.docx` | P0 | PENDING | — | |

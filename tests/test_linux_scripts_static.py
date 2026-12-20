@@ -255,7 +255,13 @@ def test_p11_item3_harness_self_diagnostics_and_s6c_auditor(tmp_path):
     assert "STAGE_TIMEOUT=" in vl_text and "DEFAULT_STAGE_TIMEOUT=300" in vl_text
     assert "FAIL(timeout)" in vl_text
     assert "STAGE_CLASS=" in vl_text
-    assert "PASS in a PYTHON-UNIT or SYNTHETIC stage is NOT kernel evidence." in vl_text
+    assert '[S2]="LINUX-TESTBED"' in vl_text
+    assert '[S3]="LINUX-TESTBED"' in vl_text
+    assert '[S8b]="LINUX-TESTBED"' in vl_text
+    for kl_stage in ("S4", "S6", "S6c", "S6e"):
+        assert f'[{kl_stage}]="KERNEL-LIVE"' in vl_text
+    assert "Only `KERNEL-LIVE` stages (S4, S6, S6c, S6e)" in vl_text or "KERNEL-LIVE" in vl_text
+    assert "is NOT eBPF/XDP kernel evidence" in vl_text
     assert 'git -C "$REPO_DIR" rev-parse HEAD' in vl_text
     assert "status --porcelain" in vl_text
 

@@ -44,8 +44,8 @@ declare -A STAGE_TIMEOUT=(
 declare -A STAGE_CLASS=(
     [S0]="PYTHON-UNIT"
     [S1]="PYTHON-UNIT"
-    [S2]="KERNEL-LIVE"
-    [S3]="KERNEL-LIVE"
+    [S2]="LINUX-TESTBED"
+    [S3]="LINUX-TESTBED"
     [S4]="KERNEL-LIVE"
     [S5]="PYTHON-UNIT"
     [S5b]="PYTHON-UNIT"
@@ -57,7 +57,7 @@ declare -A STAGE_CLASS=(
     [S6e]="KERNEL-LIVE"
     [S7]="PYTHON-UNIT"
     [S8]="PYTHON-UNIT"
-    [S8b]="KERNEL-LIVE"
+    [S8b]="LINUX-TESTBED"
     [S9]="SYNTHETIC/SIMULATION"
     [S10]="SYNTHETIC/SIMULATION"
     [S11]="PYTHON-UNIT"
@@ -505,7 +505,7 @@ STALE_FILES="$(find "$REPO_DIR/results" -type f ! -newer "$RUN_START_MARKER" ! -
         echo "| $s | \`${STAGE_CLASS[$s]}\` | **${STAGE_STATUS[$s]}** | ${STAGE_TIME[$s]} | ${STAGE_NOTES[$s]} |"
     done
     echo ""
-    echo "> **IMPORTANT**: PASS in a PYTHON-UNIT or SYNTHETIC stage is NOT kernel evidence."
+    echo "> **IMPORTANT**: PASS in a PYTHON-UNIT, SYNTHETIC/SIMULATION, or LINUX-TESTBED stage is NOT eBPF/XDP kernel evidence. Only \`KERNEL-LIVE\` stages (S4, S6, S6c, S6e) load or execute the XDP program."
     echo ""
     for s in "${STAGES[@]}"; do
         if [[ "${STAGE_STATUS[$s]}" == FAIL* && -f "$VERIFY_DIR/${s}.log" ]]; then

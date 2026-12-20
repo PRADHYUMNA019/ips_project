@@ -129,7 +129,7 @@ Open [`demo/evidence/CLAIMS_VS_EVIDENCE.md`](../demo/evidence/CLAIMS_VS_EVIDENCE
    ```
    *Point out*: Python `make_flow_key` inserts `VERDICT_DROP` into `verdict_map`; real UDP packets from `sensor-01` to `srv` are dropped in XDP (`pkts_dropped_verdict` increments `0 -> 1 -> 2 -> 3` across mixed endianness port pairs).
 4. **Minute 4–5: Honest `S6` Slide & Verification Table (`docs/LINUX_EVIDENCE.md`, `docs/EQUIVALENCE_ANALYSIS.md`)**
-   - Show `docs/LINUX_EVIDENCE.md`: separate `KERNEL-LIVE` (`V2`) from `PYTHON-UNIT` (`V1`) and `SYNTHETIC/SIMULATION`.
+   - Show `docs/LINUX_EVIDENCE.md`: separate `KERNEL-LIVE` (`S4, S6, S6c, S6e`, `V2`) from `LINUX-TESTBED` (`S2, S3, S8b`), `PYTHON-UNIT` (`V1`), and `SYNTHETIC/SIMULATION`.
    - Show the honest `S6` finding (`USER-REPORTED VM`, `2026-12-03`): **`sizes` (`100%`) and `dirs` (`100%`) are identical** across `11` matched events (`IAT p50 = 4.45 us`), while **timing tail (`p95 = 1277 us`, `p99 = 2003 us`) and max feature diff (`0.209`) failed pre-registered targets and are under diagnostic investigation (`diagnostics.json`)**.
 
 ---
@@ -145,4 +145,4 @@ Open [`demo/evidence/CLAIMS_VS_EVIDENCE.md`](../demo/evidence/CLAIMS_VS_EVIDENCE
 | **D5** | `S6` ran comparison on empty `24 B` pcap with unbounded `wait` | Missing packet-count check after `SIGINT` on `tcpdump`. | Added `EMPTY CAPTURE (check filter/interface)` guard (`>24 B` & `>=20` pkts), bounded `wait`, and printed exact connection/flow/event counts. |
 | **D6** | Single hung foreground generator stalled whole suite (`19 min`) | `verify_linux.sh` had no per-stage timeout. | Added per-stage process-group `setsid timeout` (`STAGE_TIMEOUT`, `FAIL(timeout)` + last 30 log lines + `topology.sh teardown`). |
 | **D7** | `pip install` compiled `pandas==2.2.3` on Python `3.14`; `sudo` lost `.venv`; dirty audit files blocked `git checkout` | Windows pins lacked `cp314` wheels; runbook lacked `--system-site-packages` & `sudo env "PATH=$PATH"`. | Added wheel-only `requirements-linux.txt`, `scripts/setup_linux_venv.sh`, rewritten `docs/LINUX_RUNBOOK.md`, and gitignored regenerated logs/summaries. |
-| **D8** | Single `PASS` column mixed Python/smoke checks with real XDP stages (`S8b` ran `--dry-run`) | No stage verification-class column in `REPORT.md`. | Added `KERNEL-LIVE` / `PYTHON-UNIT` / `SYNTHETIC/SIMULATION` column + footer, enforced live `tc qdisc show` `netem` assertion in `S8b`, and documented `docs/LINUX_EVIDENCE.md`. |
+| **D8** | Single `PASS` column mixed Python/smoke checks with real XDP stages (`S8b` ran `--dry-run`) | No stage verification-class column in `REPORT.md`. | Added `KERNEL-LIVE` (`S4, S6, S6c, S6e`) / `LINUX-TESTBED` (`S2, S3, S8b`) / `PYTHON-UNIT` / `SYNTHETIC/SIMULATION` column + footer, enforced live `tc qdisc show` `netem` assertion in `S8b`, and documented `docs/LINUX_EVIDENCE.md`. |
