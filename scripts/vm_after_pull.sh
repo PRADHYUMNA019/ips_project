@@ -39,7 +39,7 @@ rm -f "$STAGE_SUMMARY_TSV"
 exec > >(tee -a "$OUT_TXT") 2>&1
 
 echo "========================================================================"
-echo " IPS Project — Post-Pull VM Verification (p11-linux-fixes)"
+echo " IPS Project — Post-Pull VM Verification (p13-complete / Prompt 15)"
 echo " UTC Timestamp : $TS"
 echo " Git HEAD      : $(git rev-parse HEAD 2>/dev/null || echo 'unknown')"
 echo " Dirty Files   : $(git status --porcelain 2>/dev/null | wc -l | tr -d ' ')"
@@ -136,25 +136,23 @@ with open(report_path, "w", encoding="utf-8") as f:
 PYEOF
 
 echo ""
-echo ">>> [6/7] Running S6 (scripts/equivalence_test.sh) THREE times for diagnostics..."
+echo ">>> [6/7] Running S6 (scripts/equivalence_test.sh) THREE times for diagnostics (timestamped, non-destructive)..."
 for run_i in 1 2 3; do
     echo "--- [S6 Repeat ${run_i}/3] ---"
     bash "$REPO_DIR/scripts/equivalence_test.sh" || true
-    for ext_pair in "report.md:report.md" "report.json:report.json" "diagnostics.json:diagnostics.json" "diagnostics.png:diagnostics.png"; do
-        src_f="${ext_pair%%:*}"
-        dst_f="${ext_pair##*:}"
-        if [[ -f "$EQUIV_DIR/$src_f" ]]; then
-            cp "$EQUIV_DIR/$src_f" "$EQUIV_DIR/run${run_i}.${dst_f}"
+    for ext_f in report.md report.json diagnostics.json diagnostics.png mismatches.csv one_sided_flows.csv capture_meta.json; do
+        if [[ -f "$EQUIV_DIR/$ext_f" ]]; then
+            cp "$EQUIV_DIR/$ext_f" "$EQUIV_DIR/${TS}_run${run_i}.${ext_f}"
         fi
     done
 done
 
 echo ""
 echo ">>> [7/7] Compact Stage Table & Side-by-Side 3x Equivalence Diagnostics Summary"
-python3 - "$STAGE_SUMMARY_TSV" "$EQUIV_DIR" "$PYTEST_RC" <<'PYEOF'
-import json, os, sys
+python3 - "$STAGE_SUMMARY_TSV" "$EQUIV_DIR" "$PYTEST_RC" "$TS" <<'PYEOF'
+import csv, json, os, sys
 
-tsv_path, equiv_dir, pytest_rc = sys.argv[1], sys.argv[2], int(sys.argv[3])
+tsv_path, equiv_dir, pytest_rc, ts_tag = sys.argv[1], sys.argv[2], int(sys.argv[3]), sys.argv[4]
 print(f"\nPytest suite exit code: {pytest_rc}")
 print("\n=== Stage Execution Summary (S4 -> S6e -> S6c -> S6) ===")
 print(f"{'Stage':<8} | {'Class':<14} | {'Status':<14} | {'Seconds':<8}")
@@ -168,39 +166,55 @@ with open(tsv_path, "r", encoding="utf-8") as f:
 
 runs = []
 diags = []
+mm_counts = []
 for i in (1, 2, 3):
-    rj = os.path.join(equiv_dir, f"run{i}.report.json")
-    dj = os.path.join(equiv_dir, f"run{i}.diagnostics.json")
+    rj = os.path.join(equiv_dir, f"{ts_tag}_run{i}.report.json")
+    dj = os.path.join(equiv_dir, f"{ts_tag}_run{i}.diagnostics.json")
+    mc = os.path.join(equiv_dir, f"{ts_tag}_run{i}.mismatches.csv")
     runs.append(json.load(open(rj, encoding="utf-8")) if os.path.exists(rj) else {})
     diags.append(json.load(open(dj, encoding="utf-8")) if os.path.exists(dj) else {})
+    if os.path.exists(mc):
+        with open(mc, encoding="utf-8") as mf:
+            mm_counts.append(sum(1 for _ in csv.DictReader(mf)))
+    else:
+        mm_counts.append(None)
 
-def fmt_r(idx, key, fmt="{}"):
-    v = runs[idx].get(key)
-    return fmt.format(v) if v is not None else "N/A"
+def iface_pkts_str(r):
+    ci = r.get("capture_info") or {}
+    pic = ci.get("per_interface_packet_counts") or {}
+    if "lan" in pic or "wan" in pic:
+        return f"{pic.get('lan', {}).get('raw_packets', 0)}/{pic.get('wan', {}).get('raw_packets', 0)}"
+    if "legacy" in pic:
+        return f"leg:{pic['legacy'].get('raw_packets', 0)}"
+    return "N/A"
 
-print("\n=== Side-by-Side S6 Equivalence Summary (3 Repeats) ===")
+print(f"\n=== Side-by-Side S6 Equivalence Summary (3 Repeats, ts={ts_tag}) ===")
 hdr = f"{'Metric':<38} | {'Run 1':<14} | {'Run 2':<14} | {'Run 3':<14} | {'Target':<12}"
 print(hdr)
 print("-" * len(hdr))
 rows_spec = [
-    ("Overall Pre-Registered Status", lambda r, d: "PASS" if r.get("passed") else ("FAIL" if r else "MISSING"), "PASS"),
-    ("Offline Pcap Flows", lambda r, d: str(r.get("pcap_flow_count", "N/A")), ">= 40"),
-    ("Kernel EARLY_FLOW Events", lambda r, d: str(r.get("kernel_event_count", "N/A")), "> 0"),
-    ("Matched Canonical Events", lambda r, d: str(r.get("matched_flows", "N/A")), "> 0"),
-    ("sizes Exact Match (%)", lambda r, d: f"{r['size_exact_match_rate']*100:.2f}%" if "size_exact_match_rate" in r else "N/A", "100.00%"),
-    ("dirs Exact Match (%)", lambda r, d: f"{r['dir_exact_match_rate']*100:.2f}%" if "dir_exact_match_rate" in r else "N/A", "100.00%"),
-    ("|IAT_k - IAT_p| p50 (us)", lambda r, d: f"{r['iat_diff_p50_us']:.2f}" if "iat_diff_p50_us" in r else "N/A", "< 200 us"),
-    ("|IAT_k - IAT_p| p95 (us)", lambda r, d: f"{r['iat_diff_p95_us']:.2f}" if "iat_diff_p95_us" in r else "N/A", "< 500 us"),
-    ("|IAT_k - IAT_p| p99 (us)", lambda r, d: f"{r['iat_diff_p99_us']:.2f}" if "iat_diff_p99_us" in r else "N/A", "< 1000 us"),
-    ("Max Feature Vec Diff (primary)", lambda r, d: f"{r['feature_vec_max_abs_diff']:.6f}" if "feature_vec_max_abs_diff" in r else "N/A", "< 0.05"),
-    ("Secondary Max Diff (IAT >= 100us)", lambda r, d: f"{r['secondary_log_iat_max_diff_ge_100us']:.6f}" if "secondary_log_iat_max_diff_ge_100us" in r else "N/A", "exploratory"),
-    ("First-Pkt Disagreements", lambda r, d: str(d.get("first_packet_disagreement_count", "N/A")), "0"),
-    ("<100us Bin Max |d log_iat|", lambda r, d: f"{d.get('magnitude_bins', {}).get('<100us', {}).get('log_feat_diff_max', 0.0):.6f}" if d else "N/A", "diag"),
-    (">10ms Bin Max |d log_iat|", lambda r, d: f"{d.get('magnitude_bins', {}).get('>10ms', {}).get('log_feat_diff_max', 0.0):.6f}" if d else "N/A", "diag"),
-    ("Diagnostic Flags", lambda r, d: ",".join(d.get("flags", [])) or "none" if d else "N/A", "diag"),
+    ("Overall Pre-Registered Status", lambda r, d, m: "PASS" if r.get("passed") else ("FAIL" if r else "MISSING"), "PASS"),
+    ("Capture Mode", lambda r, d, m: str(r.get("capture_mode", "N/A")), "ingress_both"),
+    ("Per-Iface Raw Pkts (lan/wan)", lambda r, d, m: iface_pkts_str(r), "diag"),
+    ("Offline Pcap Flows", lambda r, d, m: str(r.get("pcap_flow_count", "N/A")), ">= 40"),
+    ("Kernel EARLY_FLOW Events", lambda r, d, m: str(r.get("kernel_event_count", "N/A")), "> 0"),
+    ("Matched Canonical Events", lambda r, d, m: str(r.get("matched_flows", "N/A")), "> 0"),
+    ("sizes Exact Match (%)", lambda r, d, m: f"{r['size_exact_match_rate']*100:.2f}%" if "size_exact_match_rate" in r else "N/A", "100.00%"),
+    ("dirs Exact Match (%)", lambda r, d, m: f"{r['dir_exact_match_rate']*100:.2f}%" if "dir_exact_match_rate" in r else "N/A", "100.00%"),
+    ("Mismatches (mismatches.csv)", lambda r, d, m: str(m) if m is not None else str(d.get("size_dir_mismatch_count", "N/A")), "0"),
+    ("One-Sided Flows (kern/pcap)", lambda r, d, m: f"{d.get('kernel_only_flow_count', 0)}/{d.get('pcap_only_flow_count', 0)}" if d else "N/A", "0/0"),
+    ("|IAT_k - IAT_p| p50 (us)", lambda r, d, m: f"{r['iat_diff_p50_us']:.2f}" if "iat_diff_p50_us" in r else "N/A", "< 200 us"),
+    ("|IAT_k - IAT_p| p95 (us)", lambda r, d, m: f"{r['iat_diff_p95_us']:.2f}" if "iat_diff_p95_us" in r else "N/A", "< 500 us"),
+    ("|IAT_k - IAT_p| p99 (us)", lambda r, d, m: f"{r['iat_diff_p99_us']:.2f}" if "iat_diff_p99_us" in r else "N/A", "< 1000 us"),
+    ("Max Feature Vec Diff (primary)", lambda r, d, m: f"{r['feature_vec_max_abs_diff']:.6f}" if "feature_vec_max_abs_diff" in r else "N/A", "< 0.05"),
+    ("Secondary Max Diff (IAT >= 100us)", lambda r, d, m: f"{r['secondary_log_iat_max_diff_ge_100us']:.6f}" if "secondary_log_iat_max_diff_ge_100us" in r else "N/A", "exploratory"),
+    ("First-Pkt Disagreements", lambda r, d, m: str(d.get("first_packet_disagreement_count", "N/A")), "0"),
+    ("<100us Bin Max |d log_iat|", lambda r, d, m: f"{d.get('magnitude_bins', {}).get('<100us', {}).get('log_feat_diff_max', 0.0):.6f}" if d else "N/A", "diag"),
+    (">10ms Bin Max |d log_iat|", lambda r, d, m: f"{d.get('magnitude_bins', {}).get('>10ms', {}).get('log_feat_diff_max', 0.0):.6f}" if d else "N/A", "diag"),
+    ("Diagnostic Flags", lambda r, d, m: ",".join(d.get("flags", [])) or "none" if d else "N/A", "diag"),
 ]
 for label, fn, target in rows_spec:
-    c1, c2, c3 = fn(runs[0], diags[0]), fn(runs[1], diags[1]), fn(runs[2], diags[2])
+    c1, c2, c3 = fn(runs[0], diags[0], mm_counts[0]), fn(runs[1], diags[1], mm_counts[1]), fn(runs[2], diags[2], mm_counts[2])
     print(f"{label:<38} | {c1:<14} | {c2:<14} | {c3:<14} | {target:<12}")
 PYEOF
 
@@ -210,7 +224,11 @@ bash "$REPO_DIR/scripts/topology.sh" teardown >/dev/null 2>&1 || true
 echo ""
 echo "========================================================================"
 echo "[+] VM post-pull verification complete!"
-echo "[+] Paste back these two files into chat:"
+echo "[+] Paste back these exact files (timestamped runs preserved under $EQUIV_DIR):"
 echo "    1. $OUT_TXT"
 echo "    2. $VERIFY_DIR/REPORT.md"
+echo "    3. $EQUIV_DIR/${TS}_run3.diagnostics.json"
+echo "    4. $EQUIV_DIR/${TS}_run3.mismatches.csv"
+echo "    5. $EQUIV_DIR/${TS}_run3.capture_meta.json"
+echo "    6. $EQUIV_DIR/${TS}_run3.report.md"
 echo "========================================================================"
