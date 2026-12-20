@@ -116,7 +116,7 @@ size: 16:9
 - **Static & Security Gates**: `0` `ruff` errors, `0` `mypy` errors, `0` `vulture` findings, `radon` Maintainability Grade `A`, `bandit` `B310` HTTPS guard fixed (`docs/SECURITY_NOTES.md`).
 - **11 Real Bugs Found & Fixed (`RED -> GREEN`, `docs/KNOWN_ISSUES.md`)**:
   - `BUG-01`: strict `3N+8` mask validation; `BUG-06`: single-source `ebpf/generated_constants.h` + C struct offset parser; `BUG-07`: IPv4 fragment guard in C & Python; `P10.5`: user-space event dedup & `SchemaVersionMismatchError`.
-- **Adversarial Mutation Suite (`audit/mutation_runner.py`)**: **`32 / 32` mutants KILLED (`0` survived, `0` invalid)**.
+- **Adversarial Mutation Suite (`audit/mutation_runner.py`)**: **`34 / 34` mutants KILLED (`0` survived, `0` invalid)**.
 
 ---
 
