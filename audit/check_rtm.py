@@ -119,8 +119,7 @@ def render_rtm_md(csv_path: Path = DEFAULT_CSV, md_path: Path = DEFAULT_MD) -> N
         f"- **Total rows:** `{len(rows)}`",
         f"- **By Verdict:** `DONE={verdict_counts['DONE']}`, `PARTIAL={verdict_counts['PARTIAL']}`, "
         f"`MISSING={verdict_counts['MISSING']}`, `SUPERSEDED-BY-DESIGN={verdict_counts['SUPERSEDED-BY-DESIGN']}`",
-        "- **By Evidence Class:** "
-        + ", ".join(f"`{k}={ev_counts[k]}`" for k in sorted(VALID_EVIDENCE) if ev_counts[k]),
+        "- **By Evidence Class:** " + ", ".join(f"`{k}={ev_counts[k]}`" for k in sorted(VALID_EVIDENCE) if ev_counts[k]),
         "- **By Owner:** " + ", ".join(f"`{k}={owner_counts[k]}`" for k in sorted(VALID_OWNERS) if owner_counts[k]),
         "",
         "## Matrix",
