@@ -70,3 +70,12 @@
 ## 5. Honest Reporting Commitment
 
 If any model underperforms, if `LOAO` recall collapses on stealth classes (e.g., `Infiltration` or `Sogou`), if `ADWIN`/`Page-Hinkley` triggers excessive false drift alarms, or if `CIC-IDS2018` exhibits known label artifacts, **all numbers will be reported verbatim without tuning on `test` or dropping poor classes**.
+
+---
+
+## 6. Post-hoc Addendum (`P14.4 — 2026-12-20`, Frozen Sections Above Unchanged): CTU-13 Chronology–Class Confound
+
+Empirical inspection of the raw `CTU-13` `.binetflow` timestamps revealed that **chronology and class / botnet family are strongly confounded** within scenarios:
+- In `CTU-13`, each scenario contains a single botnet family whose execution bursts occupy non-uniform time segments rather than spanning the capture uniformly alongside `Normal` traffic.
+- Consequently, the frozen chronological `60 / 20 / 20` split yields heavily skewed class proportions across splits (e.g., **`S7_Sogou`: `63 / 0 / 0`** — 100% of botnet rows fall in `train`, leaving `0` in `val` and `0` in `test`; **`S4_Rbot`: `676 / 710 / 1,194`** and **`S5_Virut`: `156 / 254 / 491`** are skewed toward `test`; **`S2_Neris`: `13,178 / 3,932 / 3,831`** and **`S6_Menti`: `2,746 / 1,364 / 520`** are skewed toward `train`; **`S12_NSIS`: `1,545 / 179 / 444`** is bursty with a sparse `val` slice).
+- **Interpretation boundary:** Any apparent "temporal drift" across chronological windows (Section 2.3) or train→test performance gap in `CTU-13` therefore **confounds elapsed time with botnet family / burst activity**, and cannot be attributed to pure concept drift in benign behavior alone. See exact per-scenario quantile evidence in `docs/RESULTS_TRACKB.md` §6b.

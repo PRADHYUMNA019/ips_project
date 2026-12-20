@@ -150,4 +150,19 @@
 - **`cic_ids2018`**: total retained `120000` (`train=72000`, `val=24000`, `test=24000`); families `{'Benign': 60000, 'BruteForce': 12000, 'DoS': 12000, 'DDoS': 12000, 'Infiltration': 12000, 'Bot': 12000}`; best model selected on **val**: **`Fused(weighted:SmallNN_INT8+Autoencoder_INT8)`**.
 - **`ctu13`**: total retained `64940` (`train=38963`, `val=12988`, `test=12989`); families `{'Benign': 42598, 'Neris': 12000, 'Menti': 4630, 'Rbot': 2580, 'NSIS.ay': 2168, 'Virut': 901, 'Sogou': 63}`; best model selected on **val**: **`Fused(logistic:RandomForest+Autoencoder_INT8)`**.
 
+### 6b. CTU-13 Chronology–Class Confound (`P14.4`)
+
+In `CTU-13`, each scenario corresponds to one botnet family whose execution bursts cluster in specific time segments, so **elapsed time (chronology) and class / botnet family are confounded** under both the `60 / 20 / 20` chronological split and the drift-window stream:
+
+| Scenario | Family | Raw Span (s) | Botnet Rel. Time `[min, p50, max]` | Normal Rel. Time `[min, p50, max]` | Raw 60/20/20 Botnet (`tr / va / te`) | Raw 60/20/20 Normal (`tr / va / te`) |
+| --- | --- | ---: | --- | --- | --- | --- |
+| `S2_Neris` | `Neris` | 15,086 | `[0.150, 0.312, 0.978]` | `[0.000, 0.403, 1.000]` | `13,178 / 3,932 / 3,831` | `4,857 / 2,079 / 2,184` |
+| `S4_Rbot` | `Rbot` | 15,069 | `[0.000, 0.709, 0.999]` | `[0.000, 0.536, 1.000]` | `676 / 710 / 1,194` | `16,032 / 4,823 / 4,413` |
+| `S5_Virut` | `Virut` | 1,804 | `[0.316, 0.712, 0.983]` | `[0.000, 0.451, 1.000]` | `156 / 254 / 491` | `3,190 / 862 / 627` |
+| `S6_Menti` | `Menti` | 7,749 | `[0.003, 0.527, 0.995]` | `[0.000, 0.514, 1.000]` | `2,746 / 1,364 / 520` | `4,521 / 1,059 / 1,914` |
+| `S7_Sogou` | `Sogou` | 1,274 | `[0.088, 0.247, 0.422]` | `[0.000, 0.496, 1.000]` | `63 / 0 / 0` | `981 / 347 / 349` |
+| `S12_NSIS` | `NSIS.ay` | 4,409 | `[0.139, 0.238, 0.988]` | `[0.000, 0.291, 1.000]` | `1,545 / 179 / 444` | `4,331 / 1,781 / 1,516` |
+
+*Implication:* `ADWIN` / `Page-Hinkley` alarms reported in Section 3 for `CTU-13` reflect transitions across scenarios/bursts (`S2 -> S4 -> S5 -> S6 -> S7 -> S12`, where class ratio and botnet family shift simultaneously) — **not** pure benign concept drift. Likewise, `S7_Sogou` yields `0` test botnet flows strictly because all `63` botnet flows ended by `42.2%` of the capture. See the dated post-hoc addendum in `docs/EVAL_PROTOCOL_SYNOPSIS.md` §6.
+
 ![Track B Comparison](../demo/figures/track_b/fig_trackb_comparison.png)
