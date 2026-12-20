@@ -21,6 +21,7 @@ import ctypes
 import json
 import logging
 import os
+import signal
 import socket
 import sys
 import time
@@ -324,6 +325,9 @@ class BCCKernelBackend:
                 self.attached_devs.append((dev, BPF.XDP_FLAGS_SKB_MODE))
 
         lan_ifindex = socket.if_nametoindex(lan_dev)
+        wan_ifindex = socket.if_nametoindex(wan_dev)
+        self.lan_ifindex = int(lan_ifindex)
+        self.wan_ifindex = int(wan_ifindex)
         t0 = config.get("engine", {}).get("tier0", {})
         self.cfg_entry = self.schemas.CfgEntry(
             lan_ifindex=lan_ifindex,
@@ -855,6 +859,12 @@ def run_cli():
             ev_dict = engine.parse_ringbuf_event(data, size)
             if ev_dict is None:
                 return 0
+            lan_idx = int(getattr(backend, "lan_ifindex", 0))
+            wan_idx = int(getattr(backend, "wan_ifindex", 0))
+            if lan_idx > 0 or wan_idx > 0:
+                ev_dict["lan_ifindex"] = lan_idx
+                ev_dict["wan_ifindex"] = wan_idx
+                ev_dict["ingress_ifindexes"] = [lan_idx if int(d) == 0 else wan_idx for d in ev_dict.get("dirs", [])]
             if ev_fp:
                 ev_fp.write(json.dumps(ev_dict) + "\n")
                 ev_fp.flush()
@@ -874,10 +884,18 @@ def run_cli():
         flush=True,
     )
 
+    stop_requested = False
+
+    def _handle_sigterm(_signum, _frame):
+        nonlocal stop_requested
+        stop_requested = True
+
+    signal.signal(signal.SIGTERM, _handle_sigterm)
+
     t_start = time.monotonic()
     last_wd = t_start
     try:
-        while True:
+        while not stop_requested:
             if not args.mock:
                 backend.bpf.ring_buffer_poll(timeout=100)
             else:

@@ -324,8 +324,8 @@ MUTATIONS: List[Dict[str, Any]] = [
     {
         "id": "M30",
         "file": "scripts/equivalence_test.sh",
-        "target": 'else\n    tcpdump --immediate-mode -i v-lan-gw -n -U -w "$PCAP_FILE" "tcp port ${TLS_PORT}"',
-        "replacement": 'else\n    tcpdump --immediate-mode -i v-lan-gw -n -U -w "$PCAP_FILE" "tcp port 8443"',
+        "target": 'tcpdump -Q in --immediate-mode --time-stamp-precision=nano ${TS_J_LAN_ARGS[@]+"${TS_J_LAN_ARGS[@]}"} -i v-lan-gw -n -U -w "$PCAP_LAN" "tcp port ${TLS_PORT}"',
+        "replacement": 'tcpdump -Q in --immediate-mode --time-stamp-precision=nano ${TS_J_LAN_ARGS[@]+"${TS_J_LAN_ARGS[@]}"} -i v-lan-gw -n -U -w "$PCAP_LAN" "tcp port 8443"',
         "tests": ["tests/test_linux_scripts_static.py::test_tls_port_single_source_of_truth_and_tcpdump_filter"],
         "desc": "Revert tcpdump filter port to stale hard-coded 8443 in scripts/equivalence_test.sh (D3)",
         "should_catch": "tests/test_linux_scripts_static.py::test_tls_port_single_source_of_truth_and_tcpdump_filter",

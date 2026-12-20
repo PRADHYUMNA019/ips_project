@@ -205,6 +205,7 @@ def run_iot_device(
     legacy_echo=None,
     protocol=None,
     max_msgs_per_conn=None,
+    max_connections=None,
 ):
     """Run a single IoT device over MQTT-TLS, HTTPS, or legacy TLS echo."""
     profile = PROFILES[profile_name]
@@ -226,10 +227,14 @@ def run_iot_device(
     ctx = build_tls_context(profile_name)
     msg_count = 0
     connections = 0
+    completed_connections = 0
     exceptions = []
     start = time.time()
+    target_conns = int(max_connections) if (max_connections is not None and int(max_connections) > 0) else None
 
     while time.time() - start < duration_s:
+        if target_conns is not None and completed_connections >= target_conns:
+            break
         try:
             if max_msgs_per_conn is not None and int(max_msgs_per_conn) > 0:
                 max_msgs_this_conn = int(max_msgs_per_conn)
@@ -265,6 +270,8 @@ def run_iot_device(
                         logger.info(f"[{device_id:<12} | MQTT-TLS] Telemetry #{msg_count:03d} ({len(payload)}B) -> next in ~{wait:.2f}s")
                         if time.time() - start < duration_s:
                             _sleep_capped(wait, start, duration_s)
+                    if msgs_in_conn > 0:
+                        completed_connections += 1
                 finally:
                     _close_mqtt_bounded(client)
 
@@ -301,6 +308,8 @@ def run_iot_device(
                         logger.info(f"[{device_id:<12} | HTTPS-POST] Frame #{msg_count:03d} ({len(body)}B) -> next in ~{wait:.2f}s")
                         if time.time() - start < duration_s:
                             _sleep_capped(wait, start, duration_s)
+                    if msgs_in_conn > 0:
+                        completed_connections += 1
                 finally:
                     _close_socket_bounded(tls)
 
@@ -342,6 +351,8 @@ def run_iot_device(
 
                         if time.time() - start < duration_s:
                             _sleep_capped(wait, start, duration_s)
+                    if msgs_in_conn > 0:
+                        completed_connections += 1
                 finally:
                     _close_socket_bounded(tls)
 
@@ -351,10 +362,14 @@ def run_iot_device(
             _sleep_capped(max(0.5, 2.0 * time_scale), start, duration_s)
 
     elapsed = time.time() - start
-    logger.info(f"[{device_id}] EXIT: msgs={msg_count} connections={connections} elapsed={elapsed:.2f}s")
+    logger.info(
+        f"[{device_id}] EXIT: msgs={msg_count} connections={connections} "
+        f"completed_connections={completed_connections} elapsed={elapsed:.2f}s"
+    )
     if result_holder is not None:
         result_holder["msg_count"] = msg_count
         result_holder["connections"] = connections
+        result_holder["completed_connections"] = completed_connections
         result_holder["elapsed_s"] = elapsed
         result_holder["exceptions"] = exceptions
         result_holder["protocol"] = active_proto
@@ -427,6 +442,7 @@ if __name__ == "__main__":
         help="Hard wall-clock guard in seconds (defaults to duration + 5s); calls os._exit(124) if exceeded",
     )
     parser.add_argument("--max-msgs-per-conn", type=int, default=None, help="Override messages per connection before reconnecting")
+    parser.add_argument("--max-connections", type=int, default=None, help="Stop after N completed connections (bounded by --duration)")
     parser.add_argument("--legacy-echo", action="store_true", help="Use legacy raw-TLS echo mode instead of MQTT/HTTPS")
     parser.add_argument("--all", action="store_true")
     parser.add_argument("legacy_duration", nargs="?", type=float, default=None)
@@ -461,6 +477,7 @@ if __name__ == "__main__":
                 time_scale=args.time_scale,
                 legacy_echo=args.legacy_echo,
                 max_msgs_per_conn=args.max_msgs_per_conn,
+                max_connections=args.max_connections,
             )
         elif args.device_id and args.profile:
             default_port = args.https_port if (args.profile == "smart_camera" and not args.legacy_echo) else DEFAULT_TLS_PORT
@@ -474,6 +491,7 @@ if __name__ == "__main__":
                 time_scale=args.time_scale,
                 legacy_echo=args.legacy_echo,
                 max_msgs_per_conn=args.max_msgs_per_conn,
+                max_connections=args.max_connections,
             )
         else:
             generate_benign_traffic(
