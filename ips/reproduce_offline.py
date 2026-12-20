@@ -22,6 +22,7 @@ import argparse
 import hashlib
 import json
 import os
+import random
 import tempfile
 import time
 from datetime import datetime, timezone
@@ -32,13 +33,14 @@ import numpy as np
 import onnxruntime as ort
 import pandas as pd
 import torch
-import torch.nn as nn
 from onnxruntime.quantization import QuantType, quantize_dynamic
 from scipy.stats import ks_2samp
 from sklearn.metrics import roc_auc_score
 
 from ips.features import build_valid_mask_matrix, recompute_early_matrix_for_k
 from ips.models.evt import compute_3sigma_threshold, compute_split_conformal_threshold, fit_evt_threshold
+from ips.models.quantize import export_to_onnx, quant_pre_process
+from ips.models.train import train_autoencoder
 from ips.smoke.synth import generate_smoke_dataset
 
 torch.set_num_threads(4)
@@ -46,64 +48,48 @@ REPO_ROOT = Path(__file__).resolve().parent.parent
 TEST_LOG_PATH = REPO_ROOT / "results" / "real" / "TEST_ACCESS.log"
 
 
-class _EarlyFlowAE(nn.Module):
-    def __init__(self, in_dim: int, hidden: int = 32, latent: int = 8) -> None:
-        super().__init__()
-        self.enc = nn.Sequential(nn.Linear(in_dim, hidden), nn.ReLU(), nn.Linear(hidden, latent), nn.ReLU())
-        self.dec = nn.Sequential(nn.Linear(latent, hidden), nn.ReLU(), nn.Linear(hidden, in_dim))
-
-    def forward(self, x: torch.Tensor) -> torch.Tensor:
-        return self.dec(self.enc(x))
-
-
 def _train_and_export(
     X_train: np.ndarray,
-    epochs: int = 20,
+    X_val: np.ndarray,
+    epochs: int = 50,
+    batch_size: int = 64,
+    lr: float = 0.004,
     seed: int = 42,
     reduce_range: bool = True,
-) -> tuple[_EarlyFlowAE, bytes, bytes, int]:
+) -> tuple[Any, bytes, bytes, int]:
+    """Train the canonical P10 EarlyFlowAutoencoder (D->32->16->8->16->32->D) and export FP32 + INT8 ONNX."""
+    random.seed(seed)
+    np.random.seed(seed)
     torch.manual_seed(seed)
     in_dim = X_train.shape[1]
-    model = _EarlyFlowAE(in_dim, hidden=32, latent=8)
-    opt = torch.optim.Adam(model.parameters(), lr=3e-3)
-    Xt = torch.from_numpy(X_train.astype(np.float32))
-    mask_t = torch.from_numpy(build_valid_mask_matrix(X_train, expected_early_n=(in_dim - 8) // 3).astype(np.float32))
-    n = len(Xt)
-    bs = min(128, max(16, n))
-    gen = torch.Generator().manual_seed(seed)
-    model.train()
-    for _ in range(epochs):
-        perm = torch.randperm(n, generator=gen)
-        for s in range(0, n, bs):
-            bi = perm[s : s + bs]
-            opt.zero_grad()
-            diff = (model(Xt[bi]) - Xt[bi]) ** 2
-            m = mask_t[bi]
-            loss = (diff * m).sum() / torch.clamp(m.sum(), min=1.0)
-            loss.backward()
-            opt.step()
-
+    model, _ = train_autoencoder(
+        X_train,
+        X_val,
+        input_dim=in_dim,
+        epochs=epochs,
+        batch_size=batch_size,
+        lr=lr,
+        seed=seed,
+    )
     model.eval()
-    dummy = torch.zeros(1, in_dim, dtype=torch.float32)
     with tempfile.TemporaryDirectory(prefix="ips_c1_") as td:
         fp32_p = Path(td) / "fp32.onnx"
         i8_p = Path(td) / "int8.onnx"
-        torch.onnx.export(
-            model,
-            (dummy,),
-            str(fp32_p),
-            input_names=["input"],
-            output_names=["output"],
-            dynamic_axes={"input": {0: "batch"}, "output": {0: "batch"}},
-            opset_version=17,
-            dynamo=False,
-        )
+        export_to_onnx(model, in_dim, str(fp32_p))
+        src_for_quant = str(fp32_p)
+        if quant_pre_process is not None:
+            prep_p = Path(td) / "prep.onnx"
+            try:
+                quant_pre_process(input_model_path=str(fp32_p), output_model_path=str(prep_p), skip_symbolic_shape=True)
+                if prep_p.exists():
+                    src_for_quant = str(prep_p)
+            except Exception:
+                src_for_quant = str(fp32_p)
         quantize_dynamic(
-            model_input=str(fp32_p),
+            model_input=src_for_quant,
             model_output=str(i8_p),
             weight_type=QuantType.QInt8,
             reduce_range=reduce_range,
-            extra_options={"MatMulConstBOnly": True},
         )
         return model, fp32_p.read_bytes(), i8_p.read_bytes(), sum(p.numel() for p in model.parameters())
 
@@ -224,6 +210,9 @@ def run_reproduction(smoke: bool, data_dir: Path, out_dir: Path, n_boot: int = 1
             cal_df = generate_smoke_dataset(
                 n_benign=160, n_attack=0, early_n=16, session_id="smoke_cal", out_csv=os.path.join(td, "cal.csv"), seed=43
             )
+            val_df = generate_smoke_dataset(
+                n_benign=80, n_attack=0, early_n=16, session_id="smoke_val", out_csv=os.path.join(td, "val.csv"), seed=44
+            )
             te_df = generate_smoke_dataset(
                 n_benign=130, n_attack=70, early_n=16, session_id="smoke_te", out_csv=os.path.join(td, "te.csv"), seed=45
             )
@@ -235,17 +224,19 @@ def run_reproduction(smoke: bool, data_dir: Path, out_dir: Path, n_boot: int = 1
     else:
         tr_df = pd.read_parquet(data_dir / "tqh_c2_d_train.parquet")
         cal_df = pd.read_parquet(data_dir / "tqh_c2_d_calib.parquet")
+        val_df = pd.read_parquet(data_dir / "tqh_c2_d_val.parquet")
+        val_df = val_df[val_df["is_attack"] == 0].reset_index(drop=True)
         te_path = data_dir / "tqh_c2_d_test.parquet"
-        _log_test_access(te_path, "p13_c1_reproduce_offline")
+        _log_test_access(te_path, "p14_1_reproduce_offline_fixed")
         te_df = pd.read_parquet(te_path)
         all_df = pd.read_parquet(data_dir / "tqh_c2_d_flows.parquet")
         iot_path = data_dir / "iot23_benign_flows.parquet"
-        _log_test_access(iot_path, "p13_c1_cross_domain_iot23")
+        _log_test_access(iot_path, "p14_1_cross_domain_iot23_fixed")
         iot_df = pd.read_parquet(iot_path)
-        epochs = 20
+        epochs = 50
 
     # Ensure raw_valid_len exists for reach_k filtering
-    for d in (tr_df, cal_df, te_df, all_df, iot_df):
+    for d in (tr_df, cal_df, val_df, te_df, all_df, iot_df):
         if "raw_valid_len" not in d.columns:
             d["raw_valid_len"] = 16
         if "session_id" not in d.columns:
@@ -265,16 +256,18 @@ def run_reproduction(smoke: bool, data_dir: Path, out_dir: Path, n_boot: int = 1
     for k in (4, 8, 16):
         tr_k = tr_df[tr_df["raw_valid_len"] >= k] if (tr_df["raw_valid_len"] >= k).sum() >= 20 else tr_df
         cal_k = cal_df[cal_df["raw_valid_len"] >= k] if (cal_df["raw_valid_len"] >= k).sum() >= 20 else cal_df
+        va_k = val_df[val_df["raw_valid_len"] >= k] if (val_df["raw_valid_len"] >= k).sum() >= 20 else val_df
         te_k = te_df[te_df["raw_valid_len"] >= k] if (te_df["raw_valid_len"] >= k).sum() >= 20 else te_df
 
         X_tr = recompute_early_matrix_for_k(tr_k, k)
         X_cal = recompute_early_matrix_for_k(cal_k, k)
+        X_va = recompute_early_matrix_for_k(va_k, k)
         X_te = recompute_early_matrix_for_k(te_k, k)
         y_te = te_k["is_attack"].to_numpy(dtype=np.int64)
         s_te = te_k["session_id"].astype(str).to_numpy()
 
-        _, fp32_b, i8_rr_b, n_params = _train_and_export(X_tr, epochs=epochs, seed=42, reduce_range=True)
-        _, _, i8_norr_b, _ = _train_and_export(X_tr, epochs=epochs, seed=42, reduce_range=False)
+        _, fp32_b, i8_rr_b, n_params = _train_and_export(X_tr, X_va, epochs=epochs, seed=42, reduce_range=True)
+        _, _, i8_norr_b, _ = _train_and_export(X_tr, X_va, epochs=epochs, seed=42, reduce_range=False)
 
         sess_fp32 = _ort_session(fp32_b)
         sess_rr = _ort_session(i8_rr_b)
@@ -422,9 +415,10 @@ def run_reproduction(smoke: bool, data_dir: Path, out_dir: Path, n_boot: int = 1
         if k == 8:
             # With vs without log-IAT normalisation
             X_tr_raw_iat = _unnorm_iat_matrix(tr_k, 8)
+            X_va_raw_iat = _unnorm_iat_matrix(va_k, 8)
             X_cal_raw_iat = _unnorm_iat_matrix(cal_k, 8)
             X_te_raw_iat = _unnorm_iat_matrix(te_k, 8)
-            _, _, i8_raw_b, _ = _train_and_export(X_tr_raw_iat, epochs=epochs, seed=42, reduce_range=True)
+            _, _, i8_raw_b, _ = _train_and_export(X_tr_raw_iat, X_va_raw_iat, epochs=epochs, seed=42, reduce_range=True)
             s_raw = _ort_session(i8_raw_b)
             sc_raw_te = _score_matrix(s_raw, X_te_raw_iat)
             t_raw = _get_threshold(_score_matrix(s_raw, X_cal_raw_iat), "EVT", 0.01)
@@ -497,16 +491,26 @@ def run_reproduction(smoke: bool, data_dir: Path, out_dir: Path, n_boot: int = 1
         if (te_c["is_attack"] == 1).sum() == 0 or (te_c["is_attack"] == 0).sum() == 0:
             continue
         rest_ben = all_df[(all_df["session_id"] != held) & (all_df["is_attack"] == 0)].reset_index(drop=True)
-        # Deterministic 75/25 train/calib split across remaining captures
+        # Deterministic 75/25 train/calib split across remaining captures (and 10% of train for early-stop val)
         idx_cal = np.arange(len(rest_ben)) % 4 == 0
-        tr_c = rest_ben.loc[~idx_cal]
+        tr_c_full = rest_ben.loc[~idx_cal].reset_index(drop=True)
+        idx_va = np.arange(len(tr_c_full)) % 10 == 0
+        tr_c = tr_c_full.loc[~idx_va]
+        va_c = tr_c_full.loc[idx_va]
         cal_c = rest_ben.loc[idx_cal]
         tr_ck = tr_c[tr_c["raw_valid_len"] >= 8] if (tr_c["raw_valid_len"] >= 8).sum() >= 20 else tr_c
+        va_ck = va_c[va_c["raw_valid_len"] >= 8] if (va_c["raw_valid_len"] >= 8).sum() >= 20 else va_c
         cal_ck = cal_c[cal_c["raw_valid_len"] >= 8] if (cal_c["raw_valid_len"] >= 8).sum() >= 20 else cal_c
         te_ck = te_c[te_c["raw_valid_len"] >= 8] if (te_c["raw_valid_len"] >= 8).sum() >= 20 else te_c
         if (te_ck["is_attack"] == 1).sum() == 0 or (te_ck["is_attack"] == 0).sum() == 0:
             continue
-        _, _, i8_b, _ = _train_and_export(recompute_early_matrix_for_k(tr_ck, 8), epochs=10 if smoke else 15, seed=42, reduce_range=True)
+        _, _, i8_b, _ = _train_and_export(
+            recompute_early_matrix_for_k(tr_ck, 8),
+            recompute_early_matrix_for_k(va_ck, 8),
+            epochs=10 if smoke else 50,
+            seed=42,
+            reduce_range=True,
+        )
         sess_c = _ort_session(i8_b)
         tau_c = _get_threshold(_score_matrix(sess_c, recompute_early_matrix_for_k(cal_ck, 8)), "EVT", 0.01)
         sc_tc = _score_matrix(sess_c, recompute_early_matrix_for_k(te_ck, 8))
@@ -638,7 +642,20 @@ def _write_tracka_final_md(
         lines.append(
             f"| `{ck}` | {info['params']} | {info['int8_rr_kb']:.2f} | {info['fp32_kb']:.2f} | {info['batch1_p50_us']:.1f} | {info['batch1_p99_us']:.1f} | {info['batch_throughput_flows_per_s']:.0f} |"
         )
-    lines.append("")
+    lines.extend(
+        [
+            "",
+            "## 7. P14.1 Reconciliation: Why P13 `k=4` (`0.7487`) Differed from P10 (`0.9658`)",
+            "",
+            "See raw 5-seed (`42..46`) ablation evidence in [`demo/evidence/real/p14_k4_reconciliation.csv`](../demo/evidence/real/p14_k4_reconciliation.csv).",
+            "",
+            "- **Splits, labels, and feature matrices:** Identical (`max_abs_diff = 0.00000000` for `k=4, 8, 16`).",
+            "- **Root cause (under-optimization regression in P13):** `ips/reproduce_offline.py` previously duplicated training with `epochs=20`, `batch_size=128`, `lr=3e-3`, `weight_decay=0.0` (`480` optimizer steps, no val early stopping, `D->32->8->32->D`), whereas canonical P10 `ips.models.train.train_autoencoder()` uses `epochs=50`, `batch_size=64`, `lr=4e-3`, `weight_decay=1e-5` (`2,400` optimizer steps — 5× more updates, early stopping on `val_benign`, `D->32->16->8->16->32->D`).",
+            "- **5-seed comparison (`k=4`, `INT8`):** Exact P10 = `0.9658 ± 0.0059` (seed 42: `0.9684`) vs old P13 = `0.8551 ± 0.0725` (seed 42: `0.7487` — unlucky seed under 480 steps). Loss reduction (`per_flow` vs `global`), input masking, and quantization (`reduce_range`) had near-zero effect (`0.8497–0.8551`). Toggling `epochs=50 + batch_size=64` on P13 immediately recovered `0.9672 ± 0.0042`.",
+            "- **Fix applied (no test-based architecture tuning):** `ips/reproduce_offline.py` now reuses canonical `ips.models.train.train_autoencoder()` and `export_to_onnx()`. Although `D->32->8->32->D` at 50 epochs scored `0.9862 ± 0.0083`, architecture was **not** changed after seeing test scores (Rule R5). Before/after single-seed (`42`) comparison against old P13 (tables above show new canonical P10-aligned values): **improved** `k=4` AUROC `0.7487 -> 0.9680`, `k=8` AUROC `0.9951 -> 0.9965` (Recall@0.1% `0.316 -> 0.625`), `progressive` AUROC `0.9656 -> 0.9710` (FPR `0.01656 -> 0.00695`); **worse** `k=4` Recall@0.1% `0.005 -> 0.000`, `k=16` all-flows masked AUROC `0.96308 -> 0.94146` (FPR `0.14437 -> 0.19834`), `k=16` `Mean3Sigma` FPR `0.00834 -> 0.02294`, zero-shot `IoT-23` `k=8` FPR `0.9858 -> 1.0000`, and `k=16` INT8 size `9.59 -> 14.82 KB`.",
+            "",
+        ]
+    )
     (REPO_ROOT / "docs" / "RESULTS_TRACKA_FINAL.md").write_text("\n".join(lines), encoding="utf-8", newline="\n")
 
 
