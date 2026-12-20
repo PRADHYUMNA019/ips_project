@@ -61,7 +61,7 @@ def check_numbers_traceable(md_path: Path, evidence_dirs: tuple[Path, ...] = EVI
             continue
         for tok in DECIMAL_RE.findall(raw):
             v = float(tok)
-            if v in {1.2, 1.3, 1.30, 1.20, 2.0, 4.0, 2026.0}:
+            if v in {1.2, 1.3, 2.0, 4.0, 2026.0}:
                 continue
             if not any(abs(v - k) <= 0.011 for k in known if abs(k - v) <= 0.02):
                 errors.append(f"{md_path.name}:{idx}: untraceable number {tok!r} in E:REAL line -> {raw.strip()[:100]}")

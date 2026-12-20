@@ -60,7 +60,7 @@ def build_pdf_from_md(md_path: Path, pdf_path: Path, max_sections: int | None = 
         if not table_buf:
             return
         rows_rl = []
-        for r_i, row in enumerate(table_buf):
+        for _r_i, row in enumerate(table_buf):
             if all(set(c.strip()) <= {"-", ":", " "} for c in row):
                 continue
             rows_rl.append([Paragraph(_md_inline_to_rl(c), s_cell) for c in row])

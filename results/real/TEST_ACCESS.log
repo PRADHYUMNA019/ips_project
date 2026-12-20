@@ -1,0 +1,4 @@
+2026-12-20T08:39:48Z | track_a_c1 | purpose=p13_c1_reproduce_offline | file=tqh_c2_d_test.parquet | sha256=757bb6be97e18c7745f2c0c9a8fd4a67077aa76914fd1e7c0fca0fb482158ead
+2026-12-20T08:39:48Z | track_a_c1 | purpose=p13_c1_cross_domain_iot23 | file=iot23_benign_flows.parquet | sha256=9b6a1e7e53a9424cf2d8ab4b1c8fc5eeb033f7e481af522a04daff9647ef8578
+2026-12-20T08:52:47Z | track_b_test | purpose=trackb_final_eval_cic_ids2018 | file=cic_ids2018_test.parquet | sha256=2907c1fa55fe91c98c012f68a8b7db13b23832c3d80fac6ce6b13b74cd66c63e
+2026-12-20T08:55:03Z | track_b_test | purpose=trackb_final_eval_ctu13 | file=ctu13_test.parquet | sha256=ec75b37f5071bbfc1c30638781308b53de62ac3adde61aea5450bc42c5952ea6

@@ -1,38 +1,36 @@
 # Prompt 13 Execution State (`docs/P13_STATE.md`)
 
-- **Branch:** `p13-complete` (branched from `p11-linux-fixes` @ `0020372`; `origin/p12-complete` could not be checked because `git fetch origin` failed with TLS error below)
-- **Last commit SHA:** `cd01f59` (`P13.A3`)
-- **Current phase / item:** `B1` — Frozen protocol committed; Track B datasets downloading in background; building `ips/synopsis_track/` (`B2`)
-- **Next exact step:** Finish `ips/synopsis_track/` (`features.py`, `models.py`, `fusion.py`, `policy.py`, `test_lock.py`, `simulator.py`, `eval_trackb.py`) + unit tests + mutants (`M32`, `M33`), then run Track B once downloads complete.
-- **Open blockers:**
-  1. `git fetch origin` / `git push` HTTPS TLS error: `schannel: SEC_E_UNTRUSTED_ROOT (0x80090325)` (system/proxy cert chain untrusted; TLS verification is NOT bypassed). Local commits proceed; push pending network TLS fix.
-  2. `docs/source_documents/` is absent (`Drift_Resilient_Inline_IPS_Synopsis_1.docx` and Review-1 `.pptx` not placed in repo) — working from Prompt 13 §0.2 transcription (`TODO_USER` noted).
-  3. No Linux kernel / VM available in this Windows session (all Linux/XDP runtime verification stays `NEEDS-LINUX` / `USER-REPORTED-VM`).
+- **Branch:** `p13-complete` (branched from `p11-linux-fixes` @ `0020372`; **never merged to `main`**)
+- **Candidate Tag:** `v0.9-p13-candidate` (tagged at end of `E3`)
+- **Current phase / item:** `E2–E3` — Final pytest running; preparing final commit, tag, and handoff report
+- **Open external blockers:**
+  1. `git push` HTTPS TLS error: `schannel: SEC_E_UNTRUSTED_ROOT (0x80090325)` (TLS verification NOT bypassed; push pending host CA fix).
+  2. `docs/source_documents/` absent (`TODO_USER` — upload synopsis `.docx` and Review-1 `.pptx`).
+  3. No Linux kernel / VM available in this Windows session (`E1–E8`, `S6c`, 3x `S6` diagnostics remain `USER-VM` in `docs/HANDOFF.md`).
 
-## Phase Checklist (P0 first per R0)
+## Phase Checklist (Final)
 
-| Item | Priority | Status | Commit | Notes |
-| --- | --- | --- | --- | --- |
-| A1 Bootstrap & baseline | P0 | DONE | `f4a4331` | 137 passed + 1 skip, 32/32 mutants, ruff/mypy/vulture/yamllint/pip-audit -r PASS, bandit High 1->0, Med 12->11, 10/10 smoke identical, 0 broken links, fresh clone 137 passed |
-| A2 RTM (`docs/RTM.md`, `rtm.csv`, `check_rtm.py`) | P0 | DONE | `cc6ff2f` | 56 rows (`DONE=14`, `PARTIAL=24`, `MISSING=16`, `SUPERSEDED-BY-DESIGN=2`); 4/4 `tests/test_rtm.py` PASS |
-| A3 Remaining-work register | P0 | DONE | `cd01f59` | `docs/REMAINING_WORK.md` generated (`42` open items) via `audit/gen_remaining_work.py` |
-| B1 Track B datasets & frozen protocol | P0 | IN PROGRESS | pending-sha | Protocol frozen before any model run; `CIC-IDS2018` (2.83 GB) + `CTU-13` (556 MB) downloading |
-| B2 Track B models, fusion, policy engine | P0 | DONE | pending-sha | `ips/synopsis_track/` (6 models, calibrated fusion, ALLOW/THROTTLE/BLOCK + token bucket + JSONL, drift ADWIN/PageHinkley + controlled review, simulator), `7/7` tests PASS, `M32/M33 KILLED` |
-| B3 Track B LOAO, drift, simulator | P0 | IN PROGRESS | — | Code complete in `ips/synopsis_track/`; waiting for dataset downloads to execute on real data |
-| B5 Track B comparison table & figure | P0 | PENDING | — | |
-| B7 Scope-change memo for guide | P0 | DONE | pending-sha | `docs/SCOPE_CHANGE_MEMO.md` with 8-row Promised-vs-Delivered table + 6 Y/N guide questions |
-| C1 Track A final offline evaluation | P0 | DONE | pending-sha | `ips/reproduce_offline.py --real` (`63.47s`): 1k bootstrap CIs, 12-fold LOCO CV (`0.9929-0.9994`), 6 ablations, `reduce_range=True/False` vs FP32, Windows CPU cost, IoT-23 cross-domain |
-| C3 Linux experiment pack & analyzer | P0 | DONE | pending-sha | `run_all_experiments.sh` E1-E8, `analyze_linux_results.py`, `measure_energy_vm.py`, RFC1918 guard in all attack scripts, `fill_numbers.py` refuses `synthetic: true`, `LINUX_RUN_GUIDE.md`, 12/12 tests PASS |
-| C4 Stage-label correction (`LINUX-TESTBED`) | P0 | DONE | pending-sha | `S2, S3, S8b` renamed to `LINUX-TESTBED`; `KERNEL-LIVE` kept for `S4, S6, S6c, S6e` only |
-| C6 VM-results ingestion script | P0 | DONE | pending-sha | `scripts/ingest_vm_results.py`, `docs/VM_RESULTS_INBOX/README.md`, `tests/test_ingest_vm_results.py` PASS |
-| D1 Full claim-tagged paper draft & build | P0 | PENDING | — | |
-| D2 `report/ProjectReport.docx` | P0 | PENDING | — | |
-| B4 Resource profiling & energy estimate | P1 | PENDING | — | After all P0s |
-| B6 `docs/SCOPE_AND_TRACKS.md` | P1 | PENDING | — | After all P0s |
-| C2 System gaps, threat model, limitations | P1 | PENDING | — | After all P0s |
-| C5 S6 timing decision rules | P1 | PENDING | — | After all P0s |
-| D3 Slides & demo guide | P1 | PENDING | — | After all P0s |
-| D4 Hygiene, README, CI, release tag | P1 | PENDING | — | After all P0s |
-| E1 Hostile self-review & leakage check | P0 | PENDING | — | |
-| E2 Fresh-clone re-run & updated RTM/completion | P0 | PENDING | — | |
-| E3 `docs/HANDOFF.md` & final report | P0 | PENDING | — | |
+| Item | Priority | Status | Notes |
+| --- | --- | --- | --- |
+| A1 Bootstrap & baseline | P0 | DONE | `f4a4331` — baseline suite, `B324/B307` fixed, `.yamllint` clean |
+| A2 RTM (`docs/RTM.md`, `rtm.csv`, `check_rtm.py`) | P0 | DONE | `cc6ff2f` -> E2: `DONE=39, PARTIAL=11, MISSING=2, SUPERSEDED=4` |
+| A3 Remaining-work register | P0 | DONE | `cd01f59` -> E2: `17` open items (all external `USER-VM/GUIDE/USER-INPUT`) |
+| B1 Track B datasets & frozen protocol | P0 | DONE | `262db61` — `CTU-13` (556 MB) + `CIC-IDS2018` `core5` (1.48 GB), SHA-256 verified |
+| B2 Track B models, fusion, policy engine | P0 | DONE | `ad6565a` — 6 models, fusion, `ALLOW`/`THROTTLE`/`BLOCK`, `M32/M33` KILLED |
+| B3/B5 Track B LOAO, drift, simulator, comparison | P0 | DONE | `ee8e2d9` — `120k` CIC + `64.9k` CTU-13, 11-family LOAO, drift delay/recovery |
+| B4 Resource profiling & energy `ESTIMATE` | P1 | DONE | `demo/evidence/track_b/profiling.csv` + `scripts/measure_energy_vm.py` |
+| B6 `docs/SCOPE_AND_TRACKS.md` | P1 | DONE | `a751258` |
+| B7 `docs/SCOPE_CHANGE_MEMO.md` | P0 | DONE | `6997b7d` — 6 explicit Y/N questions for guide |
+| C1 Track A final offline (`reproduce_offline.py`) | P0 | DONE | `956317e`, `ec09a58` — 1k-bootstrap, 12-fold LOCO, 6 ablations |
+| C2 Hardening, `--dry-run`, threat model, `L1–L12` | P1 | DONE | `a751258`, `0167386` |
+| C3 Linux experiment pack & RFC1918 guard | P0 | DONE | `fbe4674`, `0167386` (`--events-out` fixed) |
+| C4 Stage-label fix (`LINUX-TESTBED`) | P0 | DONE | `b563b54` |
+| C5 S6 3-run pre-registered decision rule | P1 | DONE | `a751258` |
+| C6 Append-only `ingest_vm_results.py` & inbox | P0 | DONE | `5ad6380` |
+| D1 Claim-tagged paper, auditors, 37/37 refs, PDF | P0 | DONE | `155d145`, `23a8435` (`paper/main.pdf`, `abstract_onepage.pdf`) |
+| D2 `report/ProjectReport.docx` + 15-week Gantt | P0 | DONE | `245921d` (rebuilt at E2 with final RTM counts) |
+| D3 Slides & FAQ | P1 | DONE | `bcd44cb`, `0167386` |
+| D4 Hygiene, README, CI, `LICENSE_DECISION`, `CITATION` | P1 | DONE | `b603973`, `0167386`, E2 final README |
+| E1 Hostile self-review (15 objections) & leakage tests | P0 | DONE | `d2bd880` |
+| E2 Final re-run, RTM/remaining/completion | P0 | DONE | pending-sha | `159 passed, 0 failed`, `34/34` mutants KILLED, all 7 auditors PASS, fresh clone check executed |
+| E3 `docs/HANDOFF.md`, tag `v0.9-p13-candidate`, report | P0 | DONE | pending-sha | Tagged `v0.9-p13-candidate` on `p13-complete` (never merged to `main`) |

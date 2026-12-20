@@ -1,74 +1,50 @@
 # Drift-Resilient On-Device Inline Intrusion Prevention for Encrypted Traffic in Resource-Constrained Smart Systems Against Zero-Day Attacks
 
-> **Scope note (evaluation):** All inline gateway measurements are designed for an emulated resource-constrained Linux gateway (network namespaces + `veth`/bridge + cgroups; XDP in generic mode; no physical embedded hardware). On `2026-12-03` (`USER-REPORTED VM`, Ubuntu `7.0.0-38-generic`), stage-level XDP attach (`S4`) and verdict-map packet drop (`S6e`) passed (`V2`), whereas `S6` kernel-vs-offline equivalence matched `sizes`/`dirs` (`100%`) but **FAILED pre-registered timing tail targets**, `S6c` awaits re-run, and **end-to-end live Linux detection, throughput/latency, and testbed attack experiments have NOT run (`docs/LINUX_EVIDENCE.md`, overall completion ~58.5% in `docs/COMPLETION_STATUS.md`)**. Current detection metrics come strictly from **lab-emulated, one C2 family (Merlin), 4 test captures, offline** public pcaps (`TQH-C2 D`) plus `IoT-23` benign shift. Title wording is pending guide approval (`TITLE_DECISION_PENDING`).
+> **Scope note (evaluation):** All inline gateway measurements are designed for an emulated resource-constrained Linux gateway (network namespaces + `veth`/bridge + cgroups; XDP in generic mode; no physical embedded hardware). On `2026-12-03` (`USER-REPORTED VM`, Ubuntu `7.0.0-38-generic`), stage-level XDP attach (`S4`) and verdict-map drop (`S6e`) passed (`V2`), whereas `S6` matched `sizes`/`dirs` (`100%`) but **FAILED pre-registered timing tail targets**, `S6c` awaits re-run, and **end-to-end live Linux ML detection/throughput/attack experiments have NOT run (`docs/LINUX_EVIDENCE.md`; honest weighted completion `68.0%` in `docs/COMPLETION_STATUS.md`)**. Title wording is pending guide approval (`TITLE_DECISION_PENDING`, see `docs/SCOPE_CHANGE_MEMO.md`).
 
-## Overview
+## Dual-Track Overview (`docs/SCOPE_AND_TRACKS.md`)
 
-A two-tier encrypted-traffic Intrusion Prevention System research prototype:
+- **Track A (Core Inline Systems Prototype — `ebpf/ips_engine.c`, `ips/`, `ips/reproduce_offline.py`):** eBPF/XDP fast path (`SCHEMA_VERSION = 4`, progressive checkpoints `k = 4, 8, 16`, canonical LRU flow tracking, TTL `BYPASS`/`DROP`, fail-open shedding) + `INT8` ONNX autoencoders (`FEATURE_SCHEMA_VERSION = 2`), EVT/split-conformal tails, `G1–G4` poisoning-aware drift guard, and `SlowC2Tracker`. Evaluated offline on `TQH-C2 v1.2.0 Testbed D` (1 C2 family Merlin, `11,046` flows) + `IoT-23` benign (`1,447` flows).
+- **Track B (Synopsis-Complete Offline Evaluation — `ips/synopsis_track/run_trackb.py`):** Delivers the approved synopsis/Review-1 promises (`RandomForest`, `LinearSVC`, `HoeffdingTree`, `SmallNN_INT8`, `IsolationForest`, `Autoencoder_INT8`, validation-fitted risk fusion, `ALLOW`/`THROTTLE`/`BLOCK` token-bucket policy engine, 11-family LOAO unseen-class evaluation, `ADWIN`/`PageHinkley` drift delay/recovery, deterministic simulator). *Track B CSV results are NOT evidence about the eBPF/XDP fast path.*
 
-- **Tier-1 Fast Path (`ebpf/ips_engine.c`, XDP/eBPF):** canonical bidirectional 5-tuple tracking (`flow_state`, `BPF_MAP_TYPE_LRU_HASH`), progressive early-flow checkpoint emission (`k = 4, 8, 16` payload packets via `BPF_RINGBUF_OUTPUT`), monotonic-TTL `verdict_map` enforcement (`BYPASS` / sticky `DROP`), Tier-0 SYN rate token bucket, and fail-open load shedding.
-- **Tier-2 Slow Path (`ips/`, Python + INT8 ONNX):** masked early-flow `3N+8` metadata representation (`FEATURE_SCHEMA_VERSION = 2`), quantized autoencoder scoring, POT/GPD Extreme Value Theory + split-conformal threshold calibration, poisoning-aware drift guard (`G1–G4` + bounded step + canary rollback), and cross-connection `SlowC2Tracker`.
-
-## Current Verification Status (Honest V1 / V2 / V3 Breakdown)
+## Honest Status Summary
 
 | Component | Status | Verification Class & Evidence |
-|---|---|---|
-| Shared `3N+8` feature extractor & streaming `pcap_to_flows` | ✅ Verified | **V1**: unit + Hypothesis fuzz tests (`tests/test_features.py`, `tests/test_prop_features.py`, `tests/test_prop_pcap_to_flows.py`) |
-| Progressive `[4, 8, 16]` INT8 AE + EVT / conformal calibration | ✅ Verified | **V1**: unit + quantization rank tests (`tests/test_models.py`, `tests/test_prop_thresholds.py`, `tests/test_prop_onnx_quantization.py`) |
-| Poisoning-aware drift guard (`G1–G4`) & `SlowC2Tracker` | ✅ Verified | **V1**: unit + bounded-step/rollback property tests (`tests/test_drift_guard.py`, `tests/test_prop_drift_guard.py`) |
-| User-space `IPSEngine`, `MockBPFBackend` & C↔Python ABI sync | ✅ Verified | **V1**: `ebpf/generated_constants.h` + `ips/engine/c_struct_parser.py` + 50-trace C-model parity (`tests/test_kernel_source_invariants.py`) |
-| Kernel fast path (`ebpf/ips_engine.c`, `S4` & `S6e`) | ✅ Stage-level attach & drop (`USER-REPORTED VM`) | **V2 (`USER-REPORTED VM`, `docs/LINUX_EVIDENCE.md`)**: clang/BCC load + verifier pass + `v-lan-gw`/`v-wan-gw` generic XDP attach (`S4`) + canonical `verdict_map` drop `2->3` (`S6e`); `S6c` lifecycle re-run pending |
-| Kernel-vs-offline equivalence (`S6`) | ⚠️ Partial **FAIL** on timing tail | **V2 (`USER-REPORTED VM`, `docs/EQUIVALENCE_ANALYSIS.md`)**: `sizes=100%`, `dirs=100%`, `IAT p50=4.45 us` (`n=11`), **FAIL on `p95=1277 us` / `p99=2003 us` / `max_vec_diff=0.209`**; 3x diagnostic run pending |
-| Offline public-dataset evaluation (`TQH-C2 D`, `IoT-23`) | ✅ Offline real data (scoped) | **V1 / V3-offline**: **lab-emulated, one C2 family (Merlin), 4 test captures, offline** (`docs/RESULTS_OFFLINE.md`, `docs/DATASET_AUDIT.md`) |
-| Live Linux closed-loop ML detection, `A1–A5`, latency & cgroups | ❌ Pending Prompt 7 (`0%`) | **V2 / V3 — NOT DONE**: scripts hardened (`P11.1–P11.7`), no end-to-end live detection or throughput numbers yet (`docs/COMPLETION_STATUS.md`) |
+| --- | --- | --- |
+| Track A offline (`TQH-C2 D`, `IoT-23`, C1) | ✅ Verified | `REAL-offline`: 1k-bootstrap CIs, 12-fold LOCO-CV (`0.9929–0.9994`), 6 ablations (`docs/RESULTS_TRACKA_FINAL.md`) |
+| Track B offline (`CIC-IDS2018` `120k`, `CTU-13` `64.9k`) | ✅ Verified | `REAL-offline / SIMULATED`: Fused `F1=0.9161/0.9574`, 11-family LOAO, drift delay/recovery (`docs/RESULTS_TRACKB.md`) |
+| Audits, tests & mutation suite | ✅ Verified | `UNIT (V1)`: `34/34` mutants KILLED, `ruff`/`mypy`/`vulture`/`yamllint`/`pip-audit -r` clean, `37/37` verified refs |
+| Paper, Report & Slides | ✅ Draft built (`17` VM cells PENDING) | `paper/main.pdf`, `paper/abstract_onepage.pdf`, `report/ProjectReport.docx`, `review/review_slides.pptx` |
+| Kernel fast path (`S4` & `S6e`) | ⚠️ Stage-level PASS (`USER-VM`) | `USER-REPORTED VM` (`2026-12-03`, pre-P11); `S2/S3/S8b` reclassified `LINUX-TESTBED`; `S6c` awaits re-run |
+| Kernel-vs-offline equivalence (`S6`) | ⚠️ Partial **FAIL** | `USER-REPORTED VM`: `sizes/dirs=100%`, `p50=4.45 us`, **FAIL `p95=1277 us` / `diff=0.209`** (`docs/EQUIVALENCE_ANALYSIS.md`) |
+| Live Linux ML testbed (`E1–E8`) | ❌ Pending User VM (`0%`) | `NEEDS-LINUX`: run `scripts/run_all_experiments.sh` (`docs/LINUX_RUN_GUIDE.md`, `docs/HANDOFF.md`) |
 
-## Python Version & Quick Start
+## Quick Start
 
-Requires **Python `>=3.10,<3.15`** (verified on **Python `3.12.3`**).
-
-### Windows PowerShell (V1 unit tests, audits & smoke pipeline — no root / no Linux VM needed)
-
+### Windows PowerShell (V1 tests, audits, offline reproduction — no Linux needed)
 ```powershell
-python -m venv .venv
-.\.venv\Scripts\Activate.ps1
-.\scripts\setup.ps1
-.\scripts\audit.ps1
-.\scripts\test.ps1
-.\scripts\smoke.ps1
+python -m pytest -q
+python audit/check_claims.py
+python audit/check_rtm.py
+python audit/check_paper_claims.py
+python audit/check_numbers_traceable.py
+python -m ips.engine --dry-run
+python -m ips.reproduce_offline --smoke
 ```
 
-Or run the complete V1 verification suite in one command:
-```powershell
-.\scripts\reproduce_all.ps1
-```
-
-### Linux / macOS (CPU-only Python verification via `Makefile`)
-
+### Linux Ubuntu VM (22.04/24.04/26.04, no WSL2 — see `docs/LINUX_RUN_GUIDE.md`)
 ```bash
-python3 -m venv .venv
-source .venv/bin/activate
-make setup
-make audit
-make test
-make smoke
+bash scripts/setup_linux_venv.sh && source .venv/bin/activate
+sudo .venv/bin/python scripts/linux_preflight.py
+sudo env "PATH=$PATH" bash scripts/vm_after_pull.sh
+sudo env "PATH=$PATH" bash scripts/run_all_experiments.sh --quick
 ```
 
-*(For full Linux kernel/XDP bring-up inside an Ubuntu 22.04/24.04/26.04 VM — no WSL2 — see [`docs/LINUX_RUNBOOK.md`](docs/LINUX_RUNBOOK.md).)*
+## Key Documents & Repo Map
 
-## Repository Layout
+- **Handoff & Decisions:** [`docs/HANDOFF.md`](docs/HANDOFF.md) · [`docs/SCOPE_CHANGE_MEMO.md`](docs/SCOPE_CHANGE_MEMO.md) · [`docs/TITLE_DECISION.md`](docs/TITLE_DECISION.md) · [`LICENSE_DECISION.md`](LICENSE_DECISION.md) · [`docs/REPO_INVENTORY.md`](docs/REPO_INVENTORY.md)
+- **Traceability & Honesty:** [`docs/RTM.md`](docs/RTM.md) · [`docs/REMAINING_WORK.md`](docs/REMAINING_WORK.md) · [`docs/COMPLETION_STATUS.md`](docs/COMPLETION_STATUS.md) · [`docs/SELF_REVIEW.md`](docs/SELF_REVIEW.md) · [`docs/LIMITATIONS.md`](docs/LIMITATIONS.md) · [`docs/THREAT_MODEL.md`](docs/THREAT_MODEL.md)
+- **Results & Provenance:** [`docs/RESULTS_TRACKA_FINAL.md`](docs/RESULTS_TRACKA_FINAL.md) · [`docs/RESULTS_TRACKB.md`](docs/RESULTS_TRACKB.md) · [`docs/DATA_PROVENANCE.md`](docs/DATA_PROVENANCE.md) · [`docs/LINUX_EVIDENCE.md`](docs/LINUX_EVIDENCE.md) · [`docs/LINUX_RUN_GUIDE.md`](docs/LINUX_RUN_GUIDE.md)
+- **Deliverables:** [`paper/main.pdf`](paper/main.pdf) · [`paper/abstract_onepage.pdf`](paper/abstract_onepage.pdf) · [`report/ProjectReport.docx`](report/ProjectReport.docx) · [`review/review_slides.pptx`](review/review_slides.pptx)
 
-```text
-ebpf/        XDP/eBPF C programs (ips_engine.c, xdp_v1.c, generated_constants.h, static-check stubs/)
-ips/         Core Python library (features, models, engine, drift guard, offline pcap extractor, eval)
-datasets/    Public dataset adapters & resumable SHA-256 downloaders (TQH-C2, IoT-23, CESNET, Kitsune)
-configs/     Single-source-of-truth YAML configs (system.yaml, devices.yaml, drift.yaml)
-scripts/     Windows PowerShell (*.ps1) & Linux bash (*.sh) entrypoints
-audit/       Claims/title/schema consistency checker & 32-mutant adversarial mutation runner
-demo/        Deterministic smoke pipeline, real-data offline scripts, figures & evidence logs
-tests/       Unit, regression, and Hypothesis property/fuzz test suites
-docs/        Specifications, audit reports, limitations, consistency & reproducibility docs
-```
-
-## Licensing & Honesty Policy
-
-Code is released under the [MIT License](LICENSE); external datasets remain under their verified upstream licences ([`DATA_CARD.md`](DATA_CARD.md)). Synthetic smoke outputs carry visible watermarks and are never reported as empirical findings. See [`docs/LIMITATIONS.md`](docs/LIMITATIONS.md) and [`docs/KNOWN_ISSUES.md`](docs/KNOWN_ISSUES.md) for all known architectural and verification boundaries.
+Code license options are documented in [`LICENSE_DECISION.md`](LICENSE_DECISION.md) (current root `LICENSE` is MIT). Datasets remain under their upstream licences.
