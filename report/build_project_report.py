@@ -192,7 +192,11 @@ def build_report() -> Path:
         ["Adversarial mutation testing", "UNIT (V1)", "34/34 mutants KILLED (0 survived)"],
         ["eBPF/XDP static compile (zig cc)", "V2-compile", "0 warnings (not kernel verifier execution)"],
         ["VM S4 attach & S6e UDP drop", "USER-REPORTED-VM", "PASS on Ubuntu kernel 7.0.0-38 (2026-12-03, pre-P11)"],
-        ["VM S6 equivalence", "USER-REPORTED-VM", "sizes/dirs 100%, p50=4.45 us PASS; p95/p99/diff FAIL"],
+        [
+            "VM S6 equivalence",
+            "USER-REPORTED-VM",
+            "content matches (45 flows; sizes/dirs 100% in 4 of 5 runs); timing tails NOT within bound under VirtualBox (p95 764-4129 us, p99 3256-10126 us): FAIL (4a93dd6)",
+        ],
         ["VM S6c & E1-E8 live testbed", "NEEDS-LINUX", "PENDING USER VM RUN (scripts/run_all_experiments.sh)"],
     ]
     _add_table(doc, ["Verification Layer", "Evidence Class", "Observed Status"], ev_rows)
@@ -246,7 +250,7 @@ def build_report() -> Path:
     doc.add_heading("11. Limitations, Threats to Validity & Ethics", level=1)
     doc.add_paragraph(
         "Key limitations (detailed in docs/LIMITATIONS.md): emulated gateway rather than physical Raspberry Pi; single C2 family "
-        "(Merlin) in Track A; S6 timing tail failure pending 3x VM diagnostic run; CICFlowMeter labeling/duplicate artifacts in "
+        "(Merlin) in Track A; S6 timing tails not within the pre-registered bound under VirtualBox (hypothesis-level train/serve timestamp-skew risk; bare-metal repeat pending); CICFlowMeter labeling/duplicate artifacts in "
         "CIC-IDS2018 (Engelen 2021, Liu 2022); zero-shot cross-domain collapse on UDP-heavy IoT-23; energy values are analytical ESTIMATE. "
         "Ethics: zero payload decryption, RFC1918/testbed-only attack guards, reviewable JSONL decision/update logs."
     )

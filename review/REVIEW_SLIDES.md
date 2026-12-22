@@ -85,7 +85,7 @@ size: 16:9
 
 | Component | Verification Class | Evidence in Repository |
 |---|---|---|
-| Python pipeline (`ips/`, `datasets/`) | **V1 — Ran on Windows** | `138` tests passed, `84%+` branch coverage, `10/10` deterministic smoke hashes |
+| Python pipeline (`ips/`, `datasets/`) | **V1 — Ran on Windows** | `159` tests passed, `84%+` branch coverage, `10/10` deterministic smoke hashes |
 | C fast path (`ebpf/ips_engine.c`) | **V2-compile — Compiled only** | `zig cc -target bpfel-freestanding` (`0` warnings), 9 BPF AST guards, 50-trace C↔Mock parity |
 | Offline public-data evaluation | **V1 / V3-offline — Real pcaps** | Pre-registered `TQH-C2 D` + `IoT-23` (`demo/evidence/real/*.csv`) |
 | Live Linux XDP drop, latency & cgroups | **V2 — NOT DONE YET** | Ready-to-run `docs/LINUX_RUNBOOK.md` + `scripts/verify_linux.sh` (Prompt 7) |
@@ -122,7 +122,7 @@ size: 16:9
 
 ## 13. Honest Limitations & Title Calibration (`docs/LIMITATIONS.md`)
 
-- **No Linux Kernel Execution Yet (`OPEN-V2-01`)**: `ebpf/ips_engine.c` is `V2-compile` only until Prompt 7 runs in Ubuntu 22.04/24.04 VM.
+- **Linux kernel evidence is partial (`OPEN-V2-01`)**: `S4` attach, `S6e` drop and `S6c` lifecycle PASS on the VM (`USER-REPORTED-VM`). `S6` = FAIL: kernel path matches the offline reference on content in the observed runs; timing tails are NOT within the pre-registered bound under VirtualBox. Train/serve timestamp-skew is a hypothesis-level risk. Live `E1–E8` pending.
 - **No Physical Embedded Hardware (`OPEN-V3-01`)**: `docs/RESOURCE_MODEL.md` reports `1.677 MiB` BPF map RAM at `4,096` flows and separates measured Windows laptop ONNX latency (`44.1 µs` p50) from analytical Raspberry-Pi-class estimates (`~198.5 µs`).
 - **Dataset & Threat Boundaries**: TQH-C2 is lab-emulated; `Scenario S4` ($\ge 60\%$ class compromise + aperiodic IATs) bypasses `G2` and is bounded by `G4` + $\gamma = 1.30$; *"unseen-by-the-model"* $\neq$ CVE zero-day (`docs/TITLE_DECISION.md` proposes 3 revised titles).
 

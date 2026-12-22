@@ -122,7 +122,7 @@ size: 16:9
 
 ## 13. Honest Limitations & Title Calibration (`docs/LIMITATIONS.md`)
 
-- **No Linux Kernel Execution Yet (`OPEN-V2-01`)**: `ebpf/ips_engine.c` is `V2-compile` only until Prompt 7 runs in Ubuntu 22.04/24.04 VM.
+- **Linux kernel evidence is partial (`OPEN-V2-01`)**: `S4` attach, `S6e` drop and `S6c` lifecycle PASS on the VM (`USER-REPORTED-VM`). `S6` = FAIL: kernel path matches the offline reference on content in the observed runs; timing tails are NOT within the pre-registered bound under VirtualBox. Train/serve timestamp-skew is a hypothesis-level risk. Live `E1–E8` pending.
 - **No Physical Embedded Hardware (`OPEN-V3-01`)**: `docs/RESOURCE_MODEL.md` reports `{{bpf_mem_4096_mib}} MiB` BPF map RAM at `4,096` flows and separates measured Windows laptop ONNX latency (`{{win_int8_k16_p50_us}} µs` p50) from analytical Raspberry-Pi-class estimates (`~{{rpi4_est_k16_p50_us}} µs`).
 - **Dataset & Threat Boundaries**: TQH-C2 is lab-emulated; `Scenario S4` ($\ge 60\%$ class compromise + aperiodic IATs) bypasses `G2` and is bounded by `G4` + $\gamma = 1.30$; *"unseen-by-the-model"* $\neq$ CVE zero-day (`docs/TITLE_DECISION.md` proposes 3 revised titles).
 
