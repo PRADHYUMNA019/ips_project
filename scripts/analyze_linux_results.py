@@ -11,8 +11,15 @@ from __future__ import annotations
 import argparse
 import json
 import math
+import sys
 from pathlib import Path
 from typing import Any
+
+_REPO_ROOT = Path(__file__).resolve().parent.parent
+if str(_REPO_ROOT) not in sys.path:
+    sys.path.insert(0, str(_REPO_ROOT))
+
+from ips.eval.linux_pack import summarize_inline  # noqa: E402
 
 
 def wilson_ci(successes: int, total: int, z: float = 1.959964) -> tuple[float, float]:
@@ -39,10 +46,14 @@ def analyze_dir(exp_dir: Path, out_json: Path | None = None) -> dict[str, Any]:
         for rf in sorted(e1_dir.glob("report_run*.json")):
             equiv_runs.append(json.loads(rf.read_text(encoding="utf-8")))
 
-    phases = manifest.get("phases", {})
+    all_phases = manifest.get("phases", {})
+    # Phases flagged synthetic (E7 drift replay) are not live measurements and never count towards the live pass rate.
+    phases = {k: v for k, v in all_phases.items() if not v.get("synthetic")}
+    synthetic_phases = sorted(k for k, v in all_phases.items() if v.get("synthetic"))
     passed = sum(1 for v in phases.values() if str(v.get("status", "")).startswith("PASS"))
     total_ph = len(phases)
     lo, hi = wilson_ci(passed, total_ph)
+    inline = summarize_inline(exp_dir)
 
     profiles: dict[str, Any] = {}
     e8_dir = exp_dir / "E8"
@@ -73,6 +84,8 @@ def analyze_dir(exp_dir: Path, out_json: Path | None = None) -> dict[str, Any]:
         "equiv_runs_count": len(equiv_runs),
         "iperf3_detached_mbps": iperf_det_mbps,
         "profiles": profiles,
+        "synthetic_phases_excluded": synthetic_phases,
+        "inline": inline,
         "paper_keys": {},
     }
 
@@ -101,13 +114,97 @@ def analyze_dir(exp_dir: Path, out_json: Path | None = None) -> dict[str, Any]:
     if equiv_runs:
         md_lines.extend(["", f"## E1 Equivalence Runs Found: `{len(equiv_runs)}`", ""])
     if profiles:
-        md_lines.extend(["", "## E8 Cgroup Profiles", "", f"`{list(profiles.keys())}`", ""])
+        md_lines.extend(["", "## E8 Cgroup Profiles (legacy energy probe files)", "", f"`{list(profiles.keys())}`", ""])
+    if synthetic_phases:
+        md_lines.extend(["", f"> Excluded from the live pass rate (SYNTHETIC, not live measurements): `{synthetic_phases}`", ""])
+    md_lines.extend(_inline_markdown(inline))
     (exp_dir / "SUMMARY.md").write_text("\n".join(md_lines) + "\n", encoding="utf-8", newline="\n")
 
     if out_json is not None:
         out_json.parent.mkdir(parents=True, exist_ok=True)
         out_json.write_text(json.dumps(summary, indent=2), encoding="utf-8", newline="\n")
     return summary
+
+
+def _fmt(v: Any, nd: int = 3) -> str:
+    if v is None:
+        return "n/a"
+    if isinstance(v, float):
+        return f"{v:.{nd}f}"
+    return str(v)
+
+
+def _inline_markdown(inline: dict[str, Any]) -> list[str]:
+    """Render live measurements as Markdown. Every number comes from a real VM run's artifact files."""
+    lines: list[str] = []
+    b = inline.get("E2_benign_fleet")
+    if b:
+        lines += [
+            "",
+            "## E2 Live benign fleet (engine in ENFORCE mode)",
+            "",
+            f"- Evaluated flows: **{b['evaluated_flows']}** | flagged: **{b['flagged_flows']}** "
+            f"(rate {_fmt(b['flagged_rate'], 4)}, 95% Wilson {b['flagged_rate_wilson_95']}) | dropped: **{b['dropped_flows']}** "
+            f"(rate {_fmt(b['dropped_rate'], 4)}, 95% Wilson {b['dropped_rate_wilson_95']})",
+            f"- Time-to-verdict p50/p95 (ms): {_fmt(b['time_to_verdict_ms_p50'])} / {_fmt(b['time_to_verdict_ms_p95'])} | "
+            f"inference p50/p95 (ms): {_fmt(b['inference_ms_p50'])} / {_fmt(b['inference_ms_p95'])}",
+            "- Caveat: accelerated lab-emulated benign fleet (time-scale 0.02), generic XDP on veth in a VM.",
+        ]
+    atk = inline.get("E3_attacks")
+    if atk:
+        lines += [
+            "",
+            "## E3 Lab-emulated attack families (isolated testbed, attacker 10.0.1.4 -> 10.0.2.10)",
+            "",
+            "| Family | Evaluated flows | Flagged (rate, 95% Wilson) | Dropped | Payload pkts before flag (median) | TTV p50 (ms) |",
+            "| --- | ---: | --- | ---: | ---: | ---: |",
+        ]
+        for fam, s in atk.items():
+            lines.append(
+                f"| `{fam}` | {s['evaluated_flows']} | {s['flagged_flows']} ({_fmt(s['flagged_rate'], 3)}, {s['flagged_rate_wilson_95']}) | "
+                f"{s['dropped_flows']} | {_fmt(s['payload_packets_before_flag_median'], 1)} | {_fmt(s['time_to_verdict_ms_p50'])} |"
+            )
+        lines.append("")
+        lines.append("> Only flows that reached a checkpoint (4/8/16 payload packets) are evaluated; very short flows are not counted.")
+    perf = inline.get("E5_perf")
+    if perf:
+        lines += [
+            "",
+            "## E5 Throughput / RTT, XDP detached vs attached",
+            "",
+            f"- iperf3 receiver Mbit/s: detached {_fmt(perf['iperf3_detached_mbps'], 2)} | attached {_fmt(perf['iperf3_attached_mbps'], 2)} | "
+            f"overhead {_fmt(perf['throughput_overhead_pct'], 2)} %",
+            f"- ping avg RTT delta (attached - detached): {_fmt(perf['rtt_avg_delta_ms'], 4)} ms",
+            f"- {perf['note']}",
+        ]
+    net = inline.get("E6_netem")
+    if net:
+        lines += [
+            "",
+            "## E6 Live traffic under tc netem profiles (engine in OBSERVE mode)",
+            "",
+            "| Profile | netem active | Evaluated flows | Flagged (rate) | TTV p50 (ms) |",
+            "| --- | --- | ---: | --- | ---: |",
+        ]
+        for prof, s in net.items():
+            lines.append(
+                f"| `{prof}` | {s['netem_active']} | {s['evaluated_flows']} | {s['flagged_flows']} ({_fmt(s['flagged_rate'], 3)}) | {_fmt(s['time_to_verdict_ms_p50'])} |"
+            )
+    cg = inline.get("E8_cgroups")
+    if cg:
+        lines += [
+            "",
+            "## E8 Engine inside cgroup profiles",
+            "",
+            "| Profile | CPU used (s) | Throttled (s) | Peak RAM (MB) | OOM kills | Engine exit rc | Flows | Inference p50/p95 (ms) |",
+            "| --- | ---: | ---: | ---: | ---: | ---: | ---: | --- |",
+        ]
+        for prof, s in cg.items():
+            lines.append(
+                f"| `{prof}` | {_fmt(s['cpu_usage_s'])} | {_fmt(s['throttled_s'])} | {_fmt(s['memory_peak_mb'], 2)} | {_fmt(s['oom_kill'])} | "
+                f"{_fmt(s['engine_exit_rc'])} | {s['evaluated_flows']} | {_fmt(s['inference_ms_p50'])} / {_fmt(s['inference_ms_p95'])} |"
+            )
+    return lines
 
 
 def main() -> int:
