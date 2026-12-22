@@ -96,7 +96,7 @@
 
 ---
 
-## 5. Post-Fix VM Result Templates (PLACEHOLDERS — NO INVENTED NUMBERS)
+## 5. Post-Fix VM Result Templates (superseded by §6 for the 2026-12-20 runs; kept as blank templates for future runs — NO INVENTED NUMBERS)
 
 ### 5.1 Side-by-Side Before/After on the Same Commit (`TS_CAPTURE=legacy` vs `TS_CAPTURE=ingress_both`)
 
@@ -145,3 +145,74 @@
 | Side (`kernel_only` / `pcap_only`) | Flow Key | Valid Lens | Sizes Preview | Note |
 |---|---|---|---|---|
 | `[PENDING_VM]` | `[PENDING_VM]` | `[PENDING_VM]` | `[PENDING_VM]` | `[PENDING_VM]` |
+
+
+---
+
+## 6. Post-fix VM result (`USER-REPORTED-VM`, commit `4a93dd6`, kernel `7.0.0-48-generic`, `2026-12-20`)
+
+Context: `S4`, `S6e`, `S6c` = **PASS**; `pytest` = 168 passed, 1 skipped (`USER-REPORTED-VM`). `TS_CAPTURE=ingress_both`
+(`tcpdump -Q in` on both gateway interfaces), 5 runs (3 from `scripts/vm_after_pull.sh`, 2 manual). Nothing below was measured by
+the authoring sandbox; every number is copied from the user's pasted VM output.
+
+### 6.1 `ingress_both`, five runs
+
+| Metric | Result (5 runs) | Pre-registered target |
+|---|---|---|
+| Offline pcap flows | 45 in every run | >= 40 |
+| Kernel `EARLY_FLOW` events | 135-136; all matched; 0 one-sided flows | match |
+| `sizes`/`dirs` exact match | 100% in 4 runs; 97.79% in 1 run (3 mismatches, 5 interface disagreements) | 100% |
+| Max feature diff | 0.38-0.48 (1.0 in the run with mismatches) | < 0.05 |
+| `\|IAT_k - IAT_p\|` p50 | 5-24 us | < 200 us |
+| `\|IAT_k - IAT_p\|` p95 | 764 / 1114 / 1619 / 2100 / 4129 us | < 500 us |
+| `\|IAT_k - IAT_p\|` p99 | 3256 / 4190 / 5879 / 6174 / 10126 us | < 1000 us |
+| Median signed diff | -0.4 to -0.9 us | diagnostic |
+| **Overall (pre-registered)** | **FAIL in every run** | PASS |
+
+Per-bin (diagnostic): gaps > 10 ms agree (max `|dlog_iat|` = 0.04); gaps < 100 us disagree (~0.42-0.48). Outliers > 1 ms: 73 of 1125
+pairs, in **both** directions (kernel later and pcap later). `tcpdump` on the veth ends supports only host (software) timestamps.
+
+### 6.2 Legacy vs `ingress_both` on the same commit
+
+| Metric | `legacy` (single interface) | `ingress_both` (5 runs) |
+|---|---|---|
+| `sizes`/`dirs` | 100% | 100% (4 runs), 97.79% (1 run) |
+| Median signed diff | -3.0 us | -0.4 to -0.9 us |
+| p95 | 5199 us | 764-4129 us |
+| p99 | 7581 us | 3256-10126 us |
+| Max feature diff | 0.479 | 0.38-0.48 (1.0 with mismatches) |
+| Overall | FAIL | FAIL |
+
+### 6.3 Conclusion (decision table §4, row 2)
+
+- `H1` (observation-point asymmetry) is **partly supported**: ingress-only capture on both interfaces centres the signed error
+  (-3.0 us to about -0.5 us), gives 45 matched flows and 135-136 matched events with 0 one-sided flows.
+- Millisecond-scale two-sided timing tails **remain**. `H1` explains ordering/centring, not the tails.
+- **S6 stays FAIL.** No threshold or combined criterion was changed. The 97.79% run additionally touches row 3 of the table; its
+  `mismatches.csv` has not been supplied, so those 3 mismatches and 5 interface disagreements are **unexplained**.
+
+### 6.4 Working hypothesis `H3'` (HYPOTHESIS — NOT CONFIRMED)
+
+Pcap timestamps are taken when the frame is enqueued to the `AF_PACKET` socket path, whereas the XDP program reads its clock at
+softirq processing time. Under VirtualBox, vCPU scheduling delays can batch several packets into one softirq run, compressing
+kernel-side gaps and stretching others; sub-5 ms bursts would then disagree while > 10 ms gaps agree, and errors would be
+two-sided. This fits the observed pattern but has **not** been tested.
+
+What would confirm or refute it:
+1. A bare-metal run, or a VM run with vCPUs pinned and the host quiet (tails should shrink sharply if scheduling is the cause).
+2. A controlled fixed-gap packet train (for example 1 ms, 5 ms and 20 ms gaps): if error depends on gap size and not on traffic
+   content, the cause is timestamp-point/scheduling skew rather than a feature bug.
+
+### 6.5 Report structure (display only)
+
+`ips/eval/equivalence.py` now prints **S6-content** (flows >= 40, sizes/dirs exact, first-packet disagreements; one-sided flow
+count shown for information) and **S6-timing** (p50/p95/p99, feature diff) separately. The overall line is PASS only if both pass;
+the grouping reuses the same conditions as the combined criterion and cannot change pass/fail (`tests/test_linux_pack.py`).
+Under these runs: S6-content passes in 4 of 5 runs (fails in the 97.79% run); S6-timing fails in all 5.
+
+### 6.6 S6 next steps
+
+1. Repeat on bare metal, or with pinned CPUs on a quiet host.
+2. Run a fixed-gap packet-train test (see §6.4).
+3. If the user supplies run-1 `mismatches.csv`, analyse the 3 size/dir mismatches and 5 interface disagreements.
+4. Until then, S6 is reported as FAIL and the timing tails as a VirtualBox/timestamp limitation, never as a pass.

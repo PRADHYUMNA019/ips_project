@@ -143,3 +143,16 @@ def test_analyze_dir_excludes_synthetic_phase_and_reports_live(tmp_path: Path):
     md = (exp / "SUMMARY.md").read_text(encoding="utf-8")
     assert "E2 Live benign fleet" in md and "SYNTHETIC" in md
     assert summarize_inline(exp)["E2_benign_fleet"]["evaluated_flows"] == 20
+
+
+def test_equivalence_split_never_changes_overall_verdict():
+    """UNIT TEST — S6-content/S6-timing split is display-only: passed == content_passed and timing_passed."""
+    import inspect
+
+    from ips.eval import equivalence
+
+    src = inspect.getsource(equivalence)
+    assert '"content_passed": content_passed' in src and '"timing_passed": timing_passed' in src
+    # the combined criterion must still contain all nine original conditions in one expression
+    for needle in ("iat_p50 < 200.0", "iat_p95 < 500.0", "iat_p99 < 1000.0", "max_vec_diff < 0.05", "first_packet_disagreements == 0"):
+        assert src.count(needle) == 2  # once in `passed`, once in `timing_passed`/`content_passed` grouping

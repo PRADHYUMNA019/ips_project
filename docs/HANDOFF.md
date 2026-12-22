@@ -54,7 +54,7 @@ python scripts/ingest_vm_results.py docs/VM_RESULTS_INBOX/vm_after_pull_<ts>.txt
 
 | Item | Reason Unfinished | Pointer / Fallback |
 | --- | --- | --- |
-| `S6` timing-feature equivalence (`FAIL`, `USER-REPORTED-VM` `2026-12-20`) | Kernel path matches the offline reference on sizes/dirs and event structure (intermittent `96.60%` in Run 4); timing-feature equivalence under VirtualBox is NOT yet within the pre-registered bound (`p95=931–11,357 us`, `max_vec_diff=0.395–1.000`). | Re-run `TS_CAPTURE=legacy` vs `TS_CAPTURE=ingress_both` (`docs/S6_DIAGNOSIS.md`) |
+| `S6` equivalence (`FAIL`, `USER-REPORTED-VM` `2026-12-20`, commit `4a93dd6`) | Kernel path matches the offline reference on content in the observed runs (45/45 flows, 135-136/135-136 events, sizes/dirs 100% in 4 of 5 runs; 97.79% in 1); timing tails are NOT within the pre-registered bound under VirtualBox (p95 764-4129 us, p99 3256-10126 us, max feature diff 0.38-0.48 vs targets <500/<1000 us/<0.05). S6 = FAIL (`USER-REPORTED-VM`, commit `4a93dd6`, `ingress_both`; `docs/S6_DIAGNOSIS.md` §6). | Bare-metal / CPU-pinned repeat; fixed-gap packet train; analyse run-1 `mismatches.csv` if supplied (`docs/S6_DIAGNOSIS.md` §6.6) |
 | Live Linux `E1–E8` (`S4`/`S6e`/`S6c` PASS on `2026-12-20` VM; `E1–E8` pending) | No Linux kernel / VM available in this Windows session (`Rule R3`) | List A above (`scripts/run_all_experiments.sh`) |
 | `CESNET-TLS-Year22` (`28.397 GiB`) | Exceeds `10 GB` Prompt-13 `R6` download cap | Deferred to Linux VM (`datasets/download_cesnet.py`) |
 | `CIC-Darknet2020` & `ISCX-VPN2016` | Direct HTTP returns UNB HTML landing page (`Darknet2020`); raw `ISCX-VPN2016` is ~28 GB (>10 GB cap) | Recorded in `docs/DATA_PROVENANCE.md` & `SCOPE_CHANGE_MEMO.md` Q4 |

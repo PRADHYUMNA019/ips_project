@@ -995,7 +995,19 @@ def compare_flows(
         and max_vec_diff < 0.05
     )
 
+    # Readability split (P16 Task 3). Same conditions as `passed`, only grouped; `passed` is NOT derived from these.
+    content_passed = bool(
+        matched_pairs > 0
+        and len(pcap_flows) >= int(min_flows)
+        and size_match_rate == 1.0
+        and dir_match_rate == 1.0
+        and first_packet_disagreements == 0
+    )
+    timing_passed = bool(iat_p50 < 200.0 and iat_p95 < 500.0 and iat_p99 < 1000.0 and max_vec_diff < 0.05)
+
     return {
+        "content_passed": content_passed,
+        "timing_passed": timing_passed,
         "capture_mode": capture_mode,
         "min_flows_target": int(min_flows),
         "pcap_flow_count": len(pcap_flows),
@@ -1213,7 +1225,10 @@ def write_equivalence_report(
     lines = [
         "# Kernel-vs-Offline Feature Equivalence Report (N6)",
         "",
-        f"- **Overall Pre-Registered Status**: **{status_str}**",
+        f"- **Overall Pre-Registered Status**: **{status_str}** (PASS only if BOTH S6-content and S6-timing pass)",
+        f"- **S6-content** (flows, sizes/dirs, first-packet): **{'PASS' if metrics.get('content_passed') else 'FAIL'}**",
+        f"- **S6-timing** (IAT p50/p95/p99, feature diff): **{'PASS' if metrics.get('timing_passed') else 'FAIL'}**",
+        f"- **One-sided flows (informational)**: {diag.get('one_sided_flow_count', 0)}",
         f"- **Capture Mode**: `{metrics.get('capture_mode', 'legacy')}`",
         f"- **Offline Pcap Flows**: {metrics['pcap_flow_count']} (target: {flow_target_str})",
         f"- **Kernel Unique Flows**: {metrics.get('kernel_unique_flow_count', 0)}",
