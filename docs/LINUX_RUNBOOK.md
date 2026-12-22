@@ -134,3 +134,25 @@ python -m pytest tests/test_real_pipeline_contract.py -q
 | `S6c` or `S3` hangs for hundreds of seconds (`1128s` / `115s`) | Pre-`P11.2` scripts passed `--time-scale 50` (50x slower!) and `time.sleep` was uncapped by `--duration` (`D4`). | Fixed in `P11.2` + `P11.3` (sleep cap, `--max-runtime`, `timeout` wrapper, per-stage `STAGE_TIMEOUT`). |
 | `pip install` hangs building `pandas==2.2.3` or rejects `torch>=...+cpu` | No `cp314` wheel for `pandas==2.2.3`; PEP 440 forbids `+cpu` with `>=`. | Use `bash scripts/setup_linux_venv.sh` (`--only-binary=:all: -r requirements-linux.txt`). |
 | `git checkout` blocked by dirty `audit/mutation_results.md` or `smoke_pipeline_summary.json` | Runtime audit/smoke outputs previously overwrote tracked files (`D7` / `Item 5c`). | Both runtime outputs are now untracked & gitignored (`P11.5`); run `git status --porcelain` to verify clean tree. |
+
+---
+
+## E1–E8 live experiment pack (P16 rewrite)
+
+`scripts/run_all_experiments.sh` was rewritten in P16 because the earlier version had never run on Linux and contained bugs
+(wrong attack flags hidden by `|| true`, fleet run in the host namespace, engine never started for E3/E5/E8, E7 synthetic data
+labelled as live). Status of the rewrite: **UNIT TEST + DRY-RUN only; no live Linux run yet.**
+
+```bash
+sudo apt install -y iperf3 iproute2                 # once
+git fetch origin && git checkout -B p16-experiment-pack origin/p16-experiment-pack
+sudo env "PATH=$PATH" DRY_RUN=1 bash scripts/run_all_experiments.sh --quick   # prints commands only, safe
+sudo env "PATH=$PATH" bash scripts/run_all_experiments.sh --quick             # real run
+python3 scripts/analyze_linux_results.py results/linux_experiments/<timestamp>
+```
+
+Paste back: `SUMMARY.md`, `manifest.json`, and the log of any phase not marked PASS.
+
+Rules built in: a phase passes only if exit code is 0 AND every expected artifact exists and is non-empty
+(`FAIL(missing-artifacts)` otherwise); E7 is labelled `SYNTHETIC` and is excluded from the live pass rate; an E1
+equivalence FAIL (S6 timing tails) is reported as a result, not as a harness error; pre-registered S6 thresholds are untouched.
