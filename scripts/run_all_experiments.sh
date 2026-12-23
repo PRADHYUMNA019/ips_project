@@ -50,6 +50,8 @@ fi
 TS="$(date -u +%Y%m%dT%H%M%SZ)"
 OUT_DIR="${EXPERIMENT_OUT_DIR:-$REPO_DIR/results/linux_experiments/$TS}"
 mkdir -p "$OUT_DIR"
+echo "[*] run_all_experiments ($MODE) started; output dir: $OUT_DIR"
+echo "[*] Phases print only when they finish; watch live with: tail -f $OUT_DIR/E*.log"
 
 ATTACKER_IP="10.0.1.4"
 SRV_IP="10.0.2.10"
@@ -295,7 +297,7 @@ run_phase() {
     local pid="$1" tlim="$2" fn="$3" synthetic="$4"
     shift 4
     local logf="$OUT_DIR/${pid}.log" t0 t1 rc status missing=() f
-    echo "[*] Phase $pid (timeout=${tlim}s) ..."
+    echo "[*] Phase $pid (timeout=${tlim}s) ... log: $logf"
     t0=$(date +%s)
     if [[ "$DRY_RUN" == "1" ]]; then
         bash -c "$fn" >"$logf" 2>&1
