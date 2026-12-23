@@ -87,6 +87,8 @@ def summarize_decisions(decisions: list[dict[str, Any]], attacker_ip: str | None
     flows: dict[tuple[Any, ...], dict[str, Any]] = {}
     ttv: list[float] = []
     infer: list[float] = []
+    scores: list[float] = []
+    thresholds: list[float] = []
     for dec in decisions:
         if "ip_a" not in dec:  # watchdog or unrelated record
             continue
@@ -104,6 +106,10 @@ def summarize_decisions(decisions: list[dict[str, Any]], attacker_ip: str | None
             ttv.append(float(dec["time_to_verdict_ms"]))
         if isinstance(dec.get("inference_ms"), (int, float)):
             infer.append(float(dec["inference_ms"]))
+        if isinstance(dec.get("score"), (int, float)):
+            scores.append(float(dec["score"]))
+        if isinstance(dec.get("threshold"), (int, float)):
+            thresholds.append(float(dec["threshold"]))
 
     n = len(flows)
     flagged = sum(1 for f in flows.values() if f["flagged"])
@@ -129,6 +135,11 @@ def summarize_decisions(decisions: list[dict[str, Any]], attacker_ip: str | None
         "time_to_verdict_ms_p95": percentile(ttv, 95),
         "inference_ms_p50": percentile(infer, 50),
         "inference_ms_p95": percentile(infer, 95),
+        # Diagnostic only (never used to pick thresholds): how far scores sit from the frozen threshold.
+        "score_p50": percentile(scores, 50),
+        "score_p95": percentile(scores, 95),
+        "score_max": max(scores) if scores else None,
+        "threshold_p50": percentile(thresholds, 50),
     }
 
 

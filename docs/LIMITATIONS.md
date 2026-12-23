@@ -85,7 +85,7 @@ This document records architectural, experimental, and empirical limitations of 
 
 ---
 
-## 8. Numbered Quick-Reference Limitations Register (`L1–L13`, Prompt 13 C2 / P16)
+## 8. Numbered Quick-Reference Limitations Register (`L1–L14`, Prompt 13 C2 / P16)
 
 | ID | Limitation | Evidence Class | Mitigation / Pointer |
 | --- | --- | --- | --- |
@@ -97,6 +97,7 @@ This document records architectural, experimental, and empirical limitations of 
 | **L6** | `36.97%` of Merlin C2 flows terminate at `14–15` payload packets (`< k=16`) | `REAL-offline` | Progressive `[4, 8, 16]` mitigates (`k=8` catches `95%+`) |
 | **L7** | `SlowC2Tracker` gets `0%` recall on `>=1800s` beacons in ~1h windows & `12.37–52.38%` IoT-23 periodic benign FP | `REAL-offline` | Require multi-hour windows + per-flow pairing |
 | **L8** | `S6`: kernel path matches the offline reference on content in the observed runs, but timing tails are NOT within the pre-registered bound under VirtualBox (`USER-REPORTED-VM`, `4a93dd6`: p95 `764–4129 us`, p99 `3256–10126 us`, max feature diff `0.38–0.48`; S6 = FAIL) | `USER-VM` | `docs/S6_DIAGNOSIS.md` §6; bare-metal / CPU-pinned repeat pending |
+| **L14** | Live quick run (`USER-REPORTED-VM`, 2026-12-22, `docs/VM_E1_E8_RESULTS_2026-12-22.md`): inline detection of lab-emulated attacks A1-A5 was **0 flagged / 0 dropped**; throughput loss 84% under generic XDP on veth in a VM; BCC engine does not start under a 256M cgroup cap (peak ~492 MB when it does start) | `USER-VM` | No detection or performance claim beyond these measurements; diagnose scores vs thresholds, repeat with `--full`, consider libbpf CO-RE to cut footprint |
 | **L13** | **Train/serve timestamp-skew risk (HYPOTHESIS, unconfirmed)**: if kernel (XDP) and offline (pcap) timestamps are taken at different points, inter-arrival features can differ at sub-5 ms scale, so models trained on offline features may see shifted timing features inline | `USER-VM` | Fixed-gap packet-train test and bare-metal run (`docs/S6_DIAGNOSIS.md` §6.4); until then no inline timing-accuracy claim |
 | **L9** | Live Linux ML detection, `A1–A5`, `iperf3` throughput, cgroup `S/M/L` not yet run | `NEEDS-LINUX` | `scripts/run_all_experiments.sh` (`docs/LINUX_RUN_GUIDE.md`) |
 | **L10** | Energy values on Windows are analytical **`ESTIMATE`** (no RAPL hardware counter) | `ESTIMATE` | `scripts/measure_energy_vm.py` RAPL hook for Linux |

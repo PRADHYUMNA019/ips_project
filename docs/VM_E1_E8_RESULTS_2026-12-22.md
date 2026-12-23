@@ -1,0 +1,28 @@
+# Live E1-E8 `--quick` run on the VM (`USER-REPORTED-VM`, 2026-12-22)
+
+Source: user-pasted `analyze_linux_results.py` output and `manifest.json`, commit `0a6c640`, Ubuntu VM under VirtualBox
+(kernel `7.0.0-48-generic`, i5-1235U host CPU), generic (SKB-mode) XDP on veth, `--quick` durations, 12-device lab-emulated
+fleet at time-scale 0.02. Nothing below was measured by the authoring sandbox. An earlier run on commit `70f7420` is **not**
+valid evidence (engine enforce-mode crash, fixed in `0a6c640`; see `docs/P16_STATE.md`).
+
+## Phase status
+E1, E2, E3, E4, E5, E6, E8 = PASS (harness completed and produced its artifacts); E7 = synthetic, excluded from live results.
+PASS means the harness ran and produced artifacts, **not** that a target was met.
+
+## Results
+
+| Phase | Result (`USER-REPORTED-VM`) | Reading |
+|---|---|---|
+| E2 benign fleet, ENFORCE | 1540 evaluated flows, 0 flagged, 0 dropped (95% Wilson upper bound 0.25%); TTV p50/p95 4.1 / 971 ms; inference p50/p95 0.067 / 0.253 ms | No false positives observed on this accelerated lab fleet; not a real-network FPR |
+| E3 attacks A1-A5, ENFORCE | **0 flagged, 0 dropped in all five families** (flows: A1 138, A2 15, A3 9, A4 1, A5 30) | **Negative result**: with the frozen model/thresholds the live inline path detected none of these lab-emulated attacks in the quick run. Small samples for A2-A4. Do not tune on this run. |
+| E5 throughput | iperf3 28089 Mbit/s detached vs 4472 attached = **84% throughput loss**; ping RTT delta -0.15 ms | Large overhead for generic XDP + engine on veth inside a VM; not representative of native XDP or real hardware |
+| E6 netem (OBSERVE) | 35-46 flows per profile, 0 flagged; TTV p50 3.3 ms (clean) -> 190 ms (severe_wan) | Time-to-verdict grows with injected delay, as expected |
+| E8 cgroups | **S (30%, 256M): engine did not start** (`could not open bpf map: events, error: Cannot allocate memory`). M (50%, 512M) and L (200%, 1G): started, peak 492 MB, 75-77 flows, inference p50 ~0.07 ms. S512 (30%, 512M, supplementary): 81 flows, throttled 9.5 s, inference p95 0.64 ms | The BCC-based engine needs roughly 0.5 GB under a cgroup cap; profile S as specified is infeasible with BCC. |
+
+## Honest caveats
+- E8-S cause is **hypothesis**: BPF maps are charged to the cgroup memory limit; no OOM-kill line was found in `dmesg`.
+  The identical ~492 MB peak across M, L and S512 suggests a startup/compile footprint, but `memory.peak` includes page cache.
+- E3 detected nothing; why (score vs threshold distance, feature mismatch between training and live, ring-buffer dedup) is
+  **not yet diagnosed**. The analyzer now prints score and threshold statistics for that purpose (diagnostic only).
+- E1 equivalence numbers for this run have not been pasted; S6 remains FAIL per `docs/S6_DIAGNOSIS.md`.
+- All numbers: quick run, single VM, one repetition. No confidence statement beyond the Wilson bounds shown.

@@ -148,6 +148,7 @@ def _inline_markdown(inline: dict[str, Any]) -> list[str]:
             f"(rate {_fmt(b['dropped_rate'], 4)}, 95% Wilson {b['dropped_rate_wilson_95']})",
             f"- Time-to-verdict p50/p95 (ms): {_fmt(b['time_to_verdict_ms_p50'])} / {_fmt(b['time_to_verdict_ms_p95'])} | "
             f"inference p50/p95 (ms): {_fmt(b['inference_ms_p50'])} / {_fmt(b['inference_ms_p95'])}",
+            f"- Score p50 / p95 / max: {_fmt(b['score_p50'], 4)} / {_fmt(b['score_p95'], 4)} / {_fmt(b['score_max'], 4)} vs threshold p50 {_fmt(b['threshold_p50'], 4)}",
             "- Caveat: accelerated lab-emulated benign fleet (time-scale 0.02), generic XDP on veth in a VM.",
         ]
     atk = inline.get("E3_attacks")
@@ -156,13 +157,14 @@ def _inline_markdown(inline: dict[str, Any]) -> list[str]:
             "",
             "## E3 Lab-emulated attack families (isolated testbed, attacker 10.0.1.4 -> 10.0.2.10)",
             "",
-            "| Family | Evaluated flows | Flagged (rate, 95% Wilson) | Dropped | Payload pkts before flag (median) | TTV p50 (ms) |",
-            "| --- | ---: | --- | ---: | ---: | ---: |",
+            "| Family | Evaluated flows | Flagged (rate, 95% Wilson) | Dropped | Payload pkts before flag (median) | TTV p50 (ms) | Score p50 / p95 / max vs threshold p50 |",
+            "| --- | ---: | --- | ---: | ---: | ---: | --- |",
         ]
         for fam, s in atk.items():
             lines.append(
                 f"| `{fam}` | {s['evaluated_flows']} | {s['flagged_flows']} ({_fmt(s['flagged_rate'], 3)}, {s['flagged_rate_wilson_95']}) | "
-                f"{s['dropped_flows']} | {_fmt(s['payload_packets_before_flag_median'], 1)} | {_fmt(s['time_to_verdict_ms_p50'])} |"
+                f"{s['dropped_flows']} | {_fmt(s['payload_packets_before_flag_median'], 1)} | {_fmt(s['time_to_verdict_ms_p50'])} | "
+                f"{_fmt(s['score_p50'], 4)} / {_fmt(s['score_p95'], 4)} / {_fmt(s['score_max'], 4)} vs {_fmt(s['threshold_p50'], 4)} |"
             )
         lines.append("")
         lines.append("> Only flows that reached a checkpoint (4/8/16 payload packets) are evaluated; very short flows are not counted.")
