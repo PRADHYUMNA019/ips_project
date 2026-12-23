@@ -32,5 +32,9 @@ PASS means the harness ran and produced artifacts, **not** that a target was met
   public-data training/calibration and this lab traffic (threshold 0.25 sits above the lab benign maximum 0.2147).
   The threshold is **not** to be lowered using this run (that would be tuning on test data). The analyzer prints an AUROC
   separability diagnostic for the same run; it is not used to set any threshold.
+  Measured separability (`USER-REPORTED-VM`, AUROC of attacker-flow max score vs the 1540 benign flows, diagnostic only):
+  A1 0.405 (138 flows), A2 0.625 (15), A3 0.470 (9), A4 0.714 (1 flow, not interpretable), A5 0.525 (30). These are close to
+  chance (0.5); A1 is slightly *below* chance (attack flows scored a little lower than benign). With 1-30 flows for
+  A2-A5 the estimates are very uncertain, so only A1 (138 flows) supports a firm statement: no separation.
 - E1 equivalence numbers for this run have not been pasted; S6 remains FAIL per `docs/S6_DIAGNOSIS.md`.
 - All numbers: quick run, single VM, one repetition. No confidence statement beyond the Wilson bounds shown.
