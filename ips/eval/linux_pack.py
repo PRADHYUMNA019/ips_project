@@ -286,6 +286,44 @@ def summarize_netem(e6_dir: Path) -> dict[str, Any]:
     return result
 
 
+def flow_max_scores(decisions: list[dict[str, Any]], attacker_ip: str | None = None) -> list[float]:
+    """Per-flow maximum anomaly score across checkpoints (diagnostic input for separability)."""
+    best: dict[tuple[Any, ...], float] = {}
+    for dec in decisions:
+        if "ip_a" not in dec or not isinstance(dec.get("score"), (int, float)):
+            continue
+        if attacker_ip is not None and dec.get("initiator_ip") != attacker_ip:
+            continue
+        key = _flow_key(dec)
+        best[key] = max(best.get(key, float("-inf")), float(dec["score"]))
+    return list(best.values())
+
+
+def auroc(positives: list[float], negatives: list[float]) -> float | None:
+    """Mann-Whitney AUROC (ties count 0.5). DIAGNOSTIC on live data; never used to choose a threshold."""
+    if not positives or not negatives:
+        return None
+    wins = 0.0
+    for p in positives:
+        for n in negatives:
+            wins += 1.0 if p > n else (0.5 if p == n else 0.0)
+    return wins / (len(positives) * len(negatives))
+
+
+def summarize_separability(e2_tel: Path, e3_dir: Path) -> dict[str, Any]:
+    """AUROC of attacker-flow max scores vs benign-fleet max scores from the same live run (diagnostic only)."""
+    benign = flow_max_scores(load_jsonl(e2_tel))
+    result: dict[str, Any] = {"benign_flows": len(benign)}
+    for fam in ATTACK_FAMILIES:
+        tel = e3_dir / f"{fam}_telemetry.jsonl"
+        if not tel.exists():
+            continue
+        atk = flow_max_scores(load_jsonl(tel), attacker_ip=ATTACKER_IP)
+        a = auroc(atk, benign)
+        result[fam] = {"attack_flows": len(atk), "auroc_vs_benign": None if a is None else round(a, 4)}
+    return result
+
+
 def summarize_inline(exp_dir: Path) -> dict[str, Any]:
     """Collect every parseable live measurement under an experiment directory."""
     out: dict[str, Any] = {}
@@ -294,6 +332,8 @@ def summarize_inline(exp_dir: Path) -> dict[str, Any]:
         out["E2_benign_fleet"] = summarize_decisions(load_jsonl(e2))
     if (exp_dir / "E3").exists():
         out["E3_attacks"] = summarize_attacks(exp_dir / "E3")
+        if e2.exists():
+            out["E3_separability"] = summarize_separability(e2, exp_dir / "E3")
     if (exp_dir / "E5").exists():
         out["E5_perf"] = summarize_perf(exp_dir / "E5")
     if (exp_dir / "E6").exists():

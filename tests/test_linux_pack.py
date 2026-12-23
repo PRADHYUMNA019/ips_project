@@ -184,3 +184,12 @@ def test_cgroup_start_failure_is_reported_not_hidden(tmp_path: Path):
     (e8 / "profile_S.failure.txt").write_text("## engine log (tail)\nFailed to compile BPF module\n", encoding="utf-8")
     out = summarize_cgroups(e8)
     assert out["S"]["engine_start_failed"] is True and out["S"]["failure_evidence_file"] == "profile_S.failure.txt"
+
+
+def test_auroc_diagnostic_and_ties():
+    """UNIT TEST — Mann-Whitney AUROC used only as a live-run diagnostic."""
+    from ips.eval.linux_pack import auroc
+
+    assert auroc([0.9, 0.8], [0.1, 0.2]) == 1.0
+    assert auroc([0.1], [0.1]) == 0.5
+    assert auroc([], [0.1]) is None

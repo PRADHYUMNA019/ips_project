@@ -22,7 +22,15 @@ PASS means the harness ran and produced artifacts, **not** that a target was met
 ## Honest caveats
 - E8-S cause is **hypothesis**: BPF maps are charged to the cgroup memory limit; no OOM-kill line was found in `dmesg`.
   The identical ~492 MB peak across M, L and S512 suggests a startup/compile footprint, but `memory.peak` includes page cache.
-- E3 detected nothing; why (score vs threshold distance, feature mismatch between training and live, ring-buffer dedup) is
-  **not yet diagnosed**. The analyzer now prints score and threshold statistics for that purpose (diagnostic only).
+- E3 detected nothing. Score evidence (`USER-REPORTED-VM`, same run): benign fleet score p50/p95/max = 0.1668 / 0.2106 / 0.2147;
+  attack-family score maxima = 0.2150 (A1), 0.2111 (A2), 0.2102 (A3), 0.2097 (A4), 0.2124 (A5); frozen threshold p50 = 0.2500.
+  Attack scores overlap the benign range and every score is below the threshold, so this is **not** a near-miss: the model on
+  early-flow (k=4/8/16) features does not separate these scripts from benign traffic in this run. Likely reasons are
+  **hypotheses, untested**: (a) early checkpoints see mostly the TLS handshake, which these scripts reproduce like benign
+  clients; attack behaviour (volume, periodicity) appears later or in flow-rate features; (b) the A1 flood rate (about
+  7 connections/s) is below the Tier-0 SYN token-bucket rate (50/s), so Tier-0 never engaged; (c) domain shift between the
+  public-data training/calibration and this lab traffic (threshold 0.25 sits above the lab benign maximum 0.2147).
+  The threshold is **not** to be lowered using this run (that would be tuning on test data). The analyzer prints an AUROC
+  separability diagnostic for the same run; it is not used to set any threshold.
 - E1 equivalence numbers for this run have not been pasted; S6 remains FAIL per `docs/S6_DIAGNOSIS.md`.
 - All numbers: quick run, single VM, one repetition. No confidence statement beyond the Wilson bounds shown.

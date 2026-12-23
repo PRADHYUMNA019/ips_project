@@ -166,6 +166,16 @@ def _inline_markdown(inline: dict[str, Any]) -> list[str]:
                 f"{s['dropped_flows']} | {_fmt(s['payload_packets_before_flag_median'], 1)} | {_fmt(s['time_to_verdict_ms_p50'])} | "
                 f"{_fmt(s['score_p50'], 4)} / {_fmt(s['score_p95'], 4)} / {_fmt(s['score_max'], 4)} vs {_fmt(s['threshold_p50'], 4)} |"
             )
+        sep = inline.get("E3_separability")
+        if sep:
+            lines += [
+                "",
+                f"Separability (DIAGNOSTIC, same live run; AUROC 0.5 = indistinguishable from the {sep['benign_flows']} benign flows; never used to set thresholds):",
+                "",
+            ]
+            for fam, v in sep.items():
+                if isinstance(v, dict):
+                    lines.append(f"- `{fam}`: AUROC vs benign = {_fmt(v['auroc_vs_benign'], 3)} ({v['attack_flows']} attack flows)")
         lines.append("")
         lines.append("> Only flows that reached a checkpoint (4/8/16 payload packets) are evaluated; very short flows are not counted.")
     perf = inline.get("E5_perf")
