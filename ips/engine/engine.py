@@ -347,6 +347,23 @@ class BCCKernelBackend:
         ve = self.schemas.VerdictEntry(action=int(action), expiry_ns=int(expiry_ns))
         self.verdict_map[fk] = ve
 
+    def get_verdict(self, fk, now_ns: int) -> int:
+        """Read the live kernel verdict for a flow key (mirrors MockBPFBackend.get_verdict).
+
+        Returns VERDICT_NONE when the key is absent or its TTL has expired. Expired entries are left for the
+        kernel LRU / lazy-expiry path in ebpf/ips_engine.c to delete (user space never deletes here).
+        """
+        try:
+            ve = self.verdict_map[fk]
+        except (KeyError, IndexError):
+            return VERDICT_NONE
+        except Exception as exc:  # pragma: no cover - defensive: map read errors must not kill the ring-buffer callback
+            logger.warning("verdict_map lookup failed: %s", exc)
+            return VERDICT_NONE
+        if int(now_ns) >= int(ve.expiry_ns):
+            return VERDICT_NONE
+        return int(ve.action)
+
     def set_shed(self, shed: int):
         self.cfg_entry.shed = int(shed)
         cfg_map = self.bpf.get_table("cfg_map")

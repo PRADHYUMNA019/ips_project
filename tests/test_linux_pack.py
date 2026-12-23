@@ -156,3 +156,31 @@ def test_equivalence_split_never_changes_overall_verdict():
     # the combined criterion must still contain all nine original conditions in one expression
     for needle in ("iat_p50 < 200.0", "iat_p95 < 500.0", "iat_p99 < 1000.0", "max_vec_diff < 0.05", "first_packet_disagreements == 0"):
         assert src.count(needle) == 2  # once in `passed`, once in `timing_passed`/`content_passed` grouping
+
+
+def test_bcc_backend_has_get_verdict_and_honours_ttl_and_missing_keys():
+    """UNIT TEST — regression for the live-VM crash 'BCCKernelBackend has no attribute get_verdict' (E3, 2026-12-22).
+
+    Uses a fake verdict_map; does NOT load BCC or touch the kernel.
+    """
+    from types import SimpleNamespace
+
+    from ips.engine.engine import VERDICT_DROP, VERDICT_NONE, BCCKernelBackend
+
+    be = BCCKernelBackend.__new__(BCCKernelBackend)  # bypass __init__ (needs BCC + root)
+    be.verdict_map = {b"k1": SimpleNamespace(action=VERDICT_DROP, expiry_ns=1_000)}
+    assert be.get_verdict(b"k1", 500) == VERDICT_DROP
+    assert be.get_verdict(b"k1", 1_000) == VERDICT_NONE  # expired
+    assert be.get_verdict(b"missing", 500) == VERDICT_NONE
+
+
+def test_cgroup_start_failure_is_reported_not_hidden(tmp_path: Path):
+    """UNIT TEST — E8 profile where the engine could not start (seen on VM 2026-12-22 for 256M) is surfaced."""
+    from ips.eval.linux_pack import summarize_cgroups
+
+    e8 = tmp_path / "E8"
+    e8.mkdir()
+    (e8 / "profile_S.cgroup.txt").write_text("engine_exit_rc=1\n", encoding="utf-8")
+    (e8 / "profile_S.failure.txt").write_text("## engine log (tail)\nFailed to compile BPF module\n", encoding="utf-8")
+    out = summarize_cgroups(e8)
+    assert out["S"]["engine_start_failed"] is True and out["S"]["failure_evidence_file"] == "profile_S.failure.txt"

@@ -196,12 +196,12 @@ def _inline_markdown(inline: dict[str, Any]) -> list[str]:
             "",
             "## E8 Engine inside cgroup profiles",
             "",
-            "| Profile | CPU used (s) | Throttled (s) | Peak RAM (MB) | OOM kills | Engine exit rc | Flows | Inference p50/p95 (ms) |",
-            "| --- | ---: | ---: | ---: | ---: | ---: | ---: | --- |",
+            "| Profile | Engine started | CPU used (s) | Throttled (s) | Peak RAM (MB) | OOM kills | Engine exit rc | Flows | Inference p50/p95 (ms) |",
+            "| --- | --- | ---: | ---: | ---: | ---: | ---: | ---: | --- |",
         ]
         for prof, s in cg.items():
             lines.append(
-                f"| `{prof}` | {_fmt(s['cpu_usage_s'])} | {_fmt(s['throttled_s'])} | {_fmt(s['memory_peak_mb'], 2)} | {_fmt(s['oom_kill'])} | "
+                f"| `{prof}` | {'NO (see ' + str(s.get('failure_evidence_file')) + ')' if s.get('engine_start_failed') else 'yes'} | {_fmt(s['cpu_usage_s'])} | {_fmt(s['throttled_s'])} | {_fmt(s['memory_peak_mb'], 2)} | {_fmt(s['oom_kill'])} | "
                 f"{_fmt(s['engine_exit_rc'])} | {s['evaluated_flows']} | {_fmt(s['inference_ms_p50'])} / {_fmt(s['inference_ms_p95'])} |"
             )
     return lines

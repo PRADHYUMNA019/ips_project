@@ -58,7 +58,9 @@ SRV_IP="10.0.2.10"
 FAMILIES="a1_flood a2_slowloris a3_c2_beacon a4_exfiltration a5_bruteforce"
 # Arrays cannot be exported into the `bash -c` phase shells, so profiles are ';'-separated strings.
 NETEM_PROFILES_STR="clean 0 0 0 0;mild_wifi 5 2 0.1 0.5;mod_jitter 15 10 0.5 1.0;high_jitter 30 20 1.0 2.0;severe_wan 50 20 2.0 5.0"
-CGROUP_PROFILES_STR="S 30% 256M;M 50% 512M;L 200% 1G"
+# S512 is a SUPPLEMENTARY probe: the 256M profile S could not start the BCC engine on the 2026-12-22 VM run (compile step),
+# so S512 (S CPU quota, 512M) helps show where the memory floor is. It is not one of the three pre-registered profiles.
+CGROUP_PROFILES_STR="S 30% 256M;M 50% 512M;L 200% 1G;S512 30% 512M"
 # Fleet generators use --time-scale 0.02 (MULTIPLIES inter-message intervals: 50x faster than the device profile).
 
 if [[ "$MODE" == "--quick" ]]; then
@@ -473,7 +475,7 @@ export -f phase_E7
 
 # E8: run the ENGINE itself inside a cgroup-v2 scope with a CPU quota and a memory cap while a live fleet drives it.
 phase_E8() {
-    local d="$OUT_DIR/E8" prof pname quota mem cg snap sampler rc=0 unit profs=()
+    local d="$OUT_DIR/E8" prof pname quota mem cg snap sampler rc=0 unit profs=() erc
     IFS=';' read -ra profs <<<"$CGROUP_PROFILES_STR"
     mkdir -p "$d"
     require_cmd systemd-run systemd || return 1
@@ -521,7 +523,15 @@ phase_E8() {
                 fleet_wait
             fi
             wait "$ENGINE_PID" 2>/dev/null
-            echo "engine_exit_rc=$?" >>"$snap"
+            erc=$?
+            echo "engine_exit_rc=$erc" >>"$snap"
+            if [[ "$ready" != "1" || $erc -ne 0 ]]; then
+                # Startup failure under a cgroup cap is a finding, not a harness error: keep the evidence.
+                {
+                    echo "## engine log (tail)"; tail -n 20 "$d/engine_${pname}.log" 2>/dev/null
+                    echo "## kernel log (oom/killed, last 10)"; dmesg 2>/dev/null | grep -iE "out of memory|oom|killed process" | tail -n 10
+                } >"$d/profile_${pname}.failure.txt" 2>&1
+            fi
             wait "$sampler" 2>/dev/null
             ENGINE_PID=0
             xdp_off
@@ -551,9 +561,15 @@ run_phase "E5_perf_generic_xdp" "$((E5_DUR * 3 + 400))" phase_E5 0 \
 run_phase "E6_netem_live" "$(((E6_DUR + 120) * 5 + 200))" phase_E6 0 \
     "$OUT_DIR/E6/clean_telemetry.jsonl" "$OUT_DIR/E6/severe_wan_telemetry.jsonl" "$OUT_DIR/E6/severe_wan_qdisc.txt"
 run_phase "E7_drift_SYNTHETIC" 600 phase_E7 1 "$OUT_DIR/E7_smoke_guard_check.log"
-run_phase "E8_cgroups_S_M_L" "$(((E8_DUR + 180) * 3 + 120))" phase_E8 0 \
+# Telemetry is required for M and L; a start failure under profile S (or S512) is recorded in
+# profile_<P>.cgroup.txt / profile_<P>.failure.txt and reported by the analyzer, not hidden.
+run_phase "E8_cgroups_S_M_L" "$(((E8_DUR + 180) * 4 + 120))" phase_E8 0 \
     "$OUT_DIR/E8/profile_S.cgroup.txt" "$OUT_DIR/E8/profile_M.cgroup.txt" "$OUT_DIR/E8/profile_L.cgroup.txt" \
-    "$OUT_DIR/E8/telemetry_S.jsonl" "$OUT_DIR/E8/telemetry_M.jsonl" "$OUT_DIR/E8/telemetry_L.jsonl"
+    "$OUT_DIR/E8/telemetry_M.jsonl" "$OUT_DIR/E8/telemetry_L.jsonl"
 
+# Results were written by root (sudo); give them back to the invoking user so analysis/cat work without sudo.
+if [[ "$DRY_RUN" != "1" && -n "${SUDO_USER:-}" ]]; then
+    chown -R "$SUDO_USER:$(id -gn "$SUDO_USER" 2>/dev/null || echo "$SUDO_USER")" "$OUT_DIR" 2>/dev/null || true
+fi
 echo "[DONE] Results saved to $OUT_DIR"
 echo "Next: python3 scripts/analyze_linux_results.py '$OUT_DIR'"

@@ -23,7 +23,7 @@ from typing import Any
 ATTACKER_IP = "10.0.1.4"
 ATTACK_FAMILIES = ("a1_flood", "a2_slowloris", "a3_c2_beacon", "a4_exfiltration", "a5_bruteforce")
 NETEM_PROFILES = ("clean", "mild_wifi", "mod_jitter", "high_jitter", "severe_wan")
-CGROUP_PROFILES = ("S", "M", "L")
+CGROUP_PROFILES = ("S", "M", "L", "S512")
 DROP_VERDICTS = ("DROP", "DROP_STICKY")
 
 
@@ -235,6 +235,12 @@ def summarize_cgroups(e8_dir: Path) -> dict[str, Any]:
             continue
         entry = parse_cgroup_snapshot(snap.read_text(encoding="utf-8", errors="replace"))
         tel = summarize_decisions(load_jsonl(e8_dir / f"telemetry_{prof}.jsonl"))
+        failure = e8_dir / f"profile_{prof}.failure.txt"
+        # engine_exit_rc != 0 with no decisions = the engine could not start/run under this cap (a finding).
+        entry["engine_start_failed"] = bool(
+            failure.exists() or (entry.get("engine_exit_rc") not in (None, 0) and tel["evaluated_flows"] == 0)
+        )
+        entry["failure_evidence_file"] = failure.name if failure.exists() else None
         entry["evaluated_flows"] = tel["evaluated_flows"]
         entry["inference_ms_p50"] = tel["inference_ms_p50"]
         entry["inference_ms_p95"] = tel["inference_ms_p95"]
