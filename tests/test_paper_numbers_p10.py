@@ -110,7 +110,9 @@ def test_fill_numbers_resolves_all_keys_and_marks_prompt7_pending():
     rendered = render_template(tpl, values, is_latex=False)
 
     assert re.findall(r"\{\{[^}]+\}\}", rendered) == []
-    assert "**[PENDING — Prompt 7:" in rendered
+    # P16: the live VM results were ingested, so the manuscript may have zero PENDING markers; the MECHANISM must still work.
+    probe = render_template("x {{pending_inline_s_tput}} y", values, is_latex=False)
+    assert "**[PENDING — Prompt 7:" in probe
 
     main_md = (REPO_ROOT / "paper" / "main.md").read_text(encoding="utf-8")
     assert main_md == rendered, "paper/main.md is out of sync with paper/fill_numbers.py"

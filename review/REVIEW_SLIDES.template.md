@@ -88,7 +88,7 @@ size: 16:9
 | Python pipeline (`ips/`, `datasets/`) | **V1 — Ran on Windows** | `{{pytest_passed}}` tests passed, `{{cov_pct}}%+` branch coverage, `10/10` deterministic smoke hashes |
 | C fast path (`ebpf/ips_engine.c`) | **V2-compile — Compiled only** | `zig cc -target bpfel-freestanding` (`0` warnings), 9 BPF AST guards, 50-trace C↔Mock parity |
 | Offline public-data evaluation | **V1 / V3-offline — Real pcaps** | Pre-registered `TQH-C2 D` + `IoT-23` (`demo/evidence/real/*.csv`) |
-| Live Linux XDP drop, latency & cgroups | **V2 — NOT DONE YET** | Ready-to-run `docs/LINUX_RUNBOOK.md` + `scripts/verify_linux.sh` (Prompt 7) |
+| Live Linux XDP drop, latency & cgroups | **V2 — MEASURED (quick run, `USER-REPORTED-VM`)** | `S4/S6e/S6c` PASS; `S6` timing FAIL; live attacks A1–A5: 0 flagged (scores overlap benign); 84% throughput loss (generic XDP, VM); profile S (256 MB) cannot start the BCC engine (`docs/VM_E1_E8_RESULTS_2026-12-22.md`) |
 
 ---
 
@@ -128,10 +128,17 @@ size: 16:9
 
 ---
 
-## 14. Remaining Work Plan (`Prompt 7` Linux Execution)
+## 14. Remaining Work Plan
 
-| Step | Action | Target Date | Status |
-|---|---|---|---|
+| Step | Action | Status |
+|---|---|---|
+| **1** | Ubuntu VM, `scripts/linux_preflight.sh`, `S4/S6e/S6c` | Done (`USER-REPORTED-VM`) |
+| **2** | Live `E1–E8` quick run (`scripts/run_all_experiments.sh --quick`) | Done once; results in `docs/VM_E1_E8_RESULTS_2026-12-22.md` |
+| **3** | Repeat on bare metal / pinned CPUs; `--full` run; analyse `S6` mismatches | Open (needs hardware/time) |
+| **4** | Optional pre-registered follow-up on attacks that differ within the first 16 packets (needs guide approval) | Open (scope decision) |
+| **5** | Confirm title choice and send `docs/SCOPE_CHANGE_MEMO.md` to the guide | Open (user) |
+
+---|---|---|---|
 | **1** | Provision Ubuntu 22.04/24.04 VM (`>=4` vCPUs, `>=6 GB` RAM, `>=100 GB` disk, no WSL2) & run `scripts/linux_preflight.sh` | `<date>` | Ready (`docs/LINUX_RUNBOOK.md`) |
 | **2** | Copy `D:\ips_data\processed` & `artifacts/models_v1/` (`< 200 KB` INT8 ONNX) into VM (`docs/PROMPT7_INPUTS.md`) | `<date>` | Ready |
 | **3** | Execute `sudo bash scripts/verify_linux.sh` (`S0..S11`: live XDP attach, TLS testbed, drop/latency, cgroup S/M/L, netem) | `<date>` | Pending Prompt 7 |

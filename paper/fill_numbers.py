@@ -284,6 +284,12 @@ def build_values_dict() -> Dict[str, str]:
         vals["c1_loco_min_auroc"] = f"{float(c1_loco['auroc_k8'].min()):.4f}"
         vals["c1_loco_max_auroc"] = f"{float(c1_loco['auroc_k8'].max()):.4f}"
 
+    # USER-REPORTED-VM values (hand-copied, provenance inside the JSON); never measured by the build machine.
+    vm_path = REPO_ROOT / "demo" / "evidence" / "vm" / "vm_results_2026-12-22.json"
+    if vm_path.exists():
+        for k, v in json.loads(vm_path.read_text(encoding="utf-8")).items():
+            if not k.startswith("_"):
+                vals[k] = str(v)
     return vals
 
 
