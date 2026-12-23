@@ -60,6 +60,15 @@ engine:
     max_engine_lag_ms: 500
     cooldown_s: 30
 
+  # Tier-2 host-pair beacon tracker (ips/drift/periodicity.py). ALERT-ONLY: it never blocks.
+  # off | alert. It only sees flows that reach the first checkpoint (4 payload packets).
+  tier2:
+    mode: alert
+    min_connections: 8
+    cv_threshold: 0.35
+    spectral_threshold: 3.5
+    max_pairs: 4096
+
   # Tier-0 per-source new-flow-rate guard
   tier0:
     enabled: true

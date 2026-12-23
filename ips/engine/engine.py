@@ -35,6 +35,7 @@ logger = logging.getLogger(__name__)
 REPO_DIR = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", ".."))
 sys.path.insert(0, REPO_DIR)
 
+from ips.drift.periodicity import SlowC2Tracker
 from ips.features import build_early_vector, get_feature_names, build_valid_mask_matrix
 from ips.models.autoencoder import explain_anomaly
 from ips.engine.schema import (
@@ -483,6 +484,25 @@ class IPSEngine:
         self.per_class_thresholds: Dict[str, float] = {}
         self.ip_to_class: Dict[str, str] = {}
         self.ort_session = None
+        self.model_source = "placeholder"
+
+        # Tier-2 host-pair beacon tracker: ALERT-ONLY, never writes verdicts (offline it false-alarms on periodic benign IoT).
+        t2 = eng_cfg.get("tier2", {}) or {}
+        self.tier2_mode = str(t2.get("mode", "off")).lower()
+        if self.tier2_mode in ("false", "none"):
+            self.tier2_mode = "off"
+        if self.tier2_mode not in ("off", "alert"):
+            raise ValueError(f"engine.tier2.mode must be 'off' or 'alert', got {self.tier2_mode!r}")
+        self.tier2_max_pairs = max(1, int(t2.get("max_pairs", 4096)))
+        self.tier2_tracker = SlowC2Tracker(
+            min_connections=int(t2.get("min_connections", 8)),
+            cv_threshold=float(t2.get("cv_threshold", 0.35)),
+            spectral_threshold=float(t2.get("spectral_threshold", 3.5)),
+        )
+        self.tier2_log: List[Dict[str, Any]] = []
+        self._tier2_seen_flows: OrderedDict[Tuple[bytes, int], None] = OrderedDict()
+        self._tier2_pairs: OrderedDict[Tuple[str, str, int], bool] = OrderedDict()
+
         self._load_device_registry(sys_cfg.get("devices_path", "configs/devices.yaml"))
         self._load_model_and_thresholds(sys_cfg.get("model_path", "models/autoencoder_int8.onnx"))
         self._loaded_threshold = self.threshold
@@ -499,6 +519,10 @@ class IPSEngine:
     def _load_model_and_thresholds(self, model_rel_path: str):
         eng_cfg = self.config.get("engine", {})
         sys_cfg = self.config.get("system", {})
+        model_dir = eng_cfg.get("model_dir")
+        if model_dir:
+            self._load_manifest_models(model_dir)
+            return
         cfg_card = eng_cfg.get("model_card") or sys_cfg.get("model_card")
         if cfg_card:
             card_path = os.path.join(REPO_DIR, cfg_card) if not os.path.isabs(cfg_card) else cfg_card
@@ -525,6 +549,7 @@ class IPSEngine:
                         if ort is not None and c_onnx and os.path.exists(c_onnx):
                             try:
                                 self.ckpt_sessions[k_int] = ort.InferenceSession(c_onnx, providers=["CPUExecutionProvider"])
+                                self.model_source = "model_card"
                             except Exception as exc:
                                 msg = f"Failed to load checkpoint ONNX {c_onnx}: {exc}"
                                 logger.warning(msg)
@@ -552,6 +577,83 @@ class IPSEngine:
                 logger.warning(msg)
                 self.load_warnings.append(msg)
                 self.ort_session = None
+
+    def _load_manifest_models(self, model_dir: str) -> None:
+        """Load the frozen per-checkpoint INT8 models and thresholds described by <model_dir>/manifest.json."""
+        base = model_dir if os.path.isabs(model_dir) else os.path.join(REPO_DIR, model_dir)
+        # configured target_fpr_key uses the model-card spelling: "001" = 0.001, "01" = 0.01
+        suffix = {"001": "1e3", "01": "1e2"}.get(self.target_fpr_key)
+        prefix = "tau_front_" if self.alpha_spending == "front_loaded" else "tau_equal_"
+        try:
+            if ort is None:
+                raise RuntimeError("onnxruntime is not installed")
+            if suffix is None:
+                raise ValueError(f"unsupported target_fpr_key {self.target_fpr_key!r} (use '001' or '01')")
+            with open(os.path.join(base, "manifest.json"), "r", encoding="utf-8") as f:
+                models = json.load(f)["checkpoint_models"]
+            thresholds: Dict[int, float] = {}
+            sessions: Dict[int, Any] = {}
+            for k in self.checkpoints:
+                info = models[str(k)]
+                thresholds[k] = float(info[prefix + suffix])
+                path = os.path.join(base, info["onnx_int8_file"])
+                sessions[k] = ort.InferenceSession(path, providers=["CPUExecutionProvider"])
+        except Exception as exc:
+            msg = f"Failed to load model directory {base}: {exc!r}"
+            logger.warning(msg)
+            self.load_warnings.append(msg)
+            return
+        self.ckpt_thresholds.update(thresholds)
+        self.ckpt_sessions.update(sessions)
+        self.model_source = "manifest"
+
+    def models_complete(self) -> bool:
+        """True when every checkpoint has a real ONNX session (i.e. no placeholder scoring can happen)."""
+        return all(k in self.ckpt_sessions for k in self.checkpoints)
+
+    def observe_tier2(self, ev_dict: Dict[str, Any], fk) -> Optional[Dict[str, Any]]:
+        """Register one connection per new flow with the Tier-2 tracker. Returns an alert record on first detection per pair."""
+        if self.tier2_mode != "alert" or "initiator_ip" not in ev_dict:
+            return None
+        first_ts_ns = int(ev_dict.get("first_ts_ns", 0))
+        flow_id = (bytes(fk), first_ts_ns)
+        if flow_id in self._tier2_seen_flows:
+            return None
+        self._tier2_seen_flows[flow_id] = None
+        if len(self._tier2_seen_flows) > self.dedup_cache_max:
+            self._tier2_seen_flows.popitem(last=False)
+
+        src = str(ev_dict["initiator_ip"])
+        a = (str(ev_dict["ip_a"]), int(ev_dict["port_a"]))
+        b = (str(ev_dict["ip_b"]), int(ev_dict["port_b"]))
+        a_is_initiator = a[0] == src and a[1] == int(ev_dict.get("initiator_port", a[1]))
+        dst, dport = b if a_is_initiator else a
+        pair = (src, dst, dport)
+
+        already = self._tier2_pairs.get(pair, False)
+        self._tier2_pairs[pair] = already
+        self._tier2_pairs.move_to_end(pair)
+        if len(self._tier2_pairs) > self.tier2_max_pairs:
+            old_pair, _ = self._tier2_pairs.popitem(last=False)
+            self.tier2_tracker.conn_times.pop(old_pair, None)
+
+        res = self.tier2_tracker.record_connection(src, dst, dport, first_ts_ns / 1e9)
+        if not res["is_c2_beacon"] or already:
+            return None
+        self._tier2_pairs[pair] = True
+        alert = {
+            "type": "TIER2_BEACON_ALERT",
+            "src_ip": src,
+            "dst_ip": dst,
+            "dst_port": dport,
+            "connections_observed": int(res["connections_observed"]),
+            "cv": float(res["cv"]),
+            "mean_interval_s": float(res.get("mean_interval_s", 0.0)),
+            "first_ts_ns": first_ts_ns,
+        }
+        self.tier2_log.append(alert)
+        logger.warning("Tier-2 beacon alert (alert-only, not blocked): %s", alert)
+        return alert
 
     def score_vector(self, vec: np.ndarray, ckpt_n: Optional[int] = None) -> Tuple[float, np.ndarray, float]:
         """
@@ -674,6 +776,8 @@ class IPSEngine:
             self._seen_flow_checkpoints.popitem(last=False)
         self._seen_flow_checkpoints[dedup_key] = now_ns
 
+        self.observe_tier2(ev_dict, fk)
+
         iat_ms = [float(x) / 1e6 for x in iat_ns[: max(0, k_win - 1)]]
         vec = build_early_vector(sizes[:k_win], dirs[:k_win], iat_ms, early_n=k_win)
         feat_names_k = get_feature_names(k_win)
@@ -718,6 +822,9 @@ class IPSEngine:
             "port_b": int(ev_dict["port_b"]),
             "proto": ev_dict.get("proto", "TCP"),
             "initiator_ip": init_ip,
+            "initiator_port": int(ev_dict.get("initiator_port", 0)),
+            "first_ts_ns": first_ts,
+            "scorer": "onnx" if k_win in self.ckpt_sessions else "placeholder",
             "device_class": dev_class,
             "checkpoint_idx": ckpt_idx,
             "checkpoint_n": k_win,
@@ -812,6 +919,10 @@ class IPSEngine:
             "mean_inference_ms": round(float(np.mean(infer_vals)), 4) if infer_vals else 0.0,
             "p95_inference_ms": round(float(np.percentile(infer_vals, 95)), 4) if infer_vals else 0.0,
             "backend_stats": self.backend.get_stats(),
+            "model_source": self.model_source,
+            "ckpt_thresholds": {str(k): v for k, v in sorted(self.ckpt_thresholds.items())},
+            "tier2_mode": self.tier2_mode,
+            "tier2_alerts": list(self.tier2_log),
         }
         if extra:
             record["extra"] = extra
@@ -820,6 +931,21 @@ class IPSEngine:
         with open(out_path, "a", encoding="utf-8") as f:
             f.write(json.dumps(record, sort_keys=True) + "\n")
         return record
+
+
+DEFAULT_MODEL_DIR = os.path.join("artifacts", "models_v1")
+
+
+def apply_default_model_dir(cfg: Dict[str, Any], cli_model_dir: Optional[str] = None) -> None:
+    """Pick the model source for a CLI run: --model-dir, then config, then a local model card, then artifacts/models_v1."""
+    eng_cfg = cfg.setdefault("engine", {})
+    if cli_model_dir:
+        eng_cfg["model_dir"] = os.path.abspath(cli_model_dir)
+        return
+    if eng_cfg.get("model_dir") or eng_cfg.get("model_card") or cfg.get("system", {}).get("model_card"):
+        return
+    if not os.path.exists(os.path.join(REPO_DIR, "models", "model_card.json")):
+        eng_cfg["model_dir"] = DEFAULT_MODEL_DIR
 
 
 def run_cli():
@@ -833,13 +959,20 @@ def run_cli():
     parser.add_argument("--mock", action="store_true", help="Use MockBPFBackend instead of BCC")
     parser.add_argument("--dry-run", action="store_true", help="Validate config, schema, and model loading without root/BCC")
     parser.add_argument("--metrics", default=None, help="Optional path to export JSONL engine metrics on exit")
+    parser.add_argument("--model-dir", default=None, help="Directory with manifest.json and ONNX models (frozen thresholds)")
+    parser.add_argument(
+        "--allow-placeholder-scorer",
+        action="store_true",
+        help="Debug only: start even when the ONNX models cannot be loaded (scores are then meaningless)",
+    )
     args = parser.parse_args()
 
     cfg = load_system_config(args.config)
+    apply_default_model_dir(cfg, args.model_dir)
     bypass_ovr = None if args.bypass is None else (args.bypass == "on")
 
     if args.dry_run:
-        mock_b = MockBPFBackend(early_n=int(cfg["system"]["early_n"]))
+        mock_b = MockBPFBackend(early_n=int(cfg["system"]["early_n"]), checkpoints=cfg["system"].get("checkpoints"))
         eng = IPSEngine(config=cfg, backend=mock_b, mode_override=args.mode, bypass_override=bypass_ovr)
         if args.metrics:
             eng.export_metrics_jsonl(args.metrics)
@@ -852,6 +985,9 @@ def run_cli():
                     "checkpoints": list(cfg["system"]["checkpoints"]),
                     "mode": eng.mode,
                     "ckpt_sessions_loaded": sorted(int(k) for k in eng.ckpt_sessions.keys()),
+                    "model_source": eng.model_source,
+                    "ckpt_thresholds": {str(k): v for k, v in sorted(eng.ckpt_thresholds.items())},
+                    "tier2_mode": eng.tier2_mode,
                     "fallback_session_loaded": eng.ort_session is not None,
                 }
             )
@@ -859,11 +995,21 @@ def run_cli():
         return
 
     if args.mock:
-        backend = MockBPFBackend(early_n=int(cfg["system"]["early_n"]))
+        backend = MockBPFBackend(early_n=int(cfg["system"]["early_n"]), checkpoints=cfg["system"].get("checkpoints"))
     else:
         backend = BCCKernelBackend(cfg)
 
     engine = IPSEngine(config=cfg, backend=backend, mode_override=args.mode, bypass_override=bypass_ovr)
+    if not engine.models_complete() and not (args.mock or args.allow_placeholder_scorer):
+        backend.close()
+        for warning in engine.load_warnings:
+            print(f"[!] {warning}", file=sys.stderr)
+        print(
+            "ERROR: ONNX models are not loaded for every checkpoint; refusing to run with the placeholder scorer. "
+            "Check onnxruntime and --model-dir, or pass --allow-placeholder-scorer for debugging.",
+            file=sys.stderr,
+        )
+        sys.exit(2)
     os.makedirs(os.path.dirname(os.path.abspath(args.telemetry_out)), exist_ok=True)
     if args.events_out:
         os.makedirs(os.path.dirname(os.path.abspath(args.events_out)), exist_ok=True)
@@ -891,6 +1037,12 @@ def run_cli():
             return 0
 
         backend.bpf["events"].open_ring_buffer(_ringbuf_cb)
+
+    print(
+        f"[*] models={engine.model_source} thresholds={ {k: round(v, 6) for k, v in sorted(engine.ckpt_thresholds.items())} } "
+        f"tier2={engine.tier2_mode}",
+        flush=True,
+    )
 
     if args.events_out:
         # Open events_out only after BCC compile, XDP attach, and ring-buffer setup succeed
@@ -929,6 +1081,9 @@ def run_cli():
         if ev_fp:
             ev_fp.close()
         tel_fp.close()
+        if args.metrics:
+            # read kernel counters before the program is detached
+            engine.export_metrics_jsonl(args.metrics)
         backend.close()
         print("[*] IPS Engine v2 stopped cleanly.")
 
