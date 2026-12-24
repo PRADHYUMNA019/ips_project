@@ -156,3 +156,25 @@ Paste back: `SUMMARY.md`, `manifest.json`, and the log of any phase not marked P
 Rules built in: a phase passes only if exit code is 0 AND every expected artifact exists and is non-empty
 (`FAIL(missing-artifacts)` otherwise); E7 is labelled `SYNTHETIC` and is excluded from the live pass rate; an E1
 equivalence FAIL (S6 timing tails) is reported as a result, not as a harness error; pre-registered S6 thresholds are untouched.
+
+## Live detection tests (protocol: `docs/PREREG_LIVE_DETECTION.md`)
+
+Run inside the Ubuntu VM, in the project's Python environment.
+
+```bash
+cd ~/ips-project && git fetch && git checkout p16-experiment-pack && git pull
+sudo apt install -y ethtool iperf3 iputils-ping
+python3 -m ips.engine --dry-run      # must show "ckpt_sessions_loaded": [4, 8, 16] and "model_source": "manifest"
+python3 -m pytest -q
+
+# the 200+200 held-out flows (needs the parquet copied from Windows, see docs/PROMPT7_INPUTS.md)
+python3 scripts/export_replay_profiles.py --data ~/ips_data/processed/tqh_c2_d_test.parquet
+
+# smoke check first (not evidence), then the full protocol
+sudo env "PATH=$PATH" python3 scripts/run_live_detection.py --quick
+sudo env "PATH=$PATH" python3 scripts/run_live_detection.py
+python3 scripts/analyze_live_detection.py results/live_detection/<folder printed by the run>
+```
+
+The full protocol takes roughly an hour or more (ESTIMATE). If a phase fails, its folder holds `ERROR.txt` and the logs;
+rerun just that phase with `--only L2`. The export appends one line to `TEST_ACCESS.log`: commit that line.

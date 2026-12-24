@@ -64,3 +64,5 @@ datasets/raw/
 *~
 .vscode/
 .idea/
+results/replay/
+results/live_detection/
