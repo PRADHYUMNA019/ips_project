@@ -120,6 +120,10 @@ def summarize_replay(d: Path, name: str, profiles: list[dict], base: int, taus: 
     out["client_completed"] = client.get("completed")
     out["client_total"] = client.get("total")
     out.update(engine_facts(d, name))
+    # validity also needs the real models and an untouched replay host (Tier-0 must not have fired)
+    out["valid"] = bool(
+        out["valid"] and out["model_source"] == "manifest" and not out["placeholder_scores"] and out["pkts_dropped_tier0"] == 0
+    )
     return out
 
 
@@ -219,7 +223,7 @@ def markdown(res: dict[str, Any]) -> str:
         lines.append(f"- Tier-2 alerts on benign traffic: {len(x['tier2_alerts'])}")
     for name, x in res.get("L2", {}).items():
         f = x["fidelity"]
-        lines += ["", f"## L2 replay {name} ({_facts(x)}) - {'VALID' if x['valid'] else 'INVALID (fidelity gate)'}"]
+        lines += ["", f"## L2 replay {name} ({_facts(x)}) - {'VALID' if x['valid'] else 'INVALID (validity gate)'}"]
         lines.append(
             f"- fidelity: coverage {f['coverage']:.3f}, exact sizes/directions {f['exact_size_dir_fraction']:.3f}, "
             f"IAT error p50/p95 {f['iat_abs_error_ms_p50']}/{f['iat_abs_error_ms_p95']} ms"

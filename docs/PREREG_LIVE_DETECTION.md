@@ -33,7 +33,7 @@ trained models has been observed on the testbed at the time of writing.
 | L6 | iperf3 + ping: detached, XDP_PASS, engine | reported; separates generic-XDP cost from engine cost |
 
 **L2 validity gate:** at least 95 % of flows with 4 or more packets produce a kernel event, and at least 95 % of those
-match the sent sizes and directions exactly. An invalid repetition supports no detection claim.
+match the sent sizes and directions exactly, the engine must report the frozen models, and Tier-0 must have dropped nothing\n(the replay client starts at most 20 connections per second). An invalid repetition supports no detection claim.
 
 **L2 success statement (primary threshold):** the live path reproduces the offline result if live/offline agreement is
 at least 0.95 in all 3 repetitions. Detection is only described as working if live C2 recall is at least 0.80 and live

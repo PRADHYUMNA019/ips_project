@@ -26,6 +26,25 @@ sys.path.insert(0, REPO_DIR)
 from traffic.attacks._safety_guard import assert_isolated_target  # noqa: E402
 
 SLACK_S = 5.0
+# New connections per second from the client. Must stay under the Tier-0 SYN limit (50/s, burst 100 in
+# configs/system.yaml), or the kernel blocks the replaying host for 30 s and the run measures the limiter instead.
+MAX_NEW_PER_S = 20.0
+
+
+class Pacer:
+    """Space connection starts at least 1/rate seconds apart, across threads."""
+
+    def __init__(self, rate: float):
+        self.interval = 1.0 / rate
+        self.lock = threading.Lock()
+        self.next_start = 0.0
+
+    def wait(self) -> None:
+        with self.lock:
+            now = time.monotonic()
+            start = max(now, self.next_start)
+            self.next_start = start + self.interval
+        time.sleep(max(0.0, start - now))
 
 
 def load_profiles(path: str) -> list[dict]:
@@ -154,8 +173,14 @@ def main() -> int:
         payload = {"attempts": args.count, "succeeded": probe(args.target, args.port, args.count)}
     else:
         profiles = load_profiles(args.profiles)
+        pacer = Pacer(MAX_NEW_PER_S)
+
+        def paced(profile: dict) -> dict:
+            pacer.wait()
+            return play_one(profile, args.target, args.port, args.base_port)
+
         with ThreadPoolExecutor(max_workers=max(1, min(16, args.concurrency))) as pool:
-            results = list(pool.map(lambda p: play_one(p, args.target, args.port, args.base_port), profiles))
+            results = list(pool.map(paced, profiles))
         payload = {"flows": results, "completed": sum(r["completed"] for r in results), "total": len(results)}
     if args.out:
         with open(args.out, "w", encoding="utf-8") as f:

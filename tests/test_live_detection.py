@@ -113,6 +113,8 @@ def test_analyzer_on_made_up_run(tmp_path):
     ev = {"initiator_ip": "10.0.1.4", "initiator_port": 20000, "sizes": prof["sizes"], "dirs": prof["dirs"], "iat_ns": [1_000_000] * 3}
     (tmp_path / "L2" / "rep1_telemetry.jsonl").write_text(json.dumps(dec) + "\n")
     (tmp_path / "L2" / "rep1_events.jsonl").write_text(json.dumps(ev) + "\n")
+    metrics = {"model_source": "manifest", "backend_stats": {"pkts_dropped_tier0": 0}}
+    (tmp_path / "L2" / "rep1_metrics.jsonl").write_text(json.dumps(metrics) + "\n")
     (tmp_path / "L4" / "rep1_metrics.jsonl").write_text(json.dumps({"backend_stats": {"pkts_dropped_tier0": 7}}) + "\n")
     (tmp_path / "L4" / "rep1_probe.json").write_text(json.dumps({"attempts": 20, "succeeded": 20}))
 
@@ -126,3 +128,14 @@ def test_analyzer_on_made_up_run(tmp_path):
     assert res["L5"]["rep1"]["beacon_alerted"] is False
     text = markdown(res)
     assert "VALID" in text and "INVALID" in text and "n/a" in text
+
+
+def test_replay_pacer_keeps_new_connections_under_the_tier0_limit():
+    from traffic.replay_flows import MAX_NEW_PER_S, Pacer
+
+    assert MAX_NEW_PER_S < 50
+    pacer = Pacer(100.0)
+    start = time.monotonic()
+    for _ in range(6):
+        pacer.wait()
+    assert time.monotonic() - start >= 0.049
