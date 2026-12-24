@@ -29,7 +29,7 @@ size: 16:9
 | **In-Kernel eBPF/XDP IDS** | `Høiland-Jørgensen 2018`, `Bachl 2021`, `Monteiro 2024` | Supervised rules/trees on known attacks; no unsupervised tail calibration or drift guard. |
 | **Autoencoder / Encrypted NIDS** | `Mirsky 2018 (Kitsune)`, `Meidan 2018`, `Fu 2021/2023` | Passive or server-scale (`DPDK`); unguarded online adaptation is poisonable. |
 | **Streaming EVT & Drift Detection** | `Siffer 2017 (SPOT)`, `Jordaney 2017`, `Yang 2021 (CADE)` | `SPOT` lacks poisoning defense; `Transcend`/`CADE` require human re-labelling. |
-| **This Prototype (`C1–C4` Integration)** | Incremental components; **novel closed-loop combination** *(19 searches)* | Integrates progressive `[4,8,16]` XDP caching, masked INT8 AE + EVT/conformal, `G1–G4` guard & `SlowC2Tracker`. |
+| **This Prototype (`C1–C4` Integration)** | Incremental components; **novel closed-loop combination** *(19 searches)* | Integrates progressive `[4,8,16]` XDP caching, masked INT8 AE + EVT/conformal, `G1–G4` guard (offline) & `SlowC2Tracker`. |
 
 ---
 
@@ -37,7 +37,7 @@ size: 16:9
 
 1. **`C1` (`INCREMENTAL`)**: Progressive multi-checkpoint (`k = 4, 8, 16`) early-drop / late-bypass architecture with explicit flow-level $\alpha$-budget spending (`equal`, `front_loaded`).
 2. **`C2` (`INCREMENTAL`)**: Four-gate **Poisoning-Aware Drift Guard (`G1–G4`)** + bounded step ($\gamma = 1.30$) + health rollback, with documented `S4` quorum & cross-domain failure boundaries.
-3. **`C3` (`INCREMENTAL`)**: Two-timescale defense (`[4, 8, 16]` + `SlowC2Tracker`) evaluated against a query-bounded ($Q = 200$) white-box adaptive attacker.
+3. **`C3` (`INCREMENTAL`)**: Offline two-timescale study (`[4, 8, 16]` + `SlowC2Tracker`) evaluated against a query-bounded ($Q = 200$) white-box adaptive attacker.
 4. **`C4` (`EMPIRICAL`)**: Pre-registered offline evaluation on real `TQH-C2 D` (`Merlin HTTP/2-TLS`) and `IoT-23` benign hardware captures comparing POT/GPD `EVT` vs. `split-conformal`.
 
 ---
@@ -47,7 +47,7 @@ size: 16:9
 ![w:880](../demo/figures/diagrams/01_two_tier_overview.png)
 
 - **Tier-1 Fast Path (`ebpf/ips_engine.c`, `V2-compile`)**: Canonical 5-tuple `flow_state` (`{{sz_flow_record}}` B), monotonic-TTL `verdict_map`, Tier-0 SYN token bucket, fail-open `cfg.shed`.
-- **Tier-2 Slow Path (`ips/`, `V1`)**: Masked `3N+8` features $\rightarrow$ INT8 ONNX Autoencoder (`{{int8_k16_kb}}` KB at `k=16`) $\rightarrow$ sticky `DROP` / late `BYPASS` + `G1–G4` drift guard.
+- **Tier-2 Slow Path (`ips/`, `V1`)**: Masked `3N+8` features $\rightarrow$ INT8 ONNX Autoencoder (`{{int8_k16_kb}}` KB at `k=16`) $\rightarrow$ sticky `DROP` / late `BYPASS`. Drift guard: offline only. Beacon tracker: alert-only.
 
 ---
 
@@ -66,7 +66,7 @@ size: 16:9
 ![w:860](../demo/figures/diagrams/03_drift_guard_flow.png)
 
 - **Gates**: `G1` persistence ($\ge 2$ windows) $\rightarrow$ `G2` class quorum ($\ge 60\%$, $K \ge 3$) $\rightarrow$ `G3` non-periodicity (`CV > 0.30`) $\rightarrow$ `G4` frozen Anchor/Canary shadow check + step bound $\gamma = 1.30$.
-- **Tier-2 `SlowC2Tracker`**: Flags `(src, dst, dport)` pairs with $\ge 8$ connections and `CV <= 0.35` (or FFT peak).
+- **Tier-2 `SlowC2Tracker`** (live: alerts only): pairs with $\ge 8$ connections and `CV <= 0.35` (or FFT peak).
 
 ---
 
@@ -88,7 +88,7 @@ size: 16:9
 | Python pipeline (`ips/`, `datasets/`) | **V1 — Ran on Windows** | `{{pytest_passed}}` tests passed, `{{cov_pct}}%+` branch coverage, `10/10` deterministic smoke hashes |
 | C fast path (`ebpf/ips_engine.c`) | **V2-compile — Compiled only** | `zig cc -target bpfel-freestanding` (`0` warnings), 9 BPF AST guards, 50-trace C↔Mock parity |
 | Offline public-data evaluation | **V1 / V3-offline — Real pcaps** | Pre-registered `TQH-C2 D` + `IoT-23` (`demo/evidence/real/*.csv`) |
-| Live Linux XDP drop, latency & cgroups | **V2 — MEASURED (quick run, `USER-REPORTED-VM`)** | `S4/S6e/S6c` PASS; `S6` timing FAIL; live attacks A1–A5: 0 flagged (scores overlap benign); 84% throughput loss (generic XDP, VM); profile S (256 MB) cannot start the BCC engine (`docs/VM_E1_E8_RESULTS_2026-12-22.md`) |
+| Live Linux XDP kernel path | **V2 (`USER-REPORTED-VM`)** | `S4/S6e/S6c` PASS; `S6` timing FAIL; live model detection **not yet evaluated** (first run used a placeholder scorer); 84% throughput loss (generic XDP, VM); 256 MB profile cannot start |
 
 ---
 
@@ -122,7 +122,7 @@ size: 16:9
 
 ## 13. Honest Limitations & Title Calibration (`docs/LIMITATIONS.md`)
 
-- **Linux kernel evidence is partial (`OPEN-V2-01`)**: `S4` attach, `S6e` drop and `S6c` lifecycle PASS on the VM (`USER-REPORTED-VM`). `S6` = FAIL: kernel path matches the offline reference on content in the observed runs; timing tails are NOT within the pre-registered bound under VirtualBox. Train/serve timestamp-skew is a hypothesis-level risk. Live `E1–E8` pending.
+- **Linux kernel evidence is partial (`OPEN-V2-01`)**: `S4` attach, `S6e` drop and `S6c` lifecycle PASS on the VM (`USER-REPORTED-VM`). `S6` = FAIL: kernel path matches the offline reference on content in the observed runs; timing tails are NOT within the pre-registered bound under VirtualBox. Train/serve timestamp-skew is a hypothesis-level risk. Live detection with the trained models is pre-registered but not yet run.
 - **No Physical Embedded Hardware (`OPEN-V3-01`)**: `docs/RESOURCE_MODEL.md` reports `{{bpf_mem_4096_mib}} MiB` BPF map RAM at `4,096` flows and separates measured Windows laptop ONNX latency (`{{win_int8_k16_p50_us}} µs` p50) from analytical Raspberry-Pi-class estimates (`~{{rpi4_est_k16_p50_us}} µs`).
 - **Dataset & Threat Boundaries**: TQH-C2 is lab-emulated; `Scenario S4` ($\ge 60\%$ class compromise + aperiodic IATs) bypasses `G2` and is bounded by `G4` + $\gamma = 1.30$; *"unseen-by-the-model"* $\neq$ CVE zero-day (`docs/TITLE_DECISION.md` proposes 3 revised titles).
 
@@ -133,9 +133,9 @@ size: 16:9
 | Step | Action | Status |
 |---|---|---|
 | **1** | Ubuntu VM, `scripts/linux_preflight.sh`, `S4/S6e/S6c` | Done (`USER-REPORTED-VM`) |
-| **2** | Live `E1–E8` quick run (`scripts/run_all_experiments.sh --quick`) | Done once; results in `docs/VM_E1_E8_RESULTS_2026-12-22.md` |
+| **2** | Live `E1–E8` quick run | Done once; detection figures withdrawn (no model loaded) |
 | **3** | Repeat on bare metal / pinned CPUs; `--full` run; analyse `S6` mismatches | Open (needs hardware/time) |
-| **4** | Optional pre-registered follow-up on attacks that differ within the first 16 packets (needs guide approval) | Open (scope decision) |
+| **4** | Pre-registered live tests with the real models (`docs/PREREG_LIVE_DETECTION.md`) | Open |
 | **5** | Confirm title choice and send `docs/SCOPE_CHANGE_MEMO.md` to the guide | Open (user) |
 
 ---|---|---|---|

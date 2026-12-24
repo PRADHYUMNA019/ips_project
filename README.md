@@ -14,10 +14,10 @@
 | Track A offline (`TQH-C2 D`, `IoT-23`, C1) | ✅ Verified | `REAL-offline`: 1k-bootstrap CIs, 12-fold LOCO-CV (`0.9929–0.9994`), 6 ablations (`docs/RESULTS_TRACKA_FINAL.md`) |
 | Track B offline (`CIC-IDS2018` `120k`, `CTU-13` `64.9k`) | ✅ Verified | `REAL-offline / SIMULATED`: Fused `F1=0.9161/0.9574`, 11-family LOAO, drift delay/recovery (`docs/RESULTS_TRACKB.md`) |
 | Audits, tests & mutation suite | ✅ Verified | `UNIT (V1)`: `34/34` mutants KILLED, `ruff`/`mypy`/`vulture`/`yamllint`/`pip-audit -r` clean, `37/37` verified refs |
-| Paper, Report & Slides | ✅ Draft built (`17` VM cells PENDING) | `paper/main.pdf`, `paper/abstract_onepage.pdf`, `report/ProjectReport.docx`, `review/review_slides.pptx` |
-| Kernel fast path (`S4` & `S6e`) | ⚠️ Stage-level PASS (`USER-VM`) | `USER-REPORTED VM` (`2026-12-03`, pre-P11); `S2/S3/S8b` reclassified `LINUX-TESTBED`; `S6c` awaits re-run |
-| Kernel-vs-offline equivalence (`S6`) | ⚠️ Partial **FAIL** | `USER-REPORTED VM`: `sizes/dirs=100%`, `p50=4.45 us`, **FAIL `p95=1277 us` / `diff=0.209`** (`docs/EQUIVALENCE_ANALYSIS.md`) |
-| Live Linux ML testbed (`E1–E8`) | ❌ Pending User VM (`0%`) | `NEEDS-LINUX`: run `scripts/run_all_experiments.sh` (`docs/LINUX_RUN_GUIDE.md`, `docs/HANDOFF.md`) |
+| Paper, Report & Slides | ✅ Draft built | `paper/main.pdf`, `paper/abstract_onepage.pdf`, `report/ProjectReport.docx`, `review/review_slides.pptx` |
+| Kernel fast path (`S4`, `S6e`, `S6c`) | ✅ PASS (`USER-VM`) | `docs/LINUX_EVIDENCE.md` |
+| Kernel-vs-offline equivalence (`S6`) | ❌ Timing **FAIL** (`USER-VM`) | `docs/S6_DIAGNOSIS.md` |
+| Live detection with the trained models | ❌ Not yet evaluated | `docs/PREREG_LIVE_DETECTION.md`, `docs/LINUX_RUNBOOK.md` |
 
 ## Quick Start
 

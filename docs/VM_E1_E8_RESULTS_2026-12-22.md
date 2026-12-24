@@ -1,5 +1,7 @@
 # Live E1-E8 `--quick` run on the VM (`USER-REPORTED-VM`, 2026-12-22)
 
+> **WITHDRAWN IN PART (2026-12-24).** The engine loaded no ONNX model in that run (it looked for a git-ignored model card) and scored with a placeholder at threshold 0.25. The E2, E3 and E6 detection results, all inference and time-to-verdict latencies, the score/AUROC diagnostics and the E8 memory peak below do **not** describe the trained models. The explanations offered for E3 are moot. Kept as a record; see `PREREG_LIVE_DETECTION.md`.
+
 Source: user-pasted `analyze_linux_results.py` output and `manifest.json`, commit `0a6c640`, Ubuntu VM under VirtualBox
 (kernel `7.0.0-48-generic`, i5-1235U host CPU), generic (SKB-mode) XDP on veth, `--quick` durations, 12-device lab-emulated
 fleet at time-scale 0.02. Nothing below was measured by the authoring sandbox. An earlier run on commit `70f7420` is **not**

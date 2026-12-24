@@ -1,5 +1,7 @@
 # Prompt 13 Handoff Register (`docs/HANDOFF.md`)
 
+> **Start here (2026-12-24):** the next VM step is the live detection protocol in `docs/LINUX_RUNBOOK.md` (last section). Earlier live detection numbers are withdrawn (placeholder scorer).
+
 > **Branch:** `p13-complete` | **Candidate Tag:** `v0.9-p13-candidate` (DO NOT merge to `main` yet)
 > **Scope Reminder:** *"No Linux/kernel/real-testbed result was produced by this prompt; Linux evidence is only what `docs/LINUX_EVIDENCE.md` lists as USER-REPORTED."*
 

@@ -32,9 +32,9 @@ Because a few original promises remain impossible or scientifically imprecise in
 
 ## 2b. Live VM results since the last version (`USER-REPORTED-VM`, single quick run, generic XDP on veth; `docs/VM_E1_E8_RESULTS_2026-12-22.md`)
 
-- **Works:** kernel attach/drop/lifecycle; `0` false positives on `1540` lab benign flows; inference about `0.07` ms; full test suite `184 passed, 1 skipped` on the VM.
-- **Does NOT work (stated plainly):** the frozen early-flow model did **not** flag or separate five lab-emulated attack scripts from benign traffic (`0` flagged; attack and benign scores overlap; AUROC about `0.4–0.7`, with very few flows for four of the five). The threshold was **not** changed after seeing this.
-- **Other limits:** `S6` timing equivalence FAIL; `84%` throughput loss with XDP attached in the VM (generic XDP, Python engine); the BCC engine needs about `0.5` GB and cannot start under the `256` MB profile.
+- **Works:** kernel attach/drop/lifecycle; full test suite `184 passed, 1 skipped` on the VM (before the 2026-12-24 changes).
+- **Not yet shown (stated plainly):** live detection. The engine loaded no ONNX model in that run (it looked for a git-ignored model card) and scored with a placeholder at threshold 0.25, so the earlier zero-false-positive, attack-score and latency figures are withdrawn. The fix is in; the pre-registered rerun is pending.
+- **Other limits:** `S6` timing equivalence FAIL; `84%` throughput loss with XDP attached in the VM (generic XDP, Python engine); the BCC engine cannot start under the `256` MB profile.
 - **Consequence for scope and title:** the evidence supports "an inline-capable architecture with a verified kernel path and pre-registered offline detection results on real public captures". It does **not** support "prevents unseen attacks inline". This is why Q1 below no longer recommends the strongest title.
 
 ---

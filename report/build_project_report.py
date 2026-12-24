@@ -118,11 +118,11 @@ def build_report() -> Path:
         "prototype alongside a complementary synopsis-complete offline evaluation track. Track A pairs an eBPF/XDP fast path "
         "(ebpf/ips_engine.c, SCHEMA_VERSION 4, progressive checkpoints k in {4, 8, 16}, canonical LRU flow tracking, fail-open shedding) "
         "with lightweight INT8 ONNX autoencoders, POT/GPD EVT and split-conformal tail calibration, a four-gate poisoning-aware drift "
-        "guard (G1-G4), and a Tier-2 SlowC2Tracker. Track B (ips/synopsis_track/) delivers the synopsis-promised supervised classifiers "
+        "guard (G1-G4, evaluated offline), and a Tier-2 SlowC2Tracker (alert-only when live). Track B (ips/synopsis_track/) delivers the synopsis-promised supervised classifiers "
         "(Random Forest, Linear SVM, Hoeffding Tree, SmallNN INT8), anomaly detectors (Isolation Forest, Autoencoder INT8), calibrated "
         "risk fusion, ALLOW/THROTTLE/BLOCK policy enforcement with a simulated token bucket, multi-family LOAO unseen-class evaluation, "
         "and ADWIN/Page-Hinkley drift delay and recovery tracking. Honesty notice: no physical Raspberry Pi hardware was measured, "
-        "attacks are evaluated as unseen classes rather than CVE zero-days, and live Linux ML testbed experiments remain PENDING USER VM RUN "
+        "attacks are evaluated as unseen classes rather than CVE zero-days, and live detection with the trained models has not yet been evaluated "
         "(see docs/LINUX_EVIDENCE.md)."
     )
 
@@ -197,7 +197,12 @@ def build_report() -> Path:
             "USER-REPORTED-VM",
             "content matches (45 flows; sizes/dirs 100% in 4 of 5 runs); timing tails NOT within bound under VirtualBox (p95 764-4129 us, p99 3256-10126 us): FAIL (4a93dd6)",
         ],
-        ["VM S6c & E1-E8 live testbed", "NEEDS-LINUX", "PENDING USER VM RUN (scripts/run_all_experiments.sh)"],
+        ["VM S6c stage", "USER-REPORTED-VM", "PASS (2026-12-20)"],
+        [
+            "Live detection with trained models",
+            "NEEDS-LINUX",
+            "NOT YET RUN; the 2026-12-22 run used a placeholder scorer (docs/PREREG_LIVE_DETECTION.md)",
+        ],
     ]
     _add_table(doc, ["Verification Layer", "Evidence Class", "Observed Status"], ev_rows)
 
@@ -258,7 +263,7 @@ def build_report() -> Path:
     doc.add_heading("12. Conclusion & Future Work", level=1)
     doc.add_paragraph(
         "Both Track A and Track B software stacks, static eBPF checks, audits, and offline real-data evaluations are complete on Windows. "
-        "Remaining external work consists of running scripts/vm_after_pull.sh and scripts/run_all_experiments.sh on the Ubuntu VM, "
+        "Remaining external work consists of running the pre-registered live tests (scripts/run_live_detection.py) on the Ubuntu VM, "
         "resolving S6 timing diagnostics, securing guide sign-off on docs/SCOPE_CHANGE_MEMO.md, and applying Amrita's thesis template."
     )
 

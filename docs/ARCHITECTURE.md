@@ -1,5 +1,7 @@
 # System Architecture (`docs/ARCHITECTURE.md`)
 
+> **What runs live:** the XDP fast path, the Tier-0 SYN limiter, ONNX scoring with fixed thresholds, and `SlowC2Tracker` as alerts only. The drift guard (`G1-G4`) is used by offline studies and is not connected to `ips/engine/engine.py`.
+
 > **Rendering Note**: Native Mermaid source blocks below render directly on GitHub and in VS Code. Because `@mermaid-js/mermaid-cli` (`mmdc`) and Graphviz (`dot`) are not installed locally on this Windows host, crisp static **PNG and SVG** versions of all 4 diagrams are also exported deterministically via [`demo/render_architecture_diagrams.py`](../demo/render_architecture_diagrams.py) under [`demo/figures/diagrams/`](../demo/figures/diagrams/) (`01_two_tier_overview.{png,svg}` .. `04_splits_and_leakage.{png,svg}`).
 > **Verification Status**: Kernel C code (`ebpf/ips_engine.c`) is `CODE WRITTEN, NOT COMPILED, NOT RUN (V2)` on Linux. Python mirrors and offline modules are `UNIT TEST` verified (V1).
 
