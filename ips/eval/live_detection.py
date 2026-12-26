@@ -46,6 +46,64 @@ def flow_scores(decisions: list[dict[str, Any]]) -> dict[tuple, dict[str, float]
     return flows
 
 
+def latency_stats(decisions: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    """kernel_to_verdict_ms per checkpoint, split by whether the decision wrote a DROP/BYPASS map entry."""
+    groups: dict[tuple[int, str], list[dict[str, Any]]] = {}
+    for dec in decisions:
+        if "kernel_to_verdict_ms" not in dec:
+            continue  # recorded before the field existed
+        action = "map_write" if dec.get("verdict_written") in ("DROP", "BYPASS") else "no_write"
+        groups.setdefault((int(dec["checkpoint_n"]), action), []).append(dec)
+    out = []
+    for (k, action), group in sorted(groups.items()):
+        vals = [float(d["kernel_to_verdict_ms"]) for d in group if d["kernel_to_verdict_ms"] is not None]
+        out.append(
+            {
+                "checkpoint": k,
+                "action": action,
+                "n": len(vals),
+                "missing": len(group) - len(vals),
+                "mean": sum(vals) / len(vals) if vals else None,
+                "p50": percentile(vals, 50),
+                "p95": percentile(vals, 95),
+                "p99": percentile(vals, 99),
+                "max": max(vals) if vals else None,
+            }
+        )
+    return out
+
+
+def checkpoint_coverage(profiles: list[dict], decisions: list[dict[str, Any]], base: int, checkpoints: list[int]) -> dict[str, Any]:
+    """Diagnostic only: scored / eligible flows at each checkpoint.
+
+    A flow is eligible at k if its profile has at least k packets, unless an earlier DROP stopped it
+    before k was scored.
+    """
+    scored: dict[int, set[int]] = {}
+    dropped_at: dict[int, int] = {}
+    for dec in decisions:
+        port = dec.get("initiator_port")
+        if "score" not in dec or dec.get("initiator_ip") != ATTACKER_IP or port is None:
+            continue
+        idx, k = int(port) - base, int(dec["checkpoint_n"])
+        scored.setdefault(idx, set()).add(k)
+        if dec.get("verdict_written") == "DROP":
+            dropped_at[idx] = min(k, dropped_at.get(idx, k))
+    out = {}
+    for k in checkpoints:
+        hit = eligible = 0
+        for p in profiles:
+            if len(p["sizes"]) < k:
+                continue
+            was_scored = k in scored.get(p["idx"], set())
+            if not was_scored and dropped_at.get(p["idx"], k) < k:
+                continue
+            eligible += 1
+            hit += was_scored
+        out[str(k)] = {"scored": hit, "eligible": eligible, "coverage": hit / eligible if eligible else None}
+    return out
+
+
 def engine_facts(d: Path, name: str) -> dict[str, Any]:
     records = load_jsonl(d / f"{name}_metrics.jsonl")
     last = records[-1] if records else {}
@@ -61,6 +119,7 @@ def engine_facts(d: Path, name: str) -> dict[str, Any]:
         "pkts_dropped_tier0": last.get("backend_stats", {}).get("pkts_dropped_tier0"),
         "ringbuf_drop_failures": last.get("backend_stats", {}).get("ringbuf_drop_failures"),
         "shed_active": last.get("shed_active"),
+        "kernel_to_verdict_ms": latency_stats(decisions),
     }
 
 
@@ -122,6 +181,8 @@ def summarize_replay(d: Path, name: str, profiles: list[dict], base: int, taus: 
     out["client_completed"] = client.get("completed")
     out["client_total"] = client.get("total")
     out.update(engine_facts(d, name))
+    ckpts = sorted(int(k) for k in next(iter(taus.values())))
+    out["checkpoint_coverage"] = checkpoint_coverage(profiles, load_jsonl(d / f"{name}_telemetry.jsonl"), base, ckpts)
     # validity also needs the real models and an untouched replay host (Tier-0 must not have fired)
     out["valid"] = bool(
         out["valid"] and out["model_source"] == "manifest" and not out["placeholder_scores"] and out["pkts_dropped_tier0"] == 0
@@ -231,6 +292,10 @@ def markdown(res: dict[str, Any]) -> str:
             f"IAT error p50/p95 {f['iat_abs_error_ms_p50']}/{f['iat_abs_error_ms_p95']} ms"
         )
         lines.append(f"- transfers completed: {x['client_completed']}/{x['client_total']}")
+        lines.append(
+            "- scored by checkpoint (diagnostic, not a pass/fail rule): "
+            + ", ".join(f"K{k} {c['scored']}/{c['eligible']}" for k, c in x["checkpoint_coverage"].items())
+        )
         for t in TAU_KEYS:
             lines += ["", f"| {t} | live | offline (as sent) | offline (original) |", "|---|---|---|---|"]
             for label in ("c2_recall", "benign_fpr"):
@@ -258,4 +323,22 @@ def markdown(res: dict[str, Any]) -> str:
             mbps = ", ".join("n/a" if v is None else f"{v:.0f}" for v in x["mbps"])
             rtt = ", ".join("n/a" if v is None else f"{v:.3f}" for v in x["rtt_avg_ms"])
             lines.append(f"| {cond} | {mbps} | {rtt} |")
+    latency = [
+        (f"{phase} {name}", row)
+        for phase in ("L1", "L2", "L3", "L4", "L5")
+        for name, x in res.get(phase, {}).items()
+        for row in x.get("kernel_to_verdict_ms", [])
+    ]
+    if latency:
+        lines += [
+            "",
+            "## Kernel-to-verdict latency, ms (diagnostic)",
+            "From the event's last packet timestamp until the verdict step finished. no_write rows enforce nothing.",
+            "",
+            "| run | K | action | n | mean | p50 | p95 | p99 | max | missing |",
+            "|---|---|---|---|---|---|---|---|---|---|",
+        ]
+        for run, r in latency:
+            cells = ["n/a" if r[s] is None else f"{r[s]:.2f}" for s in ("mean", "p50", "p95", "p99", "max")]
+            lines.append(f"| {run} | {r['checkpoint']} | {r['action']} | {r['n']} | {' | '.join(cells)} | {r['missing']} |")
     return "\n".join(lines) + "\n"

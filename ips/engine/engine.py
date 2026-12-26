@@ -17,6 +17,7 @@ Responsibilities:
 """
 
 import argparse
+from array import array
 import ctypes
 import json
 import logging
@@ -470,6 +471,7 @@ class IPSEngine:
         history = max(1, int(eng_cfg.get("decisions_history_max", 10000)))
         self.decisions_log: deque = deque(maxlen=history)  # recent decisions only; totals are counted below
         self.decisions_total = 0
+        self.inference_ms_all = array("d")  # 8 bytes per decision, so full-run percentiles stay exact
         self.anomalies_total = 0
         self.verdict_counts: Dict[str, int] = {}
         self.watchdog_log: List[Dict[str, Any]] = []
@@ -855,6 +857,7 @@ class IPSEngine:
         }
         self.decisions_log.append(decision)
         self.decisions_total += 1
+        self.inference_ms_all.append(decision["inference_ms"])
         self.anomalies_total += int(is_anomaly)
         self.verdict_counts[verdict_written] = self.verdict_counts.get(verdict_written, 0) + 1
         return decision
@@ -914,7 +917,7 @@ class IPSEngine:
 
     def export_metrics_jsonl(self, out_path: str, extra: Optional[Dict[str, Any]] = None) -> Dict[str, Any]:
         """Export structured user-space + fast-path engine metrics as a JSON Lines record (P10.5 §5.1)."""
-        infer_vals = [float(d["inference_ms"]) for d in self.decisions_log if "inference_ms" in d]
+        infer_vals = np.asarray(self.inference_ms_all)
         record: Dict[str, Any] = {
             "schema_version": SCHEMA_VERSION,
             "timestamp_ns": time.monotonic_ns(),
@@ -927,8 +930,8 @@ class IPSEngine:
             "verdict_counts": dict(self.verdict_counts),
             "dedup_skipped_count": self.dedup_skipped_count,
             "schema_mismatch_count": self.schema_mismatch_count,
-            "mean_inference_ms": round(float(np.mean(infer_vals)), 4) if infer_vals else 0.0,
-            "p95_inference_ms": round(float(np.percentile(infer_vals, 95)), 4) if infer_vals else 0.0,
+            "mean_inference_ms": round(float(np.mean(infer_vals)), 4) if infer_vals.size else 0.0,
+            "p95_inference_ms": round(float(np.percentile(infer_vals, 95)), 4) if infer_vals.size else 0.0,
             "backend_stats": self.backend.get_stats(),
             "model_source": self.model_source,
             "ckpt_thresholds": {str(k): v for k, v in sorted(self.ckpt_thresholds.items())},

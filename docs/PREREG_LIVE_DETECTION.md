@@ -50,6 +50,10 @@ benign FPR at most 0.05 in all 3 repetitions. Otherwise the result is reported a
   written before the raw-event log, TLS server handshake moved off the accept loop. Runs made with and without these
   changes are reported separately, never pooled.
 
+## Added diagnostics (no change to pass/fail rules)
+
+- The analyzer also reports scored flows per checkpoint (L2) and kernel-to-verdict latency. Both are descriptive; the validity gate and success criteria above are unchanged.
+
 ## Engine changes on branch `p18-engine-fixes` (2026-12-26)
 - The kernel checkpoint index selects the model; the watchdog no longer keeps a stale lag; decision history is bounded.
 - The L2 validity gate additionally requires a model decision for at least 95 % of eligible flows (stricter).

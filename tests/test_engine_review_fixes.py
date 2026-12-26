@@ -2,6 +2,7 @@
 
 from ips.engine.engine import IPSEngine, MockBPFBackend
 from ips.engine.schema import load_system_config
+from ips.eval.live_detection import checkpoint_coverage, latency_stats
 
 
 def _engine(history: int = 10000) -> IPSEngine:
@@ -50,3 +51,19 @@ def test_history_is_bounded_and_totals_are_kept(tmp_path):
     record = eng.export_metrics_jsonl(str(tmp_path / "m.jsonl"))
     assert len(eng.decisions_log) == 3
     assert record["decisions_count"] == 5
+
+
+def test_coverage_and_latency_diagnostics():
+    profiles = [{"idx": i, "sizes": [100] * 16} for i in range(3)]
+
+    def dec(idx, k, written, ms):
+        return {"initiator_ip": "10.0.1.4", "initiator_port": 100 + idx, "checkpoint_n": k,
+                "score": 0.0, "verdict_written": written, "kernel_to_verdict_ms": ms}  # fmt: skip
+
+    decisions = [dec(0, 4, "DROP", 1.0), dec(1, 4, "CONTINUE", 3.0), dec(1, 8, "CONTINUE", None)]
+    cov = checkpoint_coverage(profiles, decisions, 100, [4, 8])
+    assert (cov["4"]["scored"], cov["4"]["eligible"]) == (2, 3)
+    assert (cov["8"]["scored"], cov["8"]["eligible"]) == (1, 2)  # flow 0 was dropped at K4
+    rows = {(r["checkpoint"], r["action"]): r for r in latency_stats(decisions)}
+    assert rows[(4, "map_write")]["max"] == 1.0
+    assert rows[(8, "no_write")]["n"] == 0 and rows[(8, "no_write")]["missing"] == 1

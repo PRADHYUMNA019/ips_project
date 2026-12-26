@@ -261,6 +261,9 @@ def simulate_closed_loop_workload(
 
     cfg["system"]["early_n"] = early_n
     cfg["system"]["checkpoints"] = ckpts
+    # flow metrics below read the decision history, so it must hold the whole workload
+    workload_pkts = n_benign_flows * pkts_per_benign_flow + n_attack_flows * pkts_per_attack_flow
+    cfg.setdefault("engine", {})["decisions_history_max"] = max(1, workload_pkts)
     backend = MockBPFBackend(early_n=early_n, checkpoints=ckpts)
     engine = IPSEngine(config=cfg, backend=backend, mode_override=mode, bypass_override=bypass_enabled)
     # Use deterministic fallback reconstruction & threshold separating benign low-MSE from extreme flood/exfil MSE
