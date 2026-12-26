@@ -158,7 +158,7 @@ def main() -> int:
     ap.add_argument("--target", default="10.0.2.10")
     ap.add_argument("--port", type=int, default=9443)
     ap.add_argument("--base-port", type=int, default=20000)
-    ap.add_argument("--concurrency", type=int, default=16)
+    ap.add_argument("--concurrency", type=int, default=4)
     ap.add_argument("--count", type=int, default=20)
     ap.add_argument("--out", help="client/probe results JSON")
     ap.add_argument("--ready-file")

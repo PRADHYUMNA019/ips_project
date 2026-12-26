@@ -42,6 +42,8 @@ benign FPR at most 0.05 in all 3 repetitions. Otherwise the result is reported a
 ## Changes before the first full run
 - 2026-12-26: replay concurrency raised from 4 to 16 flows to shorten L2. Recorded gaps, sample, thresholds, pacing
   (20 new connections per second) and the validity gate are unchanged. Only a `--quick` run had been started.
+- 2026-12-26: reverted to 4. In `--quick` observe runs the exact size/direction fraction was 0.9933 with 4 (partial run,
+  299 flows) and 0.9496 with 16 (397 flows, below the 0.95 gate).
 
 ## What these tests cannot show
 - Replay reproduces sizes, directions and timing over plain TCP, not the original TLS stacks or a real network.
