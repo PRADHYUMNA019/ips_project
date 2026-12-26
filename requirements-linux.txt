@@ -17,6 +17,7 @@ dpkt>=1.9.8
 psutil>=6.0.0
 matplotlib>=3.9.0
 pytest>=8.3.0
+pytest-xdist>=3.6.0
 paho-mqtt>=2.1.0
 cryptography>=43.0.0
 hypothesis>=6.115.0
