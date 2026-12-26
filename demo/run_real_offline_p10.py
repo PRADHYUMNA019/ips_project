@@ -82,13 +82,15 @@ def cluster_bootstrap_fpr_ci(
     if len(uniq_caps) <= 1:
         m = float(np.mean(fp_flags))
         return (round(m, 5), round(m, 5))
-    cap_to_vals = {c: fp_flags[captures == c] for c in uniq_caps}
+    # a resample's mean is (sum of picked captures' positives) / (their flow count); no need to rebuild arrays
+    positives = np.array([fp_flags[captures == c].sum() for c in uniq_caps], dtype=np.float64)
+    counts = np.array([np.count_nonzero(captures == c) for c in uniq_caps], dtype=np.int64)
     rng = np.random.default_rng(seed)
     boot_means = np.empty(n_boot, dtype=np.float64)
     for b in range(n_boot):
         picked = rng.choice(uniq_caps, size=len(uniq_caps), replace=True)
-        pooled = np.concatenate([cap_to_vals[c] for c in picked])
-        boot_means[b] = float(np.mean(pooled)) if len(pooled) > 0 else 0.0
+        idx = np.searchsorted(uniq_caps, picked)
+        boot_means[b] = positives[idx].sum() / counts[idx].sum()
     lo, hi = np.percentile(boot_means, [2.5, 97.5])
     return (round(float(lo), 5), round(float(hi), 5))
 

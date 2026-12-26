@@ -104,13 +104,14 @@ def checkpoint_coverage(profiles: list[dict], decisions: list[dict[str, Any]], b
     return out
 
 
-def engine_facts(d: Path, name: str) -> dict[str, Any]:
+def engine_facts(d: Path, name: str, decisions: list[dict[str, Any]] | None = None) -> dict[str, Any]:
     records = load_jsonl(d / f"{name}_metrics.jsonl")
     last = records[-1] if records else {}
     log = d / f"{name}_engine.log"
     text = log.read_text(encoding="utf-8", errors="replace") if log.exists() else ""
     mode = re.search(r"xdp_mode=(\S+)", text)
-    decisions = load_jsonl(d / f"{name}_telemetry.jsonl")
+    if decisions is None:
+        decisions = load_jsonl(d / f"{name}_telemetry.jsonl")
     return {
         "model_source": last.get("model_source"),
         "xdp_mode": mode.group(1) if mode else None,
@@ -124,11 +125,12 @@ def engine_facts(d: Path, name: str) -> dict[str, Any]:
 
 
 def summarize_benign(d: Path, name: str, taus: dict[str, dict[str, float]]) -> dict[str, Any]:
-    flows = {k: v for k, v in flow_scores(load_jsonl(d / f"{name}_telemetry.jsonl")).items() if k[0] != ATTACKER_IP}
+    decisions = load_jsonl(d / f"{name}_telemetry.jsonl")
+    flows = {k: v for k, v in flow_scores(decisions).items() if k[0] != ATTACKER_IP}
     return {
         "flows_scored": len(flows),
         "flagged": {t: rate(sum(flagged(s, tau) for s in flows.values()), len(flows)) for t, tau in taus.items()},
-        **engine_facts(d, name),
+        **engine_facts(d, name, decisions),
     }
 
 
@@ -159,7 +161,8 @@ def fidelity(profiles: list[dict], events: list[dict[str, Any]], base: int) -> d
 
 def summarize_replay(d: Path, name: str, profiles: list[dict], base: int, taus: dict) -> dict[str, Any]:
     by_port: dict[int, dict[str, float]] = {}
-    for (ip, port, _ts), scores in flow_scores(load_jsonl(d / f"{name}_telemetry.jsonl")).items():
+    decisions = load_jsonl(d / f"{name}_telemetry.jsonl")
+    for (ip, port, _ts), scores in flow_scores(decisions).items():
         if ip == ATTACKER_IP and port is not None and 0 <= port - base < len(profiles):
             by_port.setdefault(port - base, {}).update(scores)
     out: dict[str, Any] = {"fidelity": fidelity(profiles, load_jsonl(d / f"{name}_events.jsonl"), base)}
@@ -180,9 +183,11 @@ def summarize_replay(d: Path, name: str, profiles: list[dict], base: int, taus: 
     client = read_json(d / f"{name}_client.json")
     out["client_completed"] = client.get("completed")
     out["client_total"] = client.get("total")
-    out.update(engine_facts(d, name))
+    out.update(engine_facts(d, name, decisions))
     ckpts = sorted(int(k) for k in next(iter(taus.values())))
-    out["checkpoint_coverage"] = checkpoint_coverage(profiles, load_jsonl(d / f"{name}_telemetry.jsonl"), base, ckpts)
+    out["checkpoint_coverage"] = checkpoint_coverage(profiles, decisions, base, ckpts)
+    # diagnostic only, separate from "valid": did every checkpoint score enough of its eligible flows?
+    out["evidence_complete"] = all(c["coverage"] >= FIDELITY_MIN for c in out["checkpoint_coverage"].values() if c["eligible"])
     # validity also needs the real models and an untouched replay host (Tier-0 must not have fired)
     out["valid"] = bool(
         out["valid"] and out["model_source"] == "manifest" and not out["placeholder_scores"] and out["pkts_dropped_tier0"] == 0
@@ -295,6 +300,7 @@ def markdown(res: dict[str, Any]) -> str:
         lines.append(
             "- scored by checkpoint (diagnostic, not a pass/fail rule): "
             + ", ".join(f"K{k} {c['scored']}/{c['eligible']}" for k, c in x["checkpoint_coverage"].items())
+            + ("" if x["evidence_complete"] else " - INCOMPLETE at one or more checkpoints")
         )
         for t in TAU_KEYS:
             lines += ["", f"| {t} | live | offline (as sent) | offline (original) |", "|---|---|---|---|"]

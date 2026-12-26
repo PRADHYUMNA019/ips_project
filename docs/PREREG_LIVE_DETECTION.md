@@ -65,3 +65,9 @@ benign FPR at most 0.05 in all 3 repetitions. Otherwise the result is reported a
 - L4 and L5 test rule-based mechanisms, not the autoencoder.
 - Flows with fewer than 4 payload packets are never scored and count as not detected.
 - Everything runs on veth interfaces in a VM. The attach mode is recorded from the engine log.
+
+## Speed changes on branch `p19-performance`
+
+- Faster feature building, event decoding and analysis. Outputs were compared with `p18-engine-fixes` and matched; no threshold, model, eBPF or replay setting changed.
+- L2 analysis adds `evidence_complete` (at least 0.95 scored at every checkpoint). It is descriptive and does not change `valid`.
+- The Linux experiment pack now counts a flow per connection (5-tuple plus first packet time), not per 5-tuple.

@@ -101,6 +101,28 @@ def get_feature_names(early_n: int = 12) -> List[str]:
     return cols
 
 
+def _numpy_order_sum(values: List[float]) -> float:
+    """Sum in the order np.sum/np.mean/np.std use, so results match them bit for bit."""
+    if len(values) > 128:  # numpy splits longer lists differently; no window is that long today
+        return float(np.sum(values))
+    if len(values) < 8:
+        return _sum_in_order(values, 0.0)
+    r = list(values[:8])
+    end = len(values) - len(values) % 8
+    for i in range(8, end, 8):
+        for j in range(8):
+            r[j] += values[i + j]
+    total = ((r[0] + r[1]) + (r[2] + r[3])) + ((r[4] + r[5]) + (r[6] + r[7]))
+    return _sum_in_order(values[end:], total)
+
+
+def _sum_in_order(values: List[float], start: float) -> float:
+    """Plain left-to-right addition (the built-in sum() compensates on Python 3.12+, numpy does not)."""
+    for v in values:
+        start += v
+    return start
+
+
 def build_early_vector(sizes: List[int], dirs: List[int], iat_ms_list: List[float], early_n: int = 12) -> np.ndarray:
     """Build a fixed-dimension normalized feature vector for a flow.
 
@@ -113,35 +135,19 @@ def build_early_vector(sizes: List[int], dirs: List[int], iat_ms_list: List[floa
     Returns:
         1D numpy array of float32 features of length 3*N + 8
     """
-    valid_len = min(len(sizes), early_n)
+    n = early_n
+    valid_len = min(len(sizes), n)
+    # one Python list, converted to float32 once (this runs for every live decision)
+    out = [0.0] * (3 * n + 8)
 
-    # 1. Padded and normalized sizes
-    norm_sizes = np.zeros(early_n, dtype=np.float32)
-    for i in range(valid_len):
-        norm_sizes[i] = min(1500.0, float(sizes[i])) / 1500.0
-
-    # 2. Directions
-    norm_dirs = np.zeros(early_n, dtype=np.float32)
-    for i in range(valid_len):
-        norm_dirs[i] = float(dirs[i])
-
-    # 3. Log-IATs (converted to microseconds: us = ms * 1000, scaled by /7.0 and clipped to [0, 1.5])
-    log_iats = np.zeros(early_n - 1, dtype=np.float32)
-    valid_iats = []
-    for i in range(min(len(iat_ms_list), early_n - 1)):
-        iat_us = max(0.0, float(iat_ms_list[i]) * 1000.0)
-        v_raw = math.log10(1.0 + iat_us)
-        log_iats[i] = min(1.5, v_raw / 7.0)
-        valid_iats.append(v_raw)
-
-    # 4. Aggregates
     bytes_up = 0.0
     bytes_down = 0.0
     pkts_up = 0.0
     pkts_down = 0.0
-
     for i in range(valid_len):
         sz = float(sizes[i])
+        out[i] = min(1500.0, sz) / 1500.0  # normalized size
+        out[n + i] = float(dirs[i])  # direction
         if dirs[i] == 0:
             bytes_up += sz
             pkts_up += 1.0
@@ -149,32 +155,31 @@ def build_early_vector(sizes: List[int], dirs: List[int], iat_ms_list: List[floa
             bytes_down += sz
             pkts_down += 1.0
 
+    # Log-IATs (ms -> us, log10, scaled by /7.0 and clipped to [0, 1.5])
+    valid_iats = []
+    for i in range(min(len(iat_ms_list), n - 1)):
+        iat_us = max(0.0, float(iat_ms_list[i]) * 1000.0)
+        v_raw = math.log10(1.0 + iat_us)
+        out[2 * n + i] = min(1.5, v_raw / 7.0)
+        valid_iats.append(v_raw)
+
     total_bytes = bytes_up + bytes_down
-    frac_upstream = (bytes_up / total_bytes) if total_bytes > 0 else 0.5
+    count = len(valid_iats)
+    mean_log_iat = _numpy_order_sum(valid_iats) / count if count else 0.0
+    std_log_iat = math.sqrt(_numpy_order_sum([(v - mean_log_iat) * (v - mean_log_iat) for v in valid_iats]) / count) if count else 0.0
 
-    mean_log_iat = float(np.mean(valid_iats)) if valid_iats else 0.0
-    std_log_iat = float(np.std(valid_iats)) if valid_iats else 0.0
-
-    first_payload_size = (min(1500.0, float(sizes[0])) / 1500.0) if valid_len > 0 else 0.0
-    norm_valid_len = float(valid_len) / float(early_n)
-
-    aggregates = np.array(
-        [
-            min(1.5, bytes_up / 15000.0),
-            min(1.5, bytes_down / 15000.0),
-            pkts_up / float(early_n),
-            pkts_down / float(early_n),
-            frac_upstream,
-            min(1.5, mean_log_iat / 7.0),  # normalized by log10(10^7 us = 10s), clipped at 1.5
-            min(1.5, std_log_iat / 3.0),
-            first_payload_size,
-            norm_valid_len,
-        ],
-        dtype=np.float32,
+    out[3 * n - 1 :] = (
+        min(1.5, bytes_up / 15000.0),
+        min(1.5, bytes_down / 15000.0),
+        pkts_up / float(n),
+        pkts_down / float(n),
+        (bytes_up / total_bytes) if total_bytes > 0 else 0.5,
+        min(1.5, mean_log_iat / 7.0),  # normalized by log10(10^7 us = 10s), clipped at 1.5
+        min(1.5, std_log_iat / 3.0),
+        (min(1500.0, float(sizes[0])) / 1500.0) if valid_len > 0 else 0.0,
+        float(valid_len) / float(n),
     )
-
-    vec = np.concatenate([norm_sizes, norm_dirs, log_iats, aggregates])
-    return vec
+    return np.array(out, dtype=np.float32)
 
 
 def assert_no_forbidden_features(feature_names: List[str]):
@@ -214,22 +219,86 @@ def recompute_early_matrix_for_k(df, k: int) -> np.ndarray:
     if all(c in df.columns for c in feat_cols_k) and f"size_{k}" not in df.columns and "log_iat_0" in df.columns:
         return df[feat_cols_k].to_numpy(dtype=np.float32)
 
-    has_log_iat = "log_iat_0" in df.columns
+    if "log_iat_0" in df.columns:
+        return _rebuild_normalized(df, k)
+
     rows = []
     for _, row in df.iterrows():
         raw_vlen = int(row.get("raw_valid_len", k)) if "raw_valid_len" in row and not np.isnan(row["raw_valid_len"]) else k
         vlen = min(raw_vlen, k)
-        if has_log_iat:
-            sizes = [int(round(float(row.get(f"size_{i}", 0.0)) * 1500.0)) for i in range(vlen)]
-            dirs = [int(round(float(row.get(f"dir_{i}", 0.0)))) for i in range(vlen)]
-            iats_ms = [max(0.0, (10.0 ** (float(row.get(f"log_iat_{i}", 0.0)) * 7.0) - 1.0) / 1000.0) for i in range(max(0, vlen - 1))]
-        else:
-            sizes = [int(row[f"size_{i}"]) for i in range(vlen) if f"size_{i}" in row]
-            dirs = [int(row.get(f"dir_{i}", 0)) for i in range(len(sizes))]
-            iats_ms = [float(row.get(f"iat_{i}", 0.0)) for i in range(max(0, len(sizes) - 1))]
+        sizes = [int(row[f"size_{i}"]) for i in range(vlen) if f"size_{i}" in row]
+        dirs = [int(row.get(f"dir_{i}", 0)) for i in range(len(sizes))]
+        iats_ms = [float(row.get(f"iat_{i}", 0.0)) for i in range(max(0, len(sizes) - 1))]
         rows.append(build_early_vector(sizes, dirs, iats_ms, early_n=k))
 
     return np.array(rows, dtype=np.float32) if rows else np.zeros((0, 3 * k + 8), dtype=np.float32)
+
+
+_pow10 = np.frompyfunc(lambda e: 10.0**e, 1, 1)
+_log10 = np.frompyfunc(math.log10, 1, 1)
+
+
+def _rebuild_normalized(df, k: int) -> np.ndarray:
+    """Column-wise version of rebuilding each row with build_early_vector from already-normalized features."""
+    m = len(df)
+    out = np.zeros((m, 3 * k + 8), dtype=np.float32)
+    if m == 0:
+        return out
+
+    def matrix(prefix: str, width: int) -> np.ndarray:
+        cols = [df[f"{prefix}_{i}"].to_numpy(dtype=np.float64) if f"{prefix}_{i}" in df.columns else np.zeros(m) for i in range(width)]
+        return np.column_stack(cols) if cols else np.zeros((m, 0))
+
+    if "raw_valid_len" in df.columns:
+        raw = df["raw_valid_len"].to_numpy(dtype=np.float64)
+        vlen = np.clip(np.where(np.isnan(raw), k, np.trunc(raw)), 0, k).astype(np.int64)
+    else:
+        vlen = np.full(m, k, dtype=np.int64)
+    active = np.arange(k) < vlen[:, None]
+    n_iat = np.maximum(vlen - 1, 0)
+    iat_active = np.arange(k - 1) < n_iat[:, None]
+
+    size_n, dir_n, log_n = matrix("size", k), matrix("dir", k), matrix("log_iat", k - 1)
+    if not (np.isfinite(size_n[active]).all() and np.isfinite(dir_n[active]).all()):
+        raise ValueError("non-finite size_/dir_ value inside a flow's valid window")
+    sizes = np.where(active, np.rint(np.nan_to_num(size_n) * 1500.0), 0.0)
+    dirs = np.where(active, np.rint(np.nan_to_num(dir_n)), 0.0)
+
+    # undo the log scaling, then apply it again exactly as build_early_vector does
+    # Python's own ** and log10, element by element: numpy's versions can differ in the last bit
+    ms = (np.asarray(_pow10(log_n * 7.0), dtype=np.float64) - 1.0) / 1000.0
+    ms = np.where(ms > 0.0, ms, 0.0)
+    v_raw = np.where(iat_active, np.asarray(_log10(1.0 + ms * 1000.0), dtype=np.float64), 0.0)
+
+    capped = np.minimum(1500.0, sizes)
+    up = active & (dirs == 0)
+    down = active & (dirs != 0)
+    bytes_up = np.where(up, sizes, 0.0).sum(axis=1)
+    bytes_down = np.where(down, sizes, 0.0).sum(axis=1)
+    total = bytes_up + bytes_down
+
+    mean = np.zeros(m)
+    std = np.zeros(m)
+    for count in np.unique(n_iat[n_iat > 0]):  # same length together, so numpy sums exactly as per row
+        sel = n_iat == count
+        block = np.ascontiguousarray(v_raw[sel, :count])
+        mean[sel] = block.mean(axis=1)
+        std[sel] = block.std(axis=1)
+
+    out[:, :k] = capped / 1500.0
+    out[:, k : 2 * k] = dirs
+    out[:, 2 * k : 3 * k - 1] = np.where(iat_active, np.minimum(1.5, v_raw / 7.0), 0.0)
+    agg = 3 * k - 1
+    out[:, agg + 0] = np.minimum(1.5, bytes_up / 15000.0)
+    out[:, agg + 1] = np.minimum(1.5, bytes_down / 15000.0)
+    out[:, agg + 2] = up.sum(axis=1) / float(k)
+    out[:, agg + 3] = down.sum(axis=1) / float(k)
+    out[:, agg + 4] = np.where(total > 0, bytes_up / np.where(total > 0, total, 1.0), 0.5)
+    out[:, agg + 5] = np.minimum(1.5, mean / 7.0)
+    out[:, agg + 6] = np.minimum(1.5, std / 3.0)
+    out[:, agg + 7] = np.where(vlen > 0, capped[:, 0] / 1500.0, 0.0)
+    out[:, agg + 8] = vlen / float(k)
+    return out
 
 
 def build_valid_mask_matrix(x: np.ndarray, expected_early_n: int | None = None) -> np.ndarray:
@@ -266,17 +335,11 @@ def build_valid_mask_matrix(x: np.ndarray, expected_early_n: int | None = None) 
             f"max={np.nanmax(norm_vlens):.4f})."
         )
 
+    lengths = np.clip(np.rint(norm_vlens.astype(np.float64) * early_n), 0, early_n).astype(np.int64)
+    active = np.arange(early_n) < lengths[:, None]
     mask = np.ones((b, d), dtype=np.float32)
-    for idx in range(b):
-        vlen = int(round(float(norm_vlens[idx]) * early_n))
-        vlen = max(0, min(early_n, vlen))
-        if vlen < early_n:
-            # Mask out padded sizes: vlen .. early_n - 1
-            mask[idx, vlen:early_n] = 0.0
-            # Mask out padded dirs: early_n + vlen .. 2*early_n - 1
-            mask[idx, early_n + vlen : 2 * early_n] = 0.0
-            # Mask out padded log_iats: 2*early_n + max(0, vlen-1) .. 3*early_n - 2
-            valid_iats = max(0, vlen - 1)
-            mask[idx, 2 * early_n + valid_iats : 3 * early_n - 1] = 0.0
+    mask[:, :early_n] = active  # sizes
+    mask[:, early_n : 2 * early_n] = active  # dirs
+    mask[:, 2 * early_n : 3 * early_n - 1] = active[:, 1:]  # log_iats: one fewer than packets
 
     return mask[0] if is_1d else mask

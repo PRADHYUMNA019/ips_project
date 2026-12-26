@@ -73,13 +73,15 @@ def percentile(values: list[float], q: float) -> float | None:
 
 
 def _flow_key(dec: dict[str, Any]) -> tuple[Any, ...]:
-    return (dec.get("ip_a"), dec.get("port_a"), dec.get("ip_b"), dec.get("port_b"), dec.get("proto", "TCP"))
+    # first_ts_ns separates two connections that reused the same ports
+    five = (dec.get("ip_a"), dec.get("port_a"), dec.get("ip_b"), dec.get("port_b"), dec.get("proto", "TCP"))
+    return (*five, dec.get("first_ts_ns"))
 
 
 def summarize_decisions(decisions: list[dict[str, Any]], attacker_ip: str | None = None) -> dict[str, Any]:
     """Aggregate engine decision records into per-flow outcomes.
 
-    A flow is the engine's canonical 5-tuple. If attacker_ip is given, only flows initiated by that IP are
+    A flow is one connection: the engine's canonical 5-tuple plus its first packet time. If attacker_ip is given, only flows initiated by that IP are
     counted (the attack run); otherwise every flow is counted (the benign run).
     A flow is FLAGGED if any of its decisions has is_anomaly=True, DROPPED if any verdict_written is DROP/DROP_STICKY.
     Only flows that reached at least one checkpoint have a decision; shorter flows are not evaluated by design.

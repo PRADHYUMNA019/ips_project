@@ -357,9 +357,9 @@ def event_to_dict(ev: Any) -> Dict[str, Any]:
         "total_bytes": int(ev.total_bytes),
         "first_ts_ns": int(ev.first_ts_ns),
         "last_ts_ns": int(ev.last_ts_ns),
-        "sizes": [int(ev.sizes[i]) for i in range(vlen)],
-        "dirs": [int(ev.dirs[i]) for i in range(vlen)],
-        "iat_ns": [int(ev.iat_ns[i]) for i in range(iat_count)],
+        "sizes": ev.sizes[:vlen],  # slicing a ctypes array returns a list of ints in one step
+        "dirs": ev.dirs[:vlen],
+        "iat_ns": ev.iat_ns[:iat_count],
     }
 
 

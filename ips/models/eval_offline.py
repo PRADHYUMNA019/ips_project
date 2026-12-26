@@ -16,6 +16,7 @@ import argparse
 import json
 import logging
 import os
+from functools import lru_cache
 import pickle
 import sys
 from typing import Any, Dict, List, Optional
@@ -74,12 +75,19 @@ def evaluate_scores(y_true: np.ndarray, scores: np.ndarray, thresholds_dict: Dic
     return metrics
 
 
+@lru_cache(maxsize=32)
+def _onnx_session(path: str, mtime_ns: int, size: int) -> tuple:
+    """One session per model file; a re-exported file (new mtime or size) gets a new one."""
+    sess = ort.InferenceSession(path, providers=["CPUExecutionProvider"])
+    return sess, sess.get_inputs()[0].name
+
+
 def score_onnx_model(onnx_path: str, X: np.ndarray) -> np.ndarray:
     """Compute masked per-sample reconstruction MSE over positions < valid_len (C1) using an ONNX model."""
     mask = build_valid_mask_matrix(X)
     x_masked = (X.astype(np.float32) * mask)
-    sess = ort.InferenceSession(onnx_path, providers=["CPUExecutionProvider"])
-    inp_name = sess.get_inputs()[0].name
+    stat = os.stat(onnx_path)
+    sess, inp_name = _onnx_session(os.path.abspath(onnx_path), stat.st_mtime_ns, stat.st_size)
     out = sess.run(None, {inp_name: x_masked})[0]
     sq_err = ((x_masked - out) ** 2) * mask
     denom = np.maximum(1.0, mask.sum(axis=1))
