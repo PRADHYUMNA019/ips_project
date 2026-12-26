@@ -44,6 +44,8 @@ benign FPR at most 0.05 in all 3 repetitions. Otherwise the result is reported a
   (20 new connections per second) and the validity gate are unchanged. Only a `--quick` run had been started.
 - 2026-12-26: reverted to 4. In `--quick` observe runs the exact size/direction fraction was 0.9933 with 4 (partial run,
   299 flows) and 0.9496 with 16 (397 flows, below the 0.95 gate).
+- 2026-12-26: before the first full run, L1 shortened from 300 s to 120 s and each L3 attack from 90 s to 45 s per
+  repetition, to save time. Both phases are report-only (no pass mark). Three repetitions are kept.
 
 ## What these tests cannot show
 - Replay reproduces sizes, directions and timing over plain TCP, not the original TLS stacks or a real network.

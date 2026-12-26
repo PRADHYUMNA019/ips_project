@@ -30,7 +30,7 @@ TLS_PORT, REPLAY_PORT, IPERF_PORT = 8883, 9443, 5201
 FAMILIES = ("a1_flood", "a2_slowloris", "a3_c2_beacon", "a4_exfiltration", "a5_bruteforce")
 PHASES = ("L1", "L2", "L3", "L4", "L5", "L6")
 
-FULL = {"reps": 3, "fleet_s": 300, "attack_s": 90, "flood_s": 30, "beacon_s": 200, "iperf_s": 15}
+FULL = {"reps": 3, "fleet_s": 120, "attack_s": 45, "flood_s": 30, "beacon_s": 200, "iperf_s": 15}
 QUICK = {"reps": 1, "fleet_s": 60, "attack_s": 25, "flood_s": 10, "beacon_s": 200, "iperf_s": 5}
 
 
