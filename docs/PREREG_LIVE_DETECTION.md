@@ -39,6 +39,10 @@ match the sent sizes and directions exactly, the engine must report the frozen m
 at least 0.95 in all 3 repetitions. Detection is only described as working if live C2 recall is at least 0.80 and live
 benign FPR at most 0.05 in all 3 repetitions. Otherwise the result is reported as it is.
 
+## Changes before the first full run
+- 2026-12-26: replay concurrency raised from 4 to 16 flows to shorten L2. Recorded gaps, sample, thresholds, pacing
+  (20 new connections per second) and the validity gate are unchanged. Only a `--quick` run had been started.
+
 ## What these tests cannot show
 - Replay reproduces sizes, directions and timing over plain TCP, not the original TLS stacks or a real network.
 - The replayed flows come from the same public testbed family as the training data: within-domain, not zero-day in the wild.
