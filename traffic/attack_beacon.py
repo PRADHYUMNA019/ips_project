@@ -5,10 +5,13 @@ Usage: sudo ip netns exec attacker python3 traffic/attack_beacon.py [interval_ms
 Defaults: 20 ms interval for 120 s.
 """
 
+import os
 import ssl
 import socket
 import sys
 import time
+
+sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
 INTERVAL_MS = float(sys.argv[1]) if len(sys.argv) > 1 else 20.0
 DURATION_S = float(sys.argv[2]) if len(sys.argv) > 2 else 120.0
@@ -31,7 +34,7 @@ ctx.verify_mode = ssl.CERT_NONE
 try:
     raw = socket.create_connection(SERVER, timeout=5)
     tls = ctx.wrap_socket(raw, server_hostname=SERVER[0])
-    raw.settimeout(0.25)  # 250ms read timeout for server echo
+    tls.settimeout(0.25)  # 250ms read timeout for server echo
     print(f"\033[32m[beacon] Established TLS 1.3/1.2 tunnel to C2 server {SERVER}\033[0m")
     print("[beacon] Beginning periodic transmission. Observing gateway inline enforcement...\n")
 except Exception as e:

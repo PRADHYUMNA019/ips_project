@@ -19,7 +19,7 @@ pct = lambda p: times[min(len(times) - 1, int(len(times) * p))]
 print(f"{pct(.5):.3f},{pct(.95):.3f},{pct(.99):.3f}")
 PY
 )
-  MBPS=$(sudo ip netns exec sensor-01 iperf3 -c 10.0.2.10 -t 5 2>/dev/null | awk '/sender/ {print $7}')
+  MBPS=$(sudo ip netns exec sensor-01 iperf3 -c 10.0.2.10 -t 5 -f m 2>/dev/null | awk '/sender/ {print $7}')
   echo "$i,$LAT,${MBPS:-0}" >> "$OUT"
 done
 echo "[OK] $OUT"

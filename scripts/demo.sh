@@ -1,13 +1,17 @@
 #!/usr/bin/env bash
 # scripts/demo.sh — System Demonstration (Automated Infrastructure & Live Run)
 set -u
+# observe by default: in enforce mode the models also block most simulated benign devices
+DEMO_MODE="${DEMO_MODE:-observe}"
 cd "$(dirname "$0")/.."
 # shellcheck source=scripts/lib_common.sh
 source ./scripts/lib_common.sh
 mkdir -p results/logs results/csv
 
 cleanup() {
-    pkill -f "benign_iot_generator.py" 2>/dev/null || true
+    sudo pkill -f "benign_iot_generator.py" 2>/dev/null || true
+    sudo pkill -TERM -f "python3 -m ips.engine" 2>/dev/null || true  # engine detaches XDP on SIGTERM
+    sudo pkill -f "traffic/tls_server.py" 2>/dev/null || true
 }
 trap cleanup EXIT
 
@@ -64,7 +68,7 @@ echo -e "\n  \033[32m[OK] Fast-path kernel enforcement verified. Detached baseli
 
 echo -e "\n\033[1;33m>>> [STAGE 5/6] Automated Two-Tier Inline IPS Closed-Loop Live Run (v2 Engine) <<<\033[0m"
 echo -e "  [1] Starting IPS Closed-Loop Engine v2 (ips.engine) in host gateway namespace..."
-sudo python3 -m ips.engine --config configs/system.yaml --mode enforce > results/logs/engine.log 2>&1 &
+sudo python3 -m ips.engine --config configs/system.yaml --mode "$DEMO_MODE" > results/logs/engine.log 2>&1 &
 ENGINE_PID=$!
 sleep 2.5
 
@@ -74,7 +78,7 @@ if ! ps -p "$ENGINE_PID" >/dev/null 2>&1; then
 else
     echo -e "  \033[32m[OK] Engine v2 online (PID: $ENGINE_PID). XDP attached to v-lan-gw and v-wan-gw.\033[0m"
     echo -e "  [2] Launching TLS Attack Traffic from Attacker (10.0.1.4)..."
-    echo -e "      (Watch early payload packets 1..12 trigger EARLY_FLOW, then packet 13+ get dropped by verdict_map)\n"
+    echo -e "      (Flows are scored at payload packets 4, 8 and 16; packets are dropped only if DEMO_MODE=enforce)\n"
     sudo ip netns exec attacker python3 traffic/attack_beacon.py 20 5 || true
 
     echo -e "\n  [3] Real-Time Telemetry from IPS Engine v2:"
@@ -87,8 +91,8 @@ else
     echo -e "\033[90m----------------------------------------------------------------------------------------\033[0m"
 
     # Cleanly stop background engine
-    sudo kill -SIGINT "$ENGINE_PID" >/dev/null 2>&1 || true
-    sleep 1
+    sudo pkill -TERM -f "python3 -m ips.engine" >/dev/null 2>&1 || true
+    wait "$ENGINE_PID" 2>/dev/null || true
 fi
 
 echo -e "\n\033[1;32m========================================================================================\033[0m"

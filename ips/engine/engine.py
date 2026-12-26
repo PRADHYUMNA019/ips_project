@@ -1028,10 +1028,10 @@ def run_cli():
                 ev_dict["lan_ifindex"] = lan_idx
                 ev_dict["wan_ifindex"] = wan_idx
                 ev_dict["ingress_ifindexes"] = [lan_idx if int(d) == 0 else wan_idx for d in ev_dict.get("dirs", [])]
+            dec = engine.handle_early_flow_event(ev_dict)  # verdict is written before any logging
             if ev_fp:
                 ev_fp.write(json.dumps(ev_dict) + "\n")
                 ev_fp.flush()
-            dec = engine.handle_early_flow_event(ev_dict)
             tel_fp.write(json.dumps(dec) + "\n")
             tel_fp.flush()
             return 0

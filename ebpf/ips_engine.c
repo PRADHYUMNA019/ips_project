@@ -121,7 +121,7 @@ BPF_TABLE("lru_hash", __u32, struct tier0_bucket, tier0_map, 1024);
 BPF_ARRAY(cfg_map, struct cfg_entry, 1);
 BPF_PERCPU_ARRAY(stats_map, struct stats_entry, 1);
 BPF_PERCPU_ARRAY(scratch_map, struct flow_record, 1);
-BPF_RINGBUF_OUTPUT(events, 1 << 16); // 64 KB ring buffer
+BPF_RINGBUF_OUTPUT(events, 16); // argument is 4 KiB pages, not bytes: 16 pages = 64 KiB
 
 static __always_inline int check_tier0_syn(__u32 src_ip, __u64 now_ns,
                                            struct cfg_entry *cfg,

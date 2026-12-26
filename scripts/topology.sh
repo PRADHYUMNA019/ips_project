@@ -127,6 +127,7 @@ teardown() {
               iot1-gw iot2-gw attacker-gw srv-gw; do
     ip link del "$link" 2>/dev/null || true
   done
+  iptables -D FORWARD -j ACCEPT >/dev/null 2>&1 || true  # the rule create() inserted
   echo "[OK] topology down"
 }
 

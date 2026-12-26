@@ -46,6 +46,9 @@ benign FPR at most 0.05 in all 3 repetitions. Otherwise the result is reported a
   299 flows) and 0.9496 with 16 (397 flows, below the 0.95 gate).
 - 2026-12-26: before the first full run, L1 shortened from 300 s to 120 s and each L3 attack from 90 s to 45 s per
   repetition, to save time. Both phases are report-only (no pass mark). Three repetitions are kept.
+- 2026-12-26 (branch `p17-review-fixes`): kernel ring buffer reduced from 65536 pages to 16 pages (64 KiB), verdict now
+  written before the raw-event log, TLS server handshake moved off the accept loop. Runs made with and without these
+  changes are reported separately, never pooled.
 
 ## What these tests cannot show
 - Replay reproduces sizes, directions and timing over plain TCP, not the original TLS stacks or a real network.

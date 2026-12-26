@@ -153,6 +153,18 @@ def handle_client(conn, addr):
         conn.close()
 
 
+def serve_tls(ctx, raw, addr):
+    raw.settimeout(10)  # a stalled handshake must not hold its thread forever
+    try:
+        conn = ctx.wrap_socket(raw, server_side=True)
+    except OSError as e:
+        logger.debug(f"[{addr}] Handshake failed: {e}")
+        raw.close()
+        return
+    conn.settimeout(None)
+    handle_client(conn, addr)
+
+
 def main():
     ensure_certs()
     ctx = ssl.SSLContext(ssl.PROTOCOL_TLS_SERVER)
@@ -163,11 +175,10 @@ def main():
     sock.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
     sock.bind((HOST, PORT))
     sock.listen(50)
-    tls = ctx.wrap_socket(sock, server_side=True)
     logger.info(f"TLS server listening on {HOST}:{PORT}")
     while True:
-        conn, addr = tls.accept()
-        threading.Thread(target=handle_client, args=(conn, addr), daemon=True).start()
+        raw, addr = sock.accept()
+        threading.Thread(target=serve_tls, args=(ctx, raw, addr), daemon=True).start()
 
 
 if __name__ == "__main__":
