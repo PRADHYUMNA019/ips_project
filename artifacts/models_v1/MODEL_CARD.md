@@ -1,7 +1,7 @@
 # Model Card — Progressive Early-Flow INT8 Autoencoders (`artifacts/models_v1/MODEL_CARD.md`)
 
 ## 1. Model Summary & Provenance
-- **Architecture**: Three progressive checkpoint `EarlyFlowAutoencoder` MLPs (`3k+8 -> 32 -> 12 -> 32 -> 3k+8` with masked MSE over active slots `< valid_len`), exported to ONNX (`opset 17`) and dynamically quantized to `QUInt8` (`INT8`).
+- **Architecture**: Three progressive checkpoint `EarlyFlowAutoencoder` MLPs (`3k+8 -> 32 -> 16 -> 8 -> 16 -> 32 -> 3k+8` with masked MSE over active slots `< valid_len`), exported to ONNX (`opset 17`) and dynamically quantized to `QUInt8` (`INT8`).
   - `ae_ckpt_k4_int8.onnx`: `k = 4`, `input_dim = 20` (`12.43 KiB`)
   - `ae_ckpt_k8_int8.onnx`: `k = 8`, `input_dim = 32` (`13.23 KiB`)
   - `ae_ckpt_k16_int8.onnx`: `k = 16`, `input_dim = 56` (`14.82 KiB`)

@@ -9,6 +9,7 @@ Implements:
 """
 from typing import Any, Dict, List, Optional, Tuple
 import numpy as np
+from ips.explain import explain_anomaly  # noqa: F401  (re-exported for existing callers)
 from ips.features import build_valid_mask_matrix
 
 # PyTorch will be imported dynamically when available or at module level
@@ -169,16 +170,3 @@ class KitsuneStyleEnsemble:
 
         # Weighted combination or maximum
         return np.maximum.reduce([e1, e2, e3, e4])
-
-
-def explain_anomaly(sq_errors_row: np.ndarray, feature_names: List[str], top_k: int = 3) -> List[Dict[str, Any]]:
-    """Return top-k contributing features for an alert explanation."""
-    top_indices = np.argsort(sq_errors_row)[::-1][:top_k]
-    explanations = []
-    for idx in top_indices:
-        explanations.append({
-            "feature": feature_names[idx] if idx < len(feature_names) else f"feat_{idx}",
-            "squared_error": float(sq_errors_row[idx]),
-        })
-    return explanations
-

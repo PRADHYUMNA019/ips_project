@@ -25,7 +25,7 @@ import signal
 import socket
 import sys
 import time
-from collections import OrderedDict
+from collections import OrderedDict, deque
 from typing import Any, Dict, List, Optional, Tuple
 import numpy as np
 import yaml
@@ -37,7 +37,7 @@ sys.path.insert(0, REPO_DIR)
 
 from ips.drift.periodicity import SlowC2Tracker
 from ips.features import build_early_vector, get_feature_names, build_valid_mask_matrix
-from ips.models.autoencoder import explain_anomaly
+from ips.explain import explain_anomaly
 from ips.engine.schema import (
     SCHEMA_VERSION,
     VERDICT_NONE,
@@ -467,7 +467,11 @@ class IPSEngine:
                 verdict_map_max=int(sys_cfg.get("verdict_map_max", 4096)),
             )
         )
-        self.decisions_log: List[Dict[str, Any]] = []
+        history = max(1, int(eng_cfg.get("decisions_history_max", 10000)))
+        self.decisions_log: deque = deque(maxlen=history)  # recent decisions only; totals are counted below
+        self.decisions_total = 0
+        self.anomalies_total = 0
+        self.verdict_counts: Dict[str, int] = {}
         self.watchdog_log: List[Dict[str, Any]] = []
         self.load_warnings: List[str] = []
         self.schema_mismatch_reasons: List[str] = []
@@ -737,6 +741,7 @@ class IPSEngine:
                - Else (intermediate checkpoint k < N_K with benign score): write nothing ('CONTINUE')
           4. Record time_to_verdict_ms and payload_packets_at_verdict (B1)
         """
+        live = now_ns is None  # only then is now_ns on the same clock as the kernel timestamps
         if now_ns is None:
             now_ns = time.monotonic_ns()
 
@@ -749,8 +754,14 @@ class IPSEngine:
         dirs = ev_dict["dirs"]
         iat_ns = ev_dict.get("iat_ns", [])
         vlen = int(ev_dict.get("valid_len", len(sizes)))
-        k_win = vlen if vlen in self.checkpoints else self.early_n
-        ckpt_idx = int(ev_dict.get("checkpoint_idx", self.checkpoints.index(k_win) if k_win in self.checkpoints else 0))
+        # A retried checkpoint arrives with more packets than its window (e.g. index 0 with 5 packets), so the
+        # kernel's checkpoint index, not the packet count, selects the model.
+        idx = int(ev_dict.get("checkpoint_idx", -1))
+        if 0 <= idx < len(self.checkpoints) and vlen >= self.checkpoints[idx]:
+            ckpt_idx, k_win = idx, self.checkpoints[idx]
+        else:
+            k_win = vlen if vlen in self.checkpoints else self.early_n
+            ckpt_idx = int(ev_dict.get("checkpoint_idx", self.checkpoints.index(k_win) if k_win in self.checkpoints else 0))
 
         fk = make_flow_key(
             ev_dict["ip_a"],
@@ -776,16 +787,11 @@ class IPSEngine:
             self._seen_flow_checkpoints.popitem(last=False)
         self._seen_flow_checkpoints[dedup_key] = now_ns
 
-        self.observe_tier2(ev_dict, fk)
-
         iat_ms = [float(x) / 1e6 for x in iat_ns[: max(0, k_win - 1)]]
         vec = build_early_vector(sizes[:k_win], dirs[:k_win], iat_ms, early_n=k_win)
         feat_names_k = get_feature_names(k_win)
 
         score, recon, infer_ms = self.score_vector(vec, ckpt_n=k_win)
-        sq_errors = (vec - recon) ** 2
-        top_features = explain_anomaly(sq_errors, feat_names_k, top_k=3)
-
         init_ip = ev_dict.get("initiator_ip", ev_dict["ip_a"])
         dev_class = self.ip_to_class.get(init_ip, "global")
         # If self.threshold was explicitly overridden after init by caller/test, honour it; else use ckpt_thresholds
@@ -814,7 +820,13 @@ class IPSEngine:
             elif not is_final_checkpoint:
                 verdict_written = "CONTINUE"
 
+        # Everything below runs after the verdict is in the kernel map.
+        lat_ms = (time.monotonic_ns() - last_ts) / 1e6 if live and "last_ts_ns" in ev_dict else -1.0
+        self.observe_tier2(ev_dict, fk)
+        top_features = explain_anomaly((vec - recon) ** 2, feat_names_k, top_k=3)
+
         decision = {
+            "kernel_to_verdict_ms": round(lat_ms, 3) if 0.0 <= lat_ms < 60_000.0 else None,
             "timestamp_ns": now_ns,
             "ip_a": ev_dict["ip_a"],
             "port_a": int(ev_dict["port_a"]),
@@ -842,6 +854,9 @@ class IPSEngine:
             "top_3_features": top_features,
         }
         self.decisions_log.append(decision)
+        self.decisions_total += 1
+        self.anomalies_total += int(is_anomaly)
+        self.verdict_counts[verdict_written] = self.verdict_counts.get(verdict_written, 0) + 1
         return decision
 
     def step_watchdog(self, now_s: Optional[float] = None) -> Dict[str, Any]:
@@ -883,6 +898,7 @@ class IPSEngine:
 
         self.last_watchdog_s = now_s
         self.last_stats = dict(cur_stats)
+        lag_ms, self.last_lag_ms = self.last_lag_ms, 0.0  # shedding stops events, so a stale lag must not persist
 
         entry = {
             "timestamp_s": round(now_s, 3),
@@ -890,7 +906,7 @@ class IPSEngine:
             "action": action,
             "rb_fail_rate_per_s": round(rb_fail_rate, 2),
             "event_rate_per_s": round(event_rate, 2),
-            "last_lag_ms": round(self.last_lag_ms, 2),
+            "last_lag_ms": round(lag_ms, 2),
             "stats": cur_stats,
         }
         self.watchdog_log.append(entry)
@@ -899,11 +915,6 @@ class IPSEngine:
     def export_metrics_jsonl(self, out_path: str, extra: Optional[Dict[str, Any]] = None) -> Dict[str, Any]:
         """Export structured user-space + fast-path engine metrics as a JSON Lines record (P10.5 §5.1)."""
         infer_vals = [float(d["inference_ms"]) for d in self.decisions_log if "inference_ms" in d]
-        verdict_counts: Dict[str, int] = {}
-        for d in self.decisions_log:
-            vw = str(d.get("verdict_written", "NONE"))
-            verdict_counts[vw] = verdict_counts.get(vw, 0) + 1
-
         record: Dict[str, Any] = {
             "schema_version": SCHEMA_VERSION,
             "timestamp_ns": time.monotonic_ns(),
@@ -911,9 +922,9 @@ class IPSEngine:
             "bypass_enabled": self.bypass_enabled,
             "checkpoints": list(self.checkpoints),
             "shed_active": self.shed_active,
-            "decisions_count": len(self.decisions_log),
-            "anomalies_detected": sum(1 for d in self.decisions_log if d.get("is_anomaly")),
-            "verdict_counts": verdict_counts,
+            "decisions_count": self.decisions_total,
+            "anomalies_detected": self.anomalies_total,
+            "verdict_counts": dict(self.verdict_counts),
             "dedup_skipped_count": self.dedup_skipped_count,
             "schema_mismatch_count": self.schema_mismatch_count,
             "mean_inference_ms": round(float(np.mean(infer_vals)), 4) if infer_vals else 0.0,

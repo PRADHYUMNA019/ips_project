@@ -301,7 +301,7 @@ def simulate_closed_loop_workload(
 
     st = backend.get_stats()
     drop_ttl_s = float(cfg.get("system", {}).get("drop_ttl_s", 60.0))
-    flow_metrics = evaluate_flow_decisions(engine.decisions_log, attacker_ips=["10.0.1.4"], drop_ttl_s=drop_ttl_s)
+    flow_metrics = evaluate_flow_decisions(list(engine.decisions_log), attacker_ips=["10.0.1.4"], drop_ttl_s=drop_ttl_s)
     first_verdict_n = (
         int(round(flow_metrics["mean_payload_pkts_at_verdict"])) if flow_metrics["mean_payload_pkts_at_verdict"] > 0 else ckpts[0]
     )
@@ -326,7 +326,7 @@ def simulate_closed_loop_workload(
         "bypass_fraction": round(st["pkts_bypassed"] / pkts_seen, 4),
         "pkts_dropped_verdict": st["pkts_dropped_verdict"],
         "events_emitted": st["events_emitted"],
-        "userspace_inferences": len(engine.decisions_log),
+        "userspace_inferences": engine.decisions_total,
         "rss_mb": round(rss_mb, 2),
         **flow_metrics,
         **leak_metrics,

@@ -105,7 +105,9 @@ def summarize_replay(d: Path, name: str, profiles: list[dict], base: int, taus: 
             by_port.setdefault(port - base, {}).update(scores)
     out: dict[str, Any] = {"fidelity": fidelity(profiles, load_jsonl(d / f"{name}_events.jsonl"), base)}
     fid = out["fidelity"]
-    out["valid"] = fid["coverage"] >= FIDELITY_MIN and fid["exact_size_dir_fraction"] >= FIDELITY_MIN
+    scored = sum(1 for p in profiles if len(p["sizes"]) >= 4 and by_port.get(p["idx"]))
+    fid["scored_fraction"] = scored / fid["eligible_flows"] if fid["eligible_flows"] else 0.0
+    out["valid"] = min(fid["coverage"], fid["exact_size_dir_fraction"], fid["scored_fraction"]) >= FIDELITY_MIN
     for tname, tau in taus.items():
         res: dict[str, Any] = {}
         for cls, label in ((1, "c2_recall"), (0, "benign_fpr")):
