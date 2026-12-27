@@ -29,6 +29,7 @@ SLACK_S = 5.0
 # New connections per second from the client. Must stay under the Tier-0 SYN limit (50/s, burst 100 in
 # configs/system.yaml), or the kernel blocks the replaying host for 30 s and the run measures the limiter instead.
 MAX_NEW_PER_S = 20.0
+CHECKPOINTS = (4, 8, 16)  # payload-packet counts at which the kernel reports a flow (configs/system.yaml)
 
 
 class Pacer:
@@ -50,6 +51,44 @@ class Pacer:
 def load_profiles(path: str) -> list[dict]:
     with open(path, "r", encoding="utf-8") as f:
         return json.load(f)["profiles"]
+
+
+def to_send(profile: dict) -> dict:
+    """The part of a profile that can change a result: up to the last checkpoint it reaches.
+
+    No model ever sees packets after that checkpoint, so sending them (and waiting out their gaps) only costs time.
+    """
+    n = max((k for k in CHECKPOINTS if k <= len(profile["sizes"])), default=0)
+    return {
+        **profile,
+        "sizes": profile["sizes"][:n],
+        "dirs": profile["dirs"][:n],
+        "gaps_ms": profile["gaps_ms"][: max(0, n - 1)],
+    }
+
+
+def select_profiles(profiles: list[dict], limit: int) -> list[dict]:
+    """All profiles, or for a quick run the first limit/2 of each class (0 = no limit)."""
+    if not limit:
+        return profiles
+    chosen = []
+    for cls in (0, 1):
+        chosen += [p for p in profiles if p["is_attack"] == cls][: limit // 2]
+    return sorted(chosen, key=lambda p: p["idx"])
+
+
+def longest_first(profiles: list[dict]) -> list[dict]:
+    """Start long flows first so the run does not end with one worker finishing a long flow alone."""
+    return sorted(profiles, key=lambda p: (-sum(to_send(p)["gaps_ms"]), p["idx"]))
+
+
+def scheduled_seconds(durations: list[float], workers: int = 4) -> float:
+    """Wall time of the recorded gaps alone, each flow going to the first free worker."""
+    busy = [0.0] * workers
+    for d in durations:
+        i = busy.index(min(busy))
+        busy[i] += d
+    return max(busy)
 
 
 def recv_exact(sock: socket.socket, n: int) -> None:
@@ -103,7 +142,7 @@ def serve(profiles: list[dict], host: str, port: int, base_port: int, ready_file
                 return
             conn.setsockopt(socket.IPPROTO_TCP, socket.TCP_NODELAY, 1)
             try:
-                run_side(conn, profiles[idx], 1)
+                run_side(conn, to_send(profiles[idx]), 1)
                 finish(conn)
             except OSError:
                 pass
@@ -115,7 +154,8 @@ def serve(profiles: list[dict], host: str, port: int, base_port: int, ready_file
 
 def play_one(profile: dict, target: str, port: int, base_port: int) -> dict:
     sport = base_port + profile["idx"]
-    result = {"idx": profile["idx"], "sport": sport, "completed": False, "error": ""}
+    result = {"idx": profile["idx"], "sport": sport, "completed": False, "error": "", "seconds": 0.0, "close_s": 0.0}
+    started = time.monotonic()
     sock = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
     try:
         sock.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
@@ -123,13 +163,16 @@ def play_one(profile: dict, target: str, port: int, base_port: int) -> dict:
         sock.bind(("", sport))
         sock.settimeout(SLACK_S)
         sock.connect((target, port))
-        run_side(sock, profile, 0)
+        run_side(sock, to_send(profile), 0)
         result["completed"] = True
+        closing = time.monotonic()
         finish(sock)
+        result["close_s"] = round(time.monotonic() - closing, 3)
     except OSError as exc:
         result["error"] = f"{type(exc).__name__}: {exc}"
     finally:
         sock.close()
+        result["seconds"] = round(time.monotonic() - started, 3)
     return result
 
 
@@ -160,6 +203,7 @@ def main() -> int:
     ap.add_argument("--base-port", type=int, default=20000)
     ap.add_argument("--concurrency", type=int, default=4)
     ap.add_argument("--count", type=int, default=20)
+    ap.add_argument("--limit", type=int, default=0, help="quick runs only: replay this many flows (half per class)")
     ap.add_argument("--out", help="client/probe results JSON")
     ap.add_argument("--ready-file")
     args = ap.parse_args()
@@ -172,7 +216,7 @@ def main() -> int:
     if args.role == "probe":
         payload = {"attempts": args.count, "succeeded": probe(args.target, args.port, args.count)}
     else:
-        profiles = load_profiles(args.profiles)
+        profiles = longest_first(select_profiles(load_profiles(args.profiles), args.limit))
         pacer = Pacer(MAX_NEW_PER_S)
 
         def paced(profile: dict) -> dict:
@@ -181,7 +225,13 @@ def main() -> int:
 
         with ThreadPoolExecutor(max_workers=max(1, min(16, args.concurrency))) as pool:
             results = list(pool.map(paced, profiles))
-        payload = {"flows": results, "completed": sum(r["completed"] for r in results), "total": len(results)}
+        payload = {
+            "flows": results,
+            "completed": sum(r["completed"] for r in results),
+            "total": len(results),
+            "worker_seconds": round(sum(r["seconds"] for r in results), 1),
+            "close_seconds": round(sum(r["close_s"] for r in results), 1),
+        }
     if args.out:
         with open(args.out, "w", encoding="utf-8") as f:
             json.dump(payload, f)

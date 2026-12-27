@@ -30,8 +30,8 @@ TLS_PORT, REPLAY_PORT, IPERF_PORT = 8883, 9443, 5201
 FAMILIES = ("a1_flood", "a2_slowloris", "a3_c2_beacon", "a4_exfiltration", "a5_bruteforce")
 PHASES = ("L1", "L2", "L3", "L4", "L5", "L6")
 
-FULL = {"reps": 3, "fleet_s": 120, "attack_s": 45, "flood_s": 30, "beacon_s": 200, "iperf_s": 15}
-QUICK = {"reps": 1, "fleet_s": 60, "attack_s": 25, "flood_s": 10, "beacon_s": 200, "iperf_s": 5}
+FULL = {"reps": 3, "fleet_s": 120, "attack_s": 45, "flood_s": 30, "beacon_s": 200, "iperf_s": 15, "l2_limit": 0}
+QUICK = {"reps": 1, "fleet_s": 60, "attack_s": 25, "flood_s": 10, "beacon_s": 200, "iperf_s": 5, "l2_limit": 80}
 
 
 class PhaseError(RuntimeError):
@@ -133,12 +133,12 @@ class Runner:
              "--metrics", str(d / f"{name}_metrics.jsonl"), "--duration", str(int(duration))],
             log,
         )  # fmt: skip
-        self.wait_for(events, proc, log, timeout=180)
-        self.nap(1)
+        self.wait_for(events, proc, log, timeout=180)  # created once XDP, ring buffer and SIGTERM handler are ready
+        self.nap(0.2)
         return proc
 
     def engine_done(self, proc: subprocess.Popen | None, d: Path, name: str) -> None:
-        self.nap(3)
+        self.nap(0.5)  # the workload has exited; the engine drains what is left in the ring buffer before it stops
         self.stop(proc)
         if not self.dry and not (d / f"{name}_metrics.jsonl").exists():
             raise PhaseError(f"engine wrote no metrics for {name}; see {d / (name + '_engine.log')}")
@@ -164,8 +164,8 @@ class Runner:
     # -- phases ------------------------------------------------------------
     def L1(self, d: Path) -> None:
         """Benign fleet, observe mode."""
+        self.tls_server(d)
         for rep in range(1, self.p["reps"] + 1):
-            self.tls_server(d)
             engine = self.engine(d, f"rep{rep}", "observe", self.p["fleet_s"] + 120)
             self.fleet(d, self.p["fleet_s"])
             self.engine_done(engine, d, f"rep{rep}")
@@ -186,7 +186,8 @@ class Runner:
             engine = self.engine(d, name, mode, 3600)
             self.run(
                 self.in_ns("attacker", PY, "traffic/replay_flows.py", "client", "--profiles", profiles, "--port",
-                           str(REPLAY_PORT), "--base-port", str(base), "--out", str(d / f"{name}_client.json")),
+                           str(REPLAY_PORT), "--base-port", str(base), "--out", str(d / f"{name}_client.json"),
+                           "--limit", str(self.p["l2_limit"])),
                 d / f"{name}_client.log",
                 timeout=3500,
             )  # fmt: skip
@@ -279,6 +280,25 @@ class Runner:
                         self.run(["ip", "link", "set", "dev", dev, kind, "off"], check=False)
 
 
+def estimate(profiles_path: Path) -> int:
+    """Print how long L2's recorded gaps take, before and after cutting packets no model sees. Needs no root."""
+    sys.path.insert(0, str(REPO))
+    from traffic.replay_flows import load_profiles, longest_first, scheduled_seconds, select_profiles, to_send
+
+    profiles = load_profiles(str(profiles_path))
+
+    def minutes(flows: list[dict]) -> float:
+        return scheduled_seconds([sum(p["gaps_ms"]) / 1000.0 for p in flows]) / 60.0
+
+    quick = select_profiles(profiles, QUICK["l2_limit"])
+    print(f"L2 recorded gaps, 4 flows at a time, per replay pass ({len(profiles)} flows):")
+    print(f"  before (whole profiles):          {minutes(profiles):.1f} min")
+    print(f"  now (up to the last checkpoint):  {minutes([to_send(p) for p in longest_first(profiles)]):.1f} min")
+    print(f"  --quick ({len(quick)} flows):              {minutes([to_send(p) for p in longest_first(quick)]):.1f} min")
+    print("A full run has 4 passes, --quick has 2. Connection setup and VM delays are extra.")
+    return 0
+
+
 def sha256(path: Path) -> str:
     return hashlib.sha256(path.read_bytes()).hexdigest()
 
@@ -292,6 +312,7 @@ def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--quick", action="store_true", help="shortened smoke run; not evidence")
     ap.add_argument("--dry-run", action="store_true")
+    ap.add_argument("--estimate", action="store_true", help="print the expected L2 replay time and exit")
     ap.add_argument("--only", nargs="+", choices=PHASES, help="run a subset of phases")
     ap.add_argument("--profiles", default=str(REPO / "results" / "replay" / "profiles.json"))
     ap.add_argument("--out", default=None)
@@ -299,6 +320,8 @@ def main() -> int:
 
     phases = args.only or list(PHASES)
     profiles = Path(args.profiles).resolve()
+    if args.estimate:
+        return estimate(profiles)
     if not args.dry_run:
         if not sys.platform.startswith("linux") or os.geteuid() != 0:
             print('ERROR: run on Linux as root: sudo env "PATH=$PATH" python3 scripts/run_live_detection.py', file=sys.stderr)

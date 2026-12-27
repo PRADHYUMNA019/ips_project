@@ -9,6 +9,7 @@ from typing import Any
 
 from ips.eval.linux_pack import load_jsonl, percentile, wilson_ci
 from ips.eval.replay import flagged
+from traffic.replay_flows import select_profiles
 
 ATTACKER_IP = "10.0.1.4"
 FIDELITY_MIN = 0.95
@@ -217,7 +218,8 @@ def summarize(run_dir: Path, profiles_path: Path, model_dir: Path) -> dict[str, 
     if "L1" in phases:
         out["L1"] = {f"rep{r}": summarize_benign(run_dir / "L1", f"rep{r}", taus) for r in reps}
     if "L2" in phases:
-        profiles = read_json(profiles_path).get("profiles", [])
+        limit = int(manifest.get("params", {}).get("l2_limit", 0))  # quick runs replay a subset
+        profiles = select_profiles(read_json(profiles_path).get("profiles", []), limit)
         d = run_dir / "L2"
         runs = [(f"rep{r}", 20000 + 2000 * (r - 1)) for r in reps] + [("enforce", 28000)]
         out["L2"] = {name: summarize_replay(d, name, profiles, base, taus) for name, base in runs} if profiles else {}

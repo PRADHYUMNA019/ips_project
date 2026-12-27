@@ -1058,15 +1058,6 @@ def run_cli():
         flush=True,
     )
 
-    if args.events_out:
-        # Open events_out only after BCC compile, XDP attach, and ring-buffer setup succeed
-        ev_fp = open(args.events_out, "w", encoding="utf-8")
-
-    print(
-        f"[*] IPS Engine v2 started | mode={engine.mode} | bypass={engine.bypass_enabled} | xdp_mode={backend.xdp_mode}",
-        flush=True,
-    )
-
     stop_requested = False
 
     def _handle_sigterm(_signum, _frame):
@@ -1074,6 +1065,16 @@ def run_cli():
         stop_requested = True
 
     signal.signal(signal.SIGTERM, _handle_sigterm)
+
+    if args.events_out:
+        # Open events_out only after BCC compile, XDP attach, ring-buffer setup and the SIGTERM handler:
+        # scripts/run_live_detection.py treats this file as the "ready" signal
+        ev_fp = open(args.events_out, "w", encoding="utf-8")
+
+    print(
+        f"[*] IPS Engine v2 started | mode={engine.mode} | bypass={engine.bypass_enabled} | xdp_mode={backend.xdp_mode}",
+        flush=True,
+    )
 
     t_start = time.monotonic()
     last_wd = t_start
@@ -1089,6 +1090,8 @@ def run_cli():
                 last_wd = now
             if args.duration > 0 and (now - t_start) >= args.duration:
                 break
+        if not args.mock:
+            backend.bpf.ring_buffer_poll(timeout=50)  # handle events still queued before closing the logs
     except KeyboardInterrupt:
         pass
     finally:

@@ -6,6 +6,7 @@ import numpy as np
 import pandas as pd
 
 from ips.features import build_early_vector, build_valid_mask_matrix, get_feature_names, recompute_early_matrix_for_k
+from traffic.replay_flows import select_profiles, to_send
 
 
 def test_aggregates_match_numpy_bit_for_bit():
@@ -40,3 +41,22 @@ def test_column_wise_rebuild_and_mask_match_row_by_row():
         got = recompute_early_matrix_for_k(source, k)
         assert np.array_equal(got, np.array(want))
         assert np.array_equal(build_valid_mask_matrix(got), np.array([build_valid_mask_matrix(r) for r in got]))
+
+
+def test_replay_cut_keeps_every_packet_a_model_reads():
+    for n in range(0, 17):
+        prof = {"idx": n, "is_attack": n % 2, "sizes": list(range(n)), "dirs": [0] * n, "gaps_ms": [1.0] * max(0, n - 1)}
+        cut = to_send(prof)
+        for k in (4, 8, 16):
+            if n >= k:
+                assert cut["sizes"][:k] == prof["sizes"][:k] and cut["gaps_ms"][: k - 1] == prof["gaps_ms"][: k - 1]
+            else:
+                assert len(cut["sizes"]) < k
+        assert len(cut["sizes"]) in (0, 4, 8, 16)
+
+
+def test_quick_subset_is_balanced():
+    profiles = [{"idx": i, "is_attack": int(i >= 200)} for i in range(400)]
+    chosen = select_profiles(profiles, 80)
+    assert len(chosen) == 80 and sum(p["is_attack"] for p in chosen) == 40
+    assert select_profiles(profiles, 0) is profiles

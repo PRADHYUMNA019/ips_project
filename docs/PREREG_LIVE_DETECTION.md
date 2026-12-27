@@ -68,6 +68,12 @@ benign FPR at most 0.05 in all 3 repetitions. Otherwise the result is reported a
 
 ## Speed changes on branch `p19-performance`
 
+- Run changes, made before any completed full run: L2 sends each flow only up to the last checkpoint it reaches (4, 8
+  or 16 packets), so every packet any model reads is still sent with its recorded size, direction and gap. Longer
+  flows start first. `--quick` replays 80 of the 400 flows. The fixed engine waits (1 s and 3 s) became a ready
+  signal plus 0.2 s, and a final ring-buffer drain plus 0.5 s. Concurrency, pacing, sample, repetitions, phase
+  durations and pass rules are unchanged. These runs are reported separately from other branches.
+
 - Faster feature building, event decoding and analysis. Outputs were compared with `p18-engine-fixes` and matched; no threshold, model, eBPF or replay setting changed.
 - L2 analysis adds `evidence_complete` (at least 0.95 scored at every checkpoint). It is descriptive and does not change `valid`.
 - The Linux experiment pack now counts a flow per connection (5-tuple plus first packet time), not per 5-tuple.
