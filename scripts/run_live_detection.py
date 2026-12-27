@@ -125,12 +125,12 @@ class Runner:
         self.nap(2)
         return proc
 
-    def engine(self, d: Path, name: str, mode: str, duration: float) -> subprocess.Popen | None:
+    def engine(self, d: Path, name: str, mode: str, duration: float, extra: list[str] | None = None) -> subprocess.Popen | None:
         events, log = d / f"{name}_events.jsonl", d / f"{name}_engine.log"
         proc = self.spawn(
             [PY, "-m", "ips.engine", "--mode", mode, "--model-dir", "artifacts/models_v1",
              "--events-out", str(events), "--telemetry-out", str(d / f"{name}_telemetry.jsonl"),
-             "--metrics", str(d / f"{name}_metrics.jsonl"), "--duration", str(int(duration))],
+             "--metrics", str(d / f"{name}_metrics.jsonl"), "--duration", str(int(duration)), *(extra or [])],
             log,
         )  # fmt: skip
         self.wait_for(events, proc, log, timeout=180)  # created once XDP, ring buffer and SIGTERM handler are ready

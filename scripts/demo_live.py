@@ -18,13 +18,15 @@ import time
 from datetime import datetime, timezone
 from pathlib import Path
 
+import yaml
+
 REPO = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(REPO))
 sys.path.insert(0, str(REPO / "scripts"))
 
 from run_live_detection import ATTACKER_IP, PY, REPLAY_PORT, SRV_IP, TLS_PORT, PhaseError, Runner  # noqa: E402
 
-from traffic.replay_flows import load_profiles, scheduled_seconds, to_send  # noqa: E402
+from traffic.replay_flows import CHECKPOINTS, load_profiles, scheduled_seconds, to_send  # noqa: E402
 
 BASE_PORT = 30000
 MIN_PACKETS = 8  # flows this long reach at least two checkpoints
@@ -44,6 +46,8 @@ def pick_flows(profiles: list[dict], per_class: int) -> list[dict]:
 def flow_line(dec: dict, prof: dict) -> str:
     kind = "C2 attack" if prof["is_attack"] else "benign   "
     action = {"DROP": "BLOCKED", "DROP_STICKY": "stays blocked", "BYPASS": "allowed"}.get(dec["verdict_written"], "keep watching")
+    if action == "keep watching" and not any(dec["checkpoint_n"] < k <= len(prof["sizes"]) for k in CHECKPOINTS):
+        action = "not blocked"  # no later checkpoint can be reached
     ms = dec.get("kernel_to_verdict_ms")
     timing = f"  ({ms:.1f} ms)" if ms is not None else ""
     return (
@@ -69,7 +73,19 @@ class Tail:
         return [json.loads(line) for line in data.splitlines() if line.strip()]
 
 
-def replay(runner: Runner, d: Path, flows: list[dict]) -> None:
+def threshold_config(d: Path, fpr: str) -> list[str]:
+    """Engine arguments for the pre-registered secondary threshold (1 % false positives); none for the primary."""
+    if fpr == "0.001":
+        return []
+    cfg = yaml.safe_load((REPO / "configs" / "system.yaml").read_text(encoding="utf-8"))
+    cfg["system"]["target_fpr_key"] = "01"
+    cfg.get("engine", {}).pop("target_fpr_key", None)
+    path = d / "system_fpr01.yaml"
+    path.write_text(yaml.safe_dump(cfg), encoding="utf-8")
+    return ["--config", str(path)]
+
+
+def replay(runner: Runner, d: Path, flows: list[dict], engine_args: list[str]) -> None:
     profiles, ready = d / "profiles.json", d / "server.ready"
     profiles.write_text(json.dumps({"profiles": flows}), encoding="utf-8")
     common = ["--profiles", str(profiles), "--port", str(REPLAY_PORT), "--base-port", str(BASE_PORT)]
@@ -77,7 +93,7 @@ def replay(runner: Runner, d: Path, flows: list[dict]) -> None:
     server = runner.spawn(server_cmd, d / "server.log")
     runner.wait_for(ready, server, d / "server.log", timeout=30)
     print("[*] loading the models and the kernel program ...", flush=True)
-    engine = runner.engine(d, "replay", "enforce", 600)
+    engine = runner.engine(d, "replay", "enforce", 600, engine_args)
     client_cmd = runner.in_ns(
         "attacker", PY, "traffic/replay_flows.py", "client", *common, "--slack", str(SLACK_S), "--out", str(d / "client.json")
     )
@@ -140,6 +156,7 @@ def main() -> int:
     ap.add_argument("--profiles", default=str(REPO / "results" / "replay" / "profiles.json"))
     ap.add_argument("--flows", type=int, default=6, help="flows per class")
     ap.add_argument("--no-flood", action="store_true")
+    ap.add_argument("--fpr", choices=["0.001", "0.01"], default="0.001", help="false-positive target: primary (0.001) or secondary (0.01)")
     ap.add_argument("--dry-run", action="store_true")
     args = ap.parse_args()
 
@@ -155,11 +172,13 @@ def main() -> int:
     runner = Runner(out, {}, args.dry_run)
     gaps = scheduled_seconds([sum(to_send(p)["gaps_ms"]) / 1000.0 for p in flows])
     print(f"DEMO (not the evaluation): {len(flows)} held-out flows with {MIN_PACKETS}+ packets, quickest first.")
-    print(f"Chosen by replay time, not by result. Recorded gaps take about {gaps:.0f} s.\n")
+    print(f"Chosen by replay time, not by result. Recorded gaps take about {gaps:.0f} s.")
+    role = "primary" if args.fpr == "0.001" else "secondary, looser"
+    print(f"Threshold: false-positive target {args.fpr} ({role}).\n")
     started = time.monotonic()
     try:
         runner.topology(out)
-        replay(runner, out, flows)
+        replay(runner, out, flows, threshold_config(out, args.fpr))
         if not args.no_flood:
             print()
             flood(runner, out)
