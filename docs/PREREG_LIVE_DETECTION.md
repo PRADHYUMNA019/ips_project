@@ -68,6 +68,8 @@ benign FPR at most 0.05 in all 3 repetitions. Otherwise the result is reported a
 
 ## Speed changes on branch `p19-performance`
 
+- `scripts/demo_live.py` is a short demonstration and is never evidence: it picks a few flows by replay time.
+
 - Run changes, made before any completed full run: L2 sends each flow only up to the last checkpoint it reaches (4, 8
   or 16 packets), so every packet any model reads is still sent with its recorded size, direction and gap. Longer
   flows start first. `--quick` replays 80 of the 400 flows. The fixed engine waits (1 s and 3 s) became a ready

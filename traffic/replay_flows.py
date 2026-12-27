@@ -206,7 +206,9 @@ def main() -> int:
     ap.add_argument("--limit", type=int, default=0, help="quick runs only: replay this many flows (half per class)")
     ap.add_argument("--out", help="client/probe results JSON")
     ap.add_argument("--ready-file")
+    ap.add_argument("--slack", type=float, default=SLACK_S, help="socket wait beyond the recorded gap (demo only)")
     args = ap.parse_args()
+    globals()["SLACK_S"] = args.slack
 
     if args.role == "server":
         serve(load_profiles(args.profiles), "0.0.0.0", args.port, args.base_port, args.ready_file)

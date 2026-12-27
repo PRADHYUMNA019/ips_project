@@ -139,3 +139,15 @@ def test_replay_pacer_keeps_new_connections_under_the_tier0_limit():
     for _ in range(6):
         pacer.wait()
     assert time.monotonic() - start >= 0.049
+
+
+def test_demo_flows_are_chosen_by_replay_time_only():
+    sys.path.insert(0, str(REPO / "scripts"))
+    from demo_live import pick_flows
+
+    def prof(i, attack, n, gap):
+        return {"idx": i, "is_attack": attack, "sizes": [10] * n, "dirs": [0] * n, "gaps_ms": [gap] * (n - 1)}
+
+    profiles = [prof(0, 1, 16, 9.0), prof(1, 1, 16, 1.0), prof(2, 1, 5, 0.1), prof(3, 0, 8, 2.0), prof(4, 0, 8, 1.0)]
+    chosen = pick_flows(profiles, 1)
+    assert [(p["idx"], p["is_attack"], p["gaps_ms"][0]) for p in chosen] == [(0, 1, 1.0), (1, 0, 1.0)]
