@@ -18,13 +18,16 @@ def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__)
     ap.add_argument("run_dir")
     ap.add_argument("--profiles", default=str(REPO / "results" / "replay" / "profiles.json"))
-    ap.add_argument("--model-dir", default=str(REPO / "artifacts" / "models_v1"))
+    ap.add_argument("--model-dir", default=None, help="default: the one recorded by the run, else artifacts/models_v1")
     args = ap.parse_args()
     run_dir = Path(args.run_dir)
     if not (run_dir / "manifest.json").is_file():
         print(f"ERROR: {run_dir}/manifest.json not found", file=sys.stderr)
         return 1
-    result = summarize(run_dir, Path(args.profiles), Path(args.model_dir))
+    manifest = run_dir / "manifest.json"
+    recorded = json.loads(manifest.read_text(encoding="utf-8")).get("model_dir") if manifest.is_file() else None
+    model_dir = Path(args.model_dir or recorded or REPO / "artifacts" / "models_v1")
+    result = summarize(run_dir, Path(args.profiles), model_dir)
     (run_dir / "summary.json").write_text(json.dumps(result, indent=2), encoding="utf-8")
     text = markdown(result)
     (run_dir / "SUMMARY.md").write_text(text, encoding="utf-8")

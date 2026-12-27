@@ -66,3 +66,7 @@ datasets/raw/
 .idea/
 results/replay/
 results/live_detection/
+results/demo/
+results/demo_poisoning/
+results/canary/
+results/models_site/

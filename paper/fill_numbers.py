@@ -157,6 +157,14 @@ def build_values_dict() -> Dict[str, str]:
         vals[f"{pfx}_ci1e2"] = str(r["fpr_1e2_capture_boot_ci95"])
         vals[f"{pfx}_iot_fpr"] = f"{float(r['iot23_zero_shot_fpr_1e2_mean']):.4f}"
 
+    r = _m_row("OneClassSVM", 4)
+    vals["ocsvm_k4_auroc"] = f"{float(r['auroc_mean']):.4f}"
+    vals["ocsvm_k4_tpr1e2"] = f"{float(r['tpr_at_1e2_mean']):.4f}"
+    vals["ocsvm_k4_fpr1e2"] = f"{float(r['achieved_fpr_at_1e2_mean']):.5f}"
+    r = _m_row("Autoencoder_INT8", 4)
+    vals["aeint8_k4_tpr1e2_cmp"] = f"{float(r['tpr_at_1e2_mean']):.4f}"
+    vals["aeint8_k4_fpr1e2_cmp"] = f"{float(r['achieved_fpr_at_1e2_mean']):.5f}"
+
     # Ablations
     def _abl(name: str, k: int) -> pd.Series:
         return abl_df[(abl_df["ablation"] == name) & (abl_df["checkpoint_k"] == k)].iloc[0]

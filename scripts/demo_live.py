@@ -156,6 +156,7 @@ def main() -> int:
     ap.add_argument("--profiles", default=str(REPO / "results" / "replay" / "profiles.json"))
     ap.add_argument("--flows", type=int, default=6, help="flows per class")
     ap.add_argument("--no-flood", action="store_true")
+    ap.add_argument("--model-dir", help="e.g. results/models_site from scripts/calibrate_site.py")
     ap.add_argument("--fpr", choices=["0.001", "0.01"], default="0.001", help="false-positive target: primary (0.001) or secondary (0.01)")
     ap.add_argument("--dry-run", action="store_true")
     args = ap.parse_args()
@@ -178,7 +179,10 @@ def main() -> int:
     started = time.monotonic()
     try:
         runner.topology(out)
-        replay(runner, out, flows, threshold_config(out, args.fpr))
+        extra = threshold_config(out, args.fpr)
+        if args.model_dir:
+            extra += ["--model-dir", str(Path(args.model_dir).resolve())]  # the last --model-dir wins
+        replay(runner, out, flows, extra)
         if not args.no_flood:
             print()
             flood(runner, out)

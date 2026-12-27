@@ -512,6 +512,31 @@ class IPSEngine:
         self._load_device_registry(sys_cfg.get("devices_path", "configs/devices.yaml"))
         self._load_model_and_thresholds(sys_cfg.get("model_path", "models/autoencoder_int8.onnx"))
         self._loaded_threshold = self.threshold
+        self.adapter: Any = None
+        self._setup_adaptation()
+
+    def _setup_adaptation(self) -> None:
+        """Optional live threshold adaptation (engine.adaptation in the config, or --adapt). Off by default."""
+        opts = self.config.get("engine", {}).get("adaptation", {}) or {}
+        mode = str(opts.get("mode", "off")).lower()
+        if mode in ("off", "false", "none"):
+            return
+        if self.model_source != "manifest":
+            raise ValueError("adaptation needs a model directory with manifest.json and calibration scores")
+        from ips.drift.live import LiveDriftAdapter, load_anchor, load_canary
+
+        model_dir = self.config["engine"]["model_dir"]
+        base = model_dir if os.path.isabs(model_dir) else os.path.join(REPO_DIR, model_dir)
+        canary = opts.get("canary")
+        self.adapter = LiveDriftAdapter(
+            mode,
+            self.ckpt_thresholds,
+            load_anchor(base, self.checkpoints),
+            self.ip_to_class,
+            load_canary(canary) if canary else None,
+            target_fpr={"001": 0.001, "01": 0.01}[self.target_fpr_key],
+            window=int(opts.get("window", 8)),
+        )
 
     def _load_device_registry(self, devices_rel_path: str):
         path = os.path.join(REPO_DIR, devices_rel_path) if not os.path.isabs(devices_rel_path) else devices_rel_path
@@ -799,6 +824,8 @@ class IPSEngine:
         # If self.threshold was explicitly overridden after init by caller/test, honour it; else use ckpt_thresholds
         thresh = self.ckpt_thresholds.get(k_win, self.threshold) if self.threshold == self._loaded_threshold else self.threshold
 
+        if self.adapter is not None:
+            thresh = self.adapter.threshold(init_ip, k_win)
         is_anomaly = bool(score > thresh)
         is_final_checkpoint = k_win >= self.checkpoints[-1]
         first_ts = int(ev_dict.get("first_ts_ns", now_ns))
@@ -855,6 +882,11 @@ class IPSEngine:
             "time_to_verdict_ms": round(time_to_verdict_ms, 3),
             "top_3_features": top_features,
         }
+        if self.adapter is not None:
+            change = self.adapter.observe(init_ip, k_win, score, first_ts)
+            if change:
+                decision["adaptation"] = change
+                logger.warning("Drift adaptation: %s", change)
         self.decisions_log.append(decision)
         self.decisions_total += 1
         self.inference_ms_all.append(decision["inference_ms"])
@@ -937,6 +969,8 @@ class IPSEngine:
             "ckpt_thresholds": {str(k): v for k, v in sorted(self.ckpt_thresholds.items())},
             "tier2_mode": self.tier2_mode,
             "tier2_alerts": list(self.tier2_log),
+            "adaptation_mode": self.adapter.mode if self.adapter else "off",
+            "adaptation_log": list(self.adapter.log) if self.adapter else [],
         }
         if extra:
             record["extra"] = extra
@@ -974,6 +1008,8 @@ def run_cli():
     parser.add_argument("--dry-run", action="store_true", help="Validate config, schema, and model loading without root/BCC")
     parser.add_argument("--metrics", default=None, help="Optional path to export JSONL engine metrics on exit")
     parser.add_argument("--model-dir", default=None, help="Directory with manifest.json and ONNX models (frozen thresholds)")
+    parser.add_argument("--adapt", choices=["off", "unguarded", "guarded"], default=None, help="Live threshold adaptation")
+    parser.add_argument("--canary", default=None, help="canary.json from scripts/build_canary.py (used by --adapt guarded)")
     parser.add_argument(
         "--allow-placeholder-scorer",
         action="store_true",
@@ -983,6 +1019,12 @@ def run_cli():
 
     cfg = load_system_config(args.config)
     apply_default_model_dir(cfg, args.model_dir)
+    if args.adapt or args.canary:
+        opts = cfg.setdefault("engine", {}).setdefault("adaptation", {})
+        if args.adapt:
+            opts["mode"] = args.adapt
+        if args.canary:
+            opts["canary"] = os.path.abspath(args.canary)
     bypass_ovr = None if args.bypass is None else (args.bypass == "on")
 
     if args.dry_run:

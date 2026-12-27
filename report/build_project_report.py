@@ -118,11 +118,13 @@ def build_report() -> Path:
         "prototype alongside a complementary synopsis-complete offline evaluation track. Track A pairs an eBPF/XDP fast path "
         "(ebpf/ips_engine.c, SCHEMA_VERSION 4, progressive checkpoints k in {4, 8, 16}, canonical LRU flow tracking, fail-open shedding) "
         "with lightweight INT8 ONNX autoencoders, POT/GPD EVT and split-conformal tail calibration, a four-gate poisoning-aware drift "
-        "guard (G1-G4, evaluated offline), and a Tier-2 SlowC2Tracker (alert-only when live). Track B (ips/synopsis_track/) delivers the synopsis-promised supervised classifiers "
+        "guard (G1-G4; evaluated offline, where it resisted poisoning but accepted no benign update either), and a Tier-2 SlowC2Tracker (alert-only when live). Track B (ips/synopsis_track/) delivers the synopsis-promised supervised classifiers "
         "(Random Forest, Linear SVM, Hoeffding Tree, SmallNN INT8), anomaly detectors (Isolation Forest, Autoencoder INT8), calibrated "
         "risk fusion, ALLOW/THROTTLE/BLOCK policy enforcement with a simulated token bucket, multi-family LOAO unseen-class evaluation, "
         "and ADWIN/Page-Hinkley drift delay and recovery tracking. Honesty notice: no physical Raspberry Pi hardware was measured, "
-        "attacks are evaluated as unseen classes rather than CVE zero-days, and live detection with the trained models has not yet been evaluated "
+        "attacks are evaluated as unseen classes rather than CVE zero-days, and the full pre-registered live detection test has not been run; exploratory quick runs flagged almost all benign testbed "
+        "traffic. A One-Class SVM baseline on 4 packets outperforms the 4-packet autoencoder, and two-stage unsupervised IoT "
+        "detection already exists on programmable switches (HorusEye, USENIX Security 2023) "
         "(see docs/LINUX_EVIDENCE.md)."
     )
 
@@ -201,7 +203,7 @@ def build_report() -> Path:
         [
             "Live detection with trained models",
             "NEEDS-LINUX",
-            "NOT YET RUN; the 2026-12-22 run used a placeholder scorer (docs/PREREG_LIVE_DETECTION.md)",
+            "Full pre-registered run NOT DONE; quick runs only (USER-REPORTED-VM), with high benign false positives on testbed traffic",
         ],
     ]
     _add_table(doc, ["Verification Layer", "Evidence Class", "Observed Status"], ev_rows)

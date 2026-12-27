@@ -204,6 +204,7 @@ def main() -> int:
     ap.add_argument("--concurrency", type=int, default=4)
     ap.add_argument("--count", type=int, default=20)
     ap.add_argument("--limit", type=int, default=0, help="quick runs only: replay this many flows (half per class)")
+    ap.add_argument("--ids", help="client: only flows with START <= idx < END, written as START:END")
     ap.add_argument("--out", help="client/probe results JSON")
     ap.add_argument("--ready-file")
     ap.add_argument("--slack", type=float, default=SLACK_S, help="socket wait beyond the recorded gap (demo only)")
@@ -218,7 +219,11 @@ def main() -> int:
     if args.role == "probe":
         payload = {"attempts": args.count, "succeeded": probe(args.target, args.port, args.count)}
     else:
-        profiles = longest_first(select_profiles(load_profiles(args.profiles), args.limit))
+        selected = select_profiles(load_profiles(args.profiles), args.limit)
+        if args.ids:
+            start, end = (int(x) for x in args.ids.split(":"))
+            selected = [p for p in selected if start <= p["idx"] < end]
+        profiles = longest_first(selected)
         pacer = Pacer(MAX_NEW_PER_S)
 
         def paced(profile: dict) -> dict:

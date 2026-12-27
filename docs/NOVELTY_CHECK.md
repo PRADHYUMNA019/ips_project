@@ -47,3 +47,16 @@
 2. We frame our contribution honestly as an **integrated systems-and-methodology architecture** whose individual mechanisms are grounded extensions (`INCREMENTAL`) and whose closed-loop combination addresses a genuine operational gap (`NOVEL COMBINATION`, *to the best of our knowledge, after the searches in `docs/NOVELTY_CHECK.md`*).
 3. Linux inline claims are limited to what the VM runs showed (`USER-REPORTED-VM`): the kernel path loads, drops and tracks flows, and `S6` timing equivalence FAILS. Live detection with the trained models has not been evaluated (the 2026-12-22 run used a placeholder scorer). The drift guard is evaluated offline only.
 4. A literature search cannot prove novelty. This document records 19 queries; it is evidence of *no closer prior work found in those searches*, not proof that none exists. The search was not a systematic review and should be re-run (and extended, e.g. with citation chasing from Bachl 2021 and Monteiro & Sousa 2024) before any strong novelty statement is submitted.
+
+## Addendum (2026-12-27): closer prior work found after the original searches
+
+| Work | What it already covers | What it does not settle |
+|---|---|---|
+| HorusEye, USENIX Security 2023 | two-stage, unsupervised IoT anomaly detection with an in-network first stage | our early-packet checkpoints in a Linux XDP gateway; poisoning checks on threshold changes |
+| CyberSentinel, arXiv:2412.16693 | unsupervised detection inside a switch data plane | same |
+| Tolay, arXiv:2606.10508 | proposes eBPF/XDP plus AI at the IoT edge, including drift and poisoning concerns | reports no experiments |
+| Wu et al., arXiv:2609.12605 | eBPF/XDP with Isolation Forest on a Raspberry Pi | DDoS flow windows, not early packets of encrypted C2 |
+
+Read from publisher and arXiv pages, not every full text. "Two-tier unsupervised IPS" must **not** be claimed as new.
+The claim that survives is the narrow combination, and it rests on offline evidence only. Also: in all offline drift
+scenarios the guard accepted no update, and a One-Class SVM baseline beats the autoencoder at 4 packets.

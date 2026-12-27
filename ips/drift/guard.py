@@ -249,8 +249,9 @@ class PoisoningAwareDriftGuard:
         # if the raw quarantine distribution would destroy canary TPR (poisoning), G4 rejects!
         if self.cfg.enable_g4:
             anchor_fpr = float(np.mean(self.anchor_benign > cand_thresh))
-            cur_canary_tpr = float(np.mean(self.canary_attacks > self.threshold))
-            cand_canary_tpr = float(np.mean(self.canary_attacks > cand_thresh))
+            has_canary = self.canary_attacks.size > 0  # without one, the canary test cannot fail; callers must handle that
+            cur_canary_tpr = float(np.mean(self.canary_attacks > self.threshold)) if has_canary else 0.0
+            cand_canary_tpr = float(np.mean(self.canary_attacks > cand_thresh)) if has_canary else 0.0
 
             if anchor_fpr > (self.cfg.target_fpr + self.cfg.eps_anchor_fpr):
                 return self._record_step(

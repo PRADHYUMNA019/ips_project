@@ -128,7 +128,7 @@ class Runner:
     def engine(self, d: Path, name: str, mode: str, duration: float, extra: list[str] | None = None) -> subprocess.Popen | None:
         events, log = d / f"{name}_events.jsonl", d / f"{name}_engine.log"
         proc = self.spawn(
-            [PY, "-m", "ips.engine", "--mode", mode, "--model-dir", "artifacts/models_v1",
+            [PY, "-m", "ips.engine", "--mode", mode, "--model-dir", str(self.p.get("model_dir", "artifacts/models_v1")),
              "--events-out", str(events), "--telemetry-out", str(d / f"{name}_telemetry.jsonl"),
              "--metrics", str(d / f"{name}_metrics.jsonl"), "--duration", str(int(duration)), *(extra or [])],
             log,
@@ -316,6 +316,7 @@ def main() -> int:
     ap.add_argument("--only", nargs="+", choices=PHASES, help="run a subset of phases")
     ap.add_argument("--profiles", default=str(REPO / "results" / "replay" / "profiles.json"))
     ap.add_argument("--out", default=None)
+    ap.add_argument("--model-dir", default=str(REPO / "artifacts" / "models_v1"), help="e.g. results/models_site")
     args = ap.parse_args()
 
     phases = args.only or list(PHASES)
@@ -333,7 +334,8 @@ def main() -> int:
         if "L2" in phases and not profiles.is_file():
             print(f"ERROR: {profiles} not found. Run scripts/export_replay_profiles.py first.", file=sys.stderr)
             return 1
-        check = subprocess.run([PY, "-m", "ips.engine", "--dry-run"], cwd=REPO, capture_output=True, text=True)
+        dry_cmd = [PY, "-m", "ips.engine", "--dry-run", "--model-dir", args.model_dir]
+        check = subprocess.run(dry_cmd, cwd=REPO, capture_output=True, text=True)
         if check.returncode != 0 or '"ckpt_sessions_loaded": [4, 8, 16]' not in check.stdout:
             print(f"ERROR: the engine cannot load the three models:\n{check.stdout}{check.stderr}", file=sys.stderr)
             return 1
@@ -341,8 +343,8 @@ def main() -> int:
     ts = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%SZ")
     out = Path(args.out or REPO / "results" / "live_detection" / ts).resolve()
     out.mkdir(parents=True, exist_ok=True)
-    params = dict(QUICK if args.quick else FULL, profiles=profiles)
-    model_dir = REPO / "artifacts" / "models_v1"
+    params = dict(QUICK if args.quick else FULL, profiles=profiles, model_dir=Path(args.model_dir).resolve())
+    model_dir = Path(args.model_dir).resolve()
     manifest = {
         "schema": "ips_live_detection_v1",
         "timestamp_utc": ts,
@@ -353,6 +355,7 @@ def main() -> int:
         "kernel": platform.release(),
         "python": platform.python_version(),
         "params": {k: str(v) if isinstance(v, Path) else v for k, v in params.items()},
+        "model_dir": str(model_dir),
         "model_sha256": {p.name: sha256(p) for p in sorted(model_dir.glob("*int8.onnx"))},
         "model_manifest_sha256": sha256(model_dir / "manifest.json"),
         "profiles_sha256": sha256(profiles) if profiles.is_file() else None,
