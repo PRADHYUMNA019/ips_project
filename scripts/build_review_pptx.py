@@ -64,6 +64,18 @@ def parse_marp_slides(md_text: str) -> List[Tuple[str, List[str], str]]:
     return parsed
 
 
+def _add_text(slide, lines: List[str], y: float, width: float, height: float) -> None:
+    from pptx.util import Inches, Pt
+
+    tf = slide.shapes.add_textbox(Inches(0.6), Inches(y), Inches(width), Inches(height)).text_frame
+    tf.word_wrap = True
+    for n, line in enumerate(lines):
+        p = tf.paragraphs[0] if n == 0 else tf.add_paragraph()
+        p.text = ("• " + line[2:]) if line.startswith("- ") else line
+        p.font.size = Pt(18)
+        p.space_after = Pt(10)
+
+
 def build_pptx(md_path: Path, out_pptx: Path) -> int:
     from pptx import Presentation
     from pptx.util import Inches, Pt
@@ -86,21 +98,44 @@ def build_pptx(md_path: Path, out_pptx: Path) -> int:
         p0.font.size = Pt(20 if idx == 0 else 24)
         p0.font.bold = True
 
-        has_img = False
         abs_img = (md_dir / img_rel).resolve() if img_rel else None
-        if abs_img is not None and abs_img.exists():
-            has_img = True
-            slide.shapes.add_picture(str(abs_img), Inches(6.8), Inches(1.45), width=Inches(5.9))
+        has_img = abs_img is not None and abs_img.exists()
+        width = 5.6 if has_img else 12.1
+        if has_img:
+            # Fit the picture inside the right half without overflowing the slide
+            pic = slide.shapes.add_picture(str(abs_img), Inches(6.5), Inches(1.5), width=Inches(6.3))
+            limit = Inches(5.5)
+            if pic.height > limit:
+                pic.width = int(pic.width * limit / pic.height)
+                pic.height = limit
 
-        b_width = Inches(5.9) if has_img else Inches(12.1)
-        bbox = slide.shapes.add_textbox(Inches(0.6), Inches(1.4), b_width, Inches(5.6))
-        tf = bbox.text_frame
-        tf.word_wrap = True
-        for b_i, bl in enumerate(bullets[:10]):
-            p = tf.paragraphs[0] if b_i == 0 else tf.add_paragraph()
-            p.text = bl
-            p.font.size = Pt(13 if has_img else 15)
-            p.space_after = Pt(6)
+        rows = [[c.strip() for c in ln.strip("|").split("|")] for ln in bullets if ln.startswith("|")]
+        first = next((n for n, ln in enumerate(bullets) if ln.startswith("|")), len(bullets))
+        before = bullets[:first]
+        after = [ln for ln in bullets[first:] if not ln.startswith("|")]
+        top = 1.5 if idx else 2.2
+
+        if before:
+            _add_text(slide, before, top, width, 0.5 * len(before) if rows else 5.2)
+            top += 0.5 * len(before) if rows else 0
+        if rows:
+            n_col = len(rows[0])
+            shape = slide.shapes.add_table(len(rows), n_col, Inches(0.6), Inches(top), Inches(width), Inches(0.45 * len(rows)))
+            table = shape.table
+            first_w = 0.34 if n_col > 3 else (0.45 if n_col == 2 else 0.3)
+            if n_col == 2:
+                first_w = 0.6
+            for c in range(n_col):
+                share = first_w if c == 0 else (1 - first_w) / (n_col - 1)
+                table.columns[c].width = Inches(width * share)
+            for r, row in enumerate(rows):
+                for c, value in enumerate(row):
+                    cell = table.cell(r, c)
+                    cell.text = value
+                    cell.text_frame.paragraphs[0].font.size = Pt(15)
+            top += 0.55 * len(rows) + 0.35
+        if after:
+            _add_text(slide, after, top, width, 1.2)
 
     os.makedirs(out_pptx.parent, exist_ok=True)
     prs.save(str(out_pptx))

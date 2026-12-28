@@ -134,10 +134,8 @@ def build_pdf_from_md(md_path: Path, pdf_path: Path, max_sections: int | None = 
         story.append(Spacer(1, 8))
         story.append(
             Paragraph(
-                "<b>Structured Summary:</b> Background (TLS 1.2/1.3 inline gateway IPS without decryption), "
-                "Methods (Track A eBPF/XDP + INT8 AE + G1–G4 drift guard; Track B synopsis classifiers + fusion + THROTTLE + LOAO), "
-                "Key Results (see paper/main.pdf and demo/evidence/), "
-                "Limitations (emulated gateway, 1 C2 family in Track A, Linux ML testbed PENDING).",
+                "<b>Status:</b> offline results on public captures; kernel path exercised in a virtual machine; "
+                "full live detection test and embedded-hardware measurements not yet done.",
                 s_note,
             )
         )

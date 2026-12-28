@@ -32,7 +32,7 @@ def _box(ax, x, y, w, h, text, fc="#E8F1FA", ec="#0072B2", fontsize=8.5, weight=
     ax.text(x + w / 2, y + h / 2, text, ha="center", va="center", fontsize=fontsize, fontweight=weight, color="#111111")
 
 
-def _arrow(ax, x0, y0, x1, y1, label="", color="#333333", ls="-"):
+def _arrow(ax, x0, y0, x1, y1, label="", color="#333333", ls="-", at=0.5):
     ax.annotate(
         "",
         xy=(x1, y1),
@@ -40,7 +40,7 @@ def _arrow(ax, x0, y0, x1, y1, label="", color="#333333", ls="-"):
         arrowprops=dict(arrowstyle="-|>", lw=1.5, color=color, linestyle=ls),
     )
     if label:
-        ax.text((x0 + x1) / 2, (y0 + y1) / 2 + 0.018, label, ha="center", va="bottom", fontsize=7.5, color=color)
+        ax.text(x0 + (x1 - x0) * at, y0 + (y1 - y0) * at + 0.018, label, ha="center", va="bottom", fontsize=7.5, color=color)
 
 
 def _save_both(fig, stem: str):
@@ -64,7 +64,7 @@ def render_01_two_tier_overview():
     ax.text(
         0.05,
         0.87,
-        "eBPF / XDP Fast Path (ebpf/ips_engine.c — CODE WRITTEN, NOT RUN ON LINUX V2)",
+        "eBPF / XDP Fast Path (ebpf/ips_engine.c, run in a virtual machine)",
         fontsize=9,
         fontweight="bold",
         color="#0072B2",
@@ -91,7 +91,7 @@ def render_01_two_tier_overview():
     ax.text(
         0.05,
         0.41,
-        "User-Space Inference, Verdict Manager & Drift Guard (ips/engine, ips/drift — V1 UNIT TESTED)",
+        "User-Space Inference, Verdict Manager & Drift Guard (ips/engine, ips/drift; live adaptation off by default)",
         fontsize=9,
         fontweight="bold",
         color="#7A295C",
@@ -119,11 +119,11 @@ def render_01_two_tier_overview():
     )
     _box(ax, 0.78, 0.13, 0.17, 0.22, "Drift Guard G1-G4\nBounded Step/Rollback\n+ Tier-2 SlowC2Tracker", fc="#E6F6F0", ec="#009E73")
 
-    _arrow(ax, 0.85, 0.63, 0.15, 0.35, "BPF ringbuf (k=4,8,16)", color="#009E73", ls="--")
+    _arrow(ax, 0.85, 0.63, 0.15, 0.35, "BPF ringbuf (k=4,8,16)", color="#009E73", ls="--", at=0.42)
     _arrow(ax, 0.25, 0.24, 0.29, 0.24)
     _arrow(ax, 0.50, 0.24, 0.54, 0.24)
     _arrow(ax, 0.74, 0.24, 0.78, 0.24)
-    _arrow(ax, 0.64, 0.35, 0.38, 0.63, "Write DROP / BYPASS + TTL", color="#D55E00", ls="--")
+    _arrow(ax, 0.64, 0.35, 0.38, 0.63, "Write DROP / BYPASS + TTL", color="#D55E00", ls="--", at=0.8)
     _save_both(fig, "01_two_tier_overview")
 
 
@@ -172,7 +172,7 @@ def render_03_drift_guard_flow():
         (0.02, 0.55, 0.14, 0.24, "Window Scores\n& IATs\n(ADWIN Shift?)", "#E8F1FA", "#0072B2"),
         (0.20, 0.55, 0.14, 0.24, "G1: Persistence\n>= k Windows\n& Tail Check", "#E8F1FA", "#0072B2"),
         (0.38, 0.55, 0.15, 0.24, "G2: Class Quorum\n>= ceil(rho*M)\n(<3 devs: Fail-Closed)", "#E8F1FA", "#0072B2"),
-        (0.57, 0.55, 0.14, 0.24, "G3: Aperiodic\nCV > 0.35 &\nFFT Peak OK", "#E8F1FA", "#0072B2"),
+        (0.57, 0.55, 0.14, 0.24, "G3: Aperiodic\nCV > 0.30 &\nFFT Peak OK", "#E8F1FA", "#0072B2"),
         (0.75, 0.55, 0.22, 0.24, "Bounded Step + G4:\nShadow Check on Frozen\nANCHOR & DEV CANARY", "#E6F6F0", "#009E73"),
     ]
     for x, y, w, h, t, fc, ec in nodes:

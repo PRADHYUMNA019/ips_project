@@ -7,150 +7,164 @@ size: 16:9
 
 # Drift-Resilient On-Device Inline Intrusion Prevention for Encrypted Traffic in Resource-Constrained Smart Systems Against Zero-Day Attacks
 
-**Repository**: `https://github.com/PRADHYUMNA019/ips_project` (`branch: p10-complete`)  
-**Scope Banner (`TITLE_DECISION_PENDING`)**: V1 Python, static eBPF compile (`V2-compile`), and pre-registered offline public-pcap experiments (`TQH-C2 D`, `IoT-23`) verified on Windows. Live Linux kernel / XDP testbed execution is pending **Prompt 7** (`docs/TITLE_DECISION.md`).
+**Team 42**: Pradhyumna P (MY.AC.P2MCA25234), Dhyan H. D. (MY.AC.P2MCA25216)
+**Guide**: Dr. Rachaita Dutta  |  **Co-guide**: Santhosh Kumar B. J.
+Amrita School of Computing, Mysuru
+Evidence: offline results on public captures; kernel path run in a virtual machine.
 
 ---
 
-## 2. Motivation & Operational Problem
+## 1. The Problem
 
-- **IoT / Smart-System Traffic Is Encrypted**: TLS 1.2/1.3 hides application payloads from signature-based deep-packet inspection (DPI) without privacy-breaking TLS interception.
-- **Inline Gateways Face Tight Trade-Offs**:
-  - Must decide within the **first $k$ payload packets** before C2 / exfiltration completes.
-  - Even a `1%` false-positive rate (`FPR`) disrupts legitimate sensor/actuator telemetry.
-  - Static anomaly thresholds degrade under **benign concept drift** (firmware/endpoint updates), while naive online retraining is vulnerable to **"boiling-frog" poisoning** (`Rubinstein et al., IMC 2009`).
+- Smart-device traffic is TLS encrypted, so payloads cannot be inspected.
+- A prevention system sits in the packet path and must act early in a flow.
+- False alarms cut off legitimate devices.
+- Fixed thresholds go stale when benign behaviour drifts.
+- Thresholds that adapt can be poisoned a little at a time.
 
 ---
 
-## 3. Literature Gap Across 34 Verified Works (`docs/NOVELTY_CHECK.md`)
+## 2. Related Work and Our Position (41 verified references)
 
-| Prior Direction | Representative Verified Works | Limitation for Encrypted IoT Gateways |
+| Prior work | What it does | What we do differently |
 |---|---|---|
-| **In-Kernel eBPF/XDP IDS** | `Høiland-Jørgensen 2018`, `Bachl 2021`, `Monteiro 2024` | Supervised rules/trees on known attacks; no unsupervised tail calibration or drift guard. |
-| **Autoencoder / Encrypted NIDS** | `Mirsky 2018 (Kitsune)`, `Meidan 2018`, `Fu 2021/2023` | Passive or server-scale (`DPDK`); unguarded online adaptation is poisonable. |
-| **Streaming EVT & Drift Detection** | `Siffer 2017 (SPOT)`, `Jordaney 2017`, `Yang 2021 (CADE)` | `SPOT` lacks poisoning defense; `Transcend`/`CADE` require human re-labelling. |
-| **This Prototype (`C1–C4` Integration)** | Incremental components; **novel closed-loop combination** *(19 searches)* | Integrates progressive `[4,8,16]` XDP caching, masked INT8 AE + EVT/conformal, `G1–G4` guard (offline) & `SlowC2Tracker`. |
+| HorusEye (USENIX Security 2023) | Two-stage unsupervised IoT detection on a switch | Software gateway; successive early packet counts |
+| CyberSentinel; Wu et al. | Unsupervised detection in switch or XDP | Threshold updates tested against poisoning |
+| Kitsune, N-BaIoT | Passive autoencoder detection | Inline drop verdicts |
+| SPOT, CADE, Transcend | Threshold or drift handling | Label-free screening of updates |
+
+- Two-tier, unsupervised and XDP detection are **not** claimed as new.
 
 ---
 
-## 4. Objectives & Four Scoped Contributions (`C1–C4`)
+## 3. Contributions
 
-1. **`C1` (`INCREMENTAL`)**: Progressive multi-checkpoint (`k = 4, 8, 16`) early-drop / late-bypass architecture with explicit flow-level $\alpha$-budget spending (`equal`, `front_loaded`).
-2. **`C2` (`INCREMENTAL`)**: Four-gate **Poisoning-Aware Drift Guard (`G1–G4`)** + bounded step ($\gamma = 1.30$) + health rollback, with documented `S4` quorum & cross-domain failure boundaries.
-3. **`C3` (`INCREMENTAL`)**: Offline two-timescale study (`[4, 8, 16]` + `SlowC2Tracker`) evaluated against a query-bounded ($Q = 200$) white-box adaptive attacker.
-4. **`C4` (`EMPIRICAL`)**: Pre-registered offline evaluation on real `TQH-C2 D` (`Merlin HTTP/2-TLS`) and `IoT-23` benign hardware captures comparing POT/GPD `EVT` vs. `split-conformal`.
-
----
-
-## 5. Two-Tier System Architecture (`docs/ARCHITECTURE.md`)
-
-![w:880](../demo/figures/diagrams/01_two_tier_overview.png)
-
-- **Tier-1 Fast Path (`ebpf/ips_engine.c`, `V2-compile`)**: Canonical 5-tuple `flow_state` (`232` B), monotonic-TTL `verdict_map`, Tier-0 SYN token bucket, fail-open `cfg.shed`.
-- **Tier-2 Slow Path (`ips/`, `V1`)**: Masked `3N+8` features $\rightarrow$ INT8 ONNX Autoencoder (`14.82` KB at `k=16`) $\rightarrow$ sticky `DROP` / late `BYPASS`. Drift guard: offline only. Beacon tracker: alert-only.
+1. **C1**: XDP checkpoints at 4, 8 and 16 payload packets: early drop, late bypass.
+2. **C2**: Four-gate guard against threshold poisoning.
+3. **C3**: Slow-beacon tracker and a white-box evasion study.
+4. **C4**: Pre-registered offline experiments, negative results included.
 
 ---
 
-## 6. Feature Representation, Masking & Tail Calibration
+## 4. Architecture
 
-- **Canonical `3N+8` Metadata Schema (`56` floats at `N = 16`, `FEATURE_SCHEMA_VERSION = 2`)**:
-  - `size_0..N-1` $\in [0, 1]$, `dir_0..N-1` $\in \{0, 1\}$, `log_iat_0..N-2` $= \min(1.5, \log_{10}(1 + \Delta t_{\mu s})/7.0)$, plus `9` bounded aggregates.
-  - **Zero Shortcut Features**: All IPs, ports, SNI, JA3, and JA4 strictly excluded (`assert_no_forbidden_features`).
-- **Short-Flow Masking (`BUG-01`)**: `build_valid_mask_matrix` masks slots $\ge \text{valid\_len}$ during both training and INT8 ONNX scoring.
-- **Tail Calibration (`ips/models/evt.py`)**: Contrasts parametric POT/GPD `EVT` against distribution-free `split-conformal` ($\alpha_{\min} = 1/(n_{\text{cal}}+1)$) and `mean + 3σ`.
+![arch](../demo/figures/diagrams/01_two_tier_overview.png)
 
----
-
-## 7. Poisoning-Aware Drift Guard (`G1–G4`) & `SlowC2Tracker`
-
-![w:860](../demo/figures/diagrams/03_drift_guard_flow.png)
-
-- **Gates**: `G1` persistence ($\ge 2$ windows) $\rightarrow$ `G2` class quorum ($\ge 60\%$, $K \ge 3$) $\rightarrow$ `G3` non-periodicity (`CV > 0.30`) $\rightarrow$ `G4` frozen Anchor/Canary shadow check + step bound $\gamma = 1.30$.
-- **Tier-2 `SlowC2Tracker`** (live: alerts only): pairs with $\ge 8$ connections and `CV <= 0.35` (or FFT peak).
+- **Kernel (C, eBPF/XDP)**: tracks flows, emits snapshots, enforces verdicts.
+- **User space (Python, ONNX)**: scores each checkpoint and writes drop or bypass.
+- Overload: traffic passes (fail open).
 
 ---
 
-## 8. Datasets & Pre-Registered Offline Protocol (`Rule R5`)
+## 5. Features and Calibration
 
-- **Frozen Plan**: `docs/EXPERIMENT_PLAN.md` (`v1.0`, commit `2db779a`) committed **before** downloading `TQH-C2_pcap_D_merlin_h2.zip`; every test access logged in `TEST_ACCESS.log`.
-- **TQH-C2 v1.2.0 Testbed D (`CC BY 4.0`, `1.70` GiB raw pcaps)**:
-  - `11,046` extracted TCP/UDP flows (`1,964` Merlin HTTP/2-TLS C2, `9,082` benign; **`100.0%` exact 5-tuple join**).
-  - Strictly **capture-disjoint** splits (`4` train, `3` calib, `1` val, `4` test captures covering `{30, 300, 1800, 3600}` s & `{0, 30, 70}%` jitter).
-- **Aposemat IoT-23 Benign (`CC BY 4.0`, `1,447` flows)**: Real Philips Hue (`4-1`), Amazon Echo (`5-1`), and Somfy Doorlock (`7-1`).
-- **CESNET-TLS-Year22 (`Zenodo 10608607`)**: `28.40` GiB single archive (`> 3` GiB host cap); size-checked script `datasets/download_cesnet.py` deferred to Linux VM.
+- Packet sizes, directions and timing gaps only: 56 values at 16 packets.
+- No IP addresses, ports or TLS fingerprints.
+- Short flows are masked so padding does not affect the score.
+- Models train on benign traffic only; 14.82 KB at 16 packets.
+- Thresholds: extreme value theory compared with split-conformal.
 
 ---
 
-## 9. Honest Verification Status (`V1` / `V2-compile` / `V2`)
+## 6. Poisoning-Aware Guard
 
-| Component | Verification Class | Evidence in Repository |
+![guard](../demo/figures/diagrams/03_drift_guard_flow.png)
+
+- **G1**: drift persists.
+- **G2**: most devices of a class agree.
+- **G3**: the change is not periodic.
+- **G4**: benign and attack reference sets still behave.
+- Steps are bounded and can be rolled back.
+
+---
+
+## 7. Data and Protocol
+
+- **TQH-C2 Testbed D**: 11,046 flows, 1,964 of them Merlin C2 over HTTP/2-TLS.
+- **IoT-23 benign**: 1,447 flows from three consumer IoT products.
+- Train, calibration, validation and test use different captures.
+- The plan was committed before the data was downloaded; test reads are logged.
+
+---
+
+## 8. Offline Detection Results (target false-positive rate 1%)
+
+| Check | Recall of C2 | Benign false positives |
 |---|---|---|
-| Python pipeline (`ips/`, `datasets/`) | **V1 — Ran on Windows** | `159` tests passed, `84%+` branch coverage, `10/10` deterministic smoke hashes |
-| C fast path (`ebpf/ips_engine.c`) | **V2-compile — Compiled only** | `zig cc -target bpfel-freestanding` (`0` warnings), 9 BPF AST guards, 50-trace C↔Mock parity |
-| Offline public-data evaluation | **V1 / V3-offline — Real pcaps** | Pre-registered `TQH-C2 D` + `IoT-23` (`demo/evidence/real/*.csv`) |
-| Live Linux XDP kernel path | **V2 (`USER-REPORTED-VM`)** | `S4/S6e/S6c` PASS; `S6` timing FAIL; live model detection **not yet evaluated** (first run used a placeholder scorer); 84% throughput loss (generic XDP, VM); 256 MB profile cannot start |
+| 16 packets only | 0.6309 | 0.00861 |
+| 8 packets only | 0.9592 | 0.01417 |
+| Progressive 4/8/16 | 0.9497 | 0.01192 |
+
+- 36.97% of C2 flows end before 16 packets, so a late check misses them.
+- A single 8-packet check does about as well as progressive.
 
 ---
 
-## 10. Real Offline Results — RQ1 Detection & RQ2 Progressive Delay
+## 9. Fair Comparison: Recall at Equal False-Positive Rates
 
-![w:840](../demo/figures/real/fig1_real_roc_pr_checkpoints.png)
+| Method | 0.001 | 0.005 | 0.01 | 0.02 |
+|---|---|---|---|---|
+| Progressive | 0.666 | 0.821 | 0.937 | 0.942 |
+| Autoencoder, 8 | 0.420 | 0.905 | 0.912 | 0.944 |
+| One-Class SVM, 8 | 0.243 | 0.902 | 0.954 | 0.974 |
 
-- **RQ1 (`TQH-C2 D` unseen-by-the-model C2 — lab-emulated, one C2 family (Merlin), 4 test captures, offline; seeds `42–46`)**: `Autoencoder_INT8` `AUROC` = **`0.9658` (`k=4`)**, **`0.9967` (`k=8`, `TPR@0.01 = 0.9852`)**, **`0.9999` (`k=16`, `TPR@0.001 = 0.9944`)** vs. `IsolationForest` **`0.9849`**, `OneClassSVM` **`0.9996`**, `Random` **`0.5083`**.
-- **RQ2 (`results_delay.csv`)**: Because `36.97%` of real C2 flows end at `14–15` payload packets, `progressive_4_8_16_equal` boosts end-to-end recall from **`0.6309`** (`single_k16`) to **`0.9497`** and cuts leaked C2 packets from **`15.01`** to **`8.15`** (`p50 TTV = 0.016 s` vs. `31.022 s`, benign `FPR = 0.01192`).
-
----
-
-## 11. Real Offline Results — RQ3 Calibration, RQ4 Drift & Tracker Limits
-
-![w:860](../demo/figures/real/fig4_real_cross_domain_and_drift_replay.png)
-
-- **RQ3 (`k=16`, $\alpha = 0.0100$)**: Held-out TQH-C2 benign `FPR` = **`0.01084`** (`EVT`), **`0.01043`** (`Conformal`), **`0.02002`** (`Mean+3σ`); conformal floor at $1/(n_{\text{cal}}+1) = 0.000512$.
-- **RQ4**: Zero-shot `IoT-23` FPR = **`1.0000`** (`72.7%` UDP shift requires per-device-class baseline calibration); under poisoning (`S3`, `S4`), `guarded_G1_G4` preserves **`1.0000`** canary TPR vs. unguarded ADWIN **`0.1043`–`0.2000`**, and refuses blinding cross-domain jumps via `G4`.
-- **`SlowC2Tracker`**: Flags **`1.0000`** (`16/16`) of eligible test C2 pairs (`>=8` conns) with **`0.0000`** TQH-C2 benign pair FPR, but `0%` recall on `1800s`/`3600s` captures (`< 8` beacons in ~1 h) and `0.5238` FPR on periodic `IoT-23` pairs.
+- Progressive leads only at the strictest rate.
+- Post-hoc analysis, one C2 family, no confidence intervals.
 
 ---
 
-## 12. Engineering Rigour, Bug Fixes & Mutation Testing
+## 10. Live Poisoning Demonstration (virtual machine, one run)
 
-- **Static & Security Gates**: `0` `ruff` errors, `0` `mypy` errors, `0` `vulture` findings, `radon` Maintainability Grade `A`, `bandit` `B310` HTTPS guard fixed (`docs/SECURITY_NOTES.md`).
-- **11 Real Bugs Found & Fixed (`RED -> GREEN`, `docs/KNOWN_ISSUES.md`)**:
-  - `BUG-01`: strict `3N+8` mask validation; `BUG-06`: single-source `ebpf/generated_constants.h` + C struct offset parser; `BUG-07`: IPv4 fragment guard in C & Python; `P10.5`: user-space event dedup & `SchemaVersionMismatchError`.
-- **Adversarial Mutation Suite (`audit/mutation_runner.py`)**: **`34 / 34` mutants KILLED (`0` survived, `0` invalid)**.
+| Gateway | Blocked before | While poisoning | After | 8-packet threshold |
+|---|---|---|---|---|
+| Unguarded | 4/4 | 4/32 | 0/4 | 0.044 to 0.100 |
+| Guarded | 4/4 | 32/32 | 4/4 | 0.044 to 0.044 |
 
----
-
-## 13. Honest Limitations & Title Calibration (`docs/LIMITATIONS.md`)
-
-- **Linux kernel evidence is partial (`OPEN-V2-01`)**: `S4` attach, `S6e` drop and `S6c` lifecycle PASS on the VM (`USER-REPORTED-VM`). `S6` = FAIL: kernel path matches the offline reference on content in the observed runs; timing tails are NOT within the pre-registered bound under VirtualBox. Train/serve timestamp-skew is a hypothesis-level risk. Live detection with the trained models is pre-registered but not yet run.
-- **No Physical Embedded Hardware (`OPEN-V3-01`)**: `docs/RESOURCE_MODEL.md` reports `1.677 MiB` BPF map RAM at `4,096` flows and separates measured Windows laptop ONNX latency (`44.1 µs` p50) from analytical Raspberry-Pi-class estimates (`~198.5 µs`).
-- **Dataset & Threat Boundaries**: TQH-C2 is lab-emulated; `Scenario S4` ($\ge 60\%$ class compromise + aperiodic IATs) bypasses `G2` and is bounded by `G4` + $\gamma = 1.30$; *"unseen-by-the-model"* $\neq$ CVE zero-day (`docs/TITLE_DECISION.md` proposes 3 revised titles).
+- One attacking host; the guard refused updates through G2.
+- Illustrates the mechanism. It is not a detection rate.
 
 ---
 
-## 14. Remaining Work Plan
+## 11. Linux Verification Status
 
-| Step | Action | Status |
-|---|---|---|
-| **1** | Ubuntu VM, `scripts/linux_preflight.sh`, `S4/S6e/S6c` | Done (`USER-REPORTED-VM`) |
-| **2** | Live `E1–E8` quick run | Done once; detection figures withdrawn (no model loaded) |
-| **3** | Repeat on bare metal / pinned CPUs; `--full` run; analyse `S6` mismatches | Open (needs hardware/time) |
-| **4** | Pre-registered live tests with the real models (`docs/PREREG_LIVE_DETECTION.md`) | Open |
-| **5** | Confirm title choice and send `docs/SCOPE_CHANGE_MEMO.md` to the guide | Open (user) |
-
----|---|---|---|
-| **1** | Provision Ubuntu 22.04/24.04 VM (`>=4` vCPUs, `>=6 GB` RAM, `>=100 GB` disk, no WSL2) & run `scripts/linux_preflight.sh` | `<date>` | Ready (`docs/LINUX_RUNBOOK.md`) |
-| **2** | Copy `D:\ips_data\processed` & `artifacts/models_v1/` (`< 200 KB` INT8 ONNX) into VM (`docs/PROMPT7_INPUTS.md`) | `<date>` | Ready |
-| **3** | Execute `sudo bash scripts/verify_linux.sh` (`S0..S11`: live XDP attach, TLS testbed, drop/latency, cgroup S/M/L, netem) | `<date>` | Pending Prompt 7 |
-| **4** | Run `python paper/fill_numbers.py` to replace all `[PENDING — Prompt 7]` placeholders & confirm guide title choice | `<date>` | Pending Prompt 7 |
+| Item | Result |
+|---|---|
+| Automated tests | 220 passed |
+| Load, drop and flow lifecycle in the kernel | Pass |
+| Packet sizes and directions, kernel vs capture | Exact match |
+| Timing gap, 95th percentile (bound 500 us) | 338.89 us: pass |
+| Timing gap, 99th percentile (bound 1000 us) | 1218.06 us: **fail** |
+| Largest feature difference (bound 0.05) | 0.392: **fail** |
+| Full live detection test | Not yet reported |
+| Embedded hardware | Not measured |
 
 ---
 
-## 15. Selected Verified References (`34 / 34` Verified in `paper/references.bib`)
+## 12. Limitations
 
-1. Høiland-Jørgensen et al., *"The eXpress Data Path"*, ACM CoNEXT 2018 (`10.1145/3281411.3281443`).
-2. Mirsky et al., *"Kitsune: An Ensemble of Autoencoders for Online NIDS"*, NDSS 2018 (`10.14722/ndss.2018.23204`).
-3. Siffer et al., *"Anomaly Detection in Streams with Extreme Value Theory"*, ACM KDD 2017 (`10.1145/3097983.3098144`).
-4. Rubinstein et al., *"ANTIDOTE: Understanding and Defending against Poisoning of Anomaly Detectors"*, ACM IMC 2009 (`10.1145/1644893.1644895`).
-5. Yang et al., *"CADE: Detecting and Explaining Concept Drift Samples"*, USENIX Security 2021; Barbero et al., *"Transcending TRANSCEND"*, IEEE S&P 2022 (`10.1109/SP46214.2022.9833659`).
-6. Fu et al., *"HyperVision"*, NDSS 2023 (`10.14722/ndss.2023.23080`); Jeon & Park, *"TQH-C2 v1.2.0"*, Zenodo 2026 (`10.5281/zenodo.21523144`); García et al., *"IoT-23"*, Zenodo 2020 (`10.5281/zenodo.4743746`).
+- One C2 family, lab-generated; three benign IoT devices.
+- Models did not transfer to IoT-23 (false-positive rate 1.0000).
+- The guard blocked poisoning but never adapted to benign drift in offline tests.
+- A majority of compromised devices in a class passes the quorum gate.
+- "Unseen by the model" is not proof against real zero-day exploits.
+
+---
+
+## 13. Remaining Work
+
+1. Finish the pre-registered live detection test and report it.
+2. Recalibrate thresholds on the testbed's own benign traffic.
+3. Measure throughput, CPU and memory with the trained models.
+4. Trace the cause of the timing mismatch.
+5. Move the paper into the required template.
+
+---
+
+## 14. Key References
+
+1. Høiland-Jørgensen et al., The eXpress Data Path, CoNEXT 2018.
+2. Mirsky et al., Kitsune, NDSS 2018.
+3. Siffer et al., Anomaly Detection in Streams with Extreme Value Theory, KDD 2017.
+4. Rubinstein et al., ANTIDOTE, IMC 2009.
+5. Dong et al., HorusEye, USENIX Security 2023.
+6. Jeon and Park, TQH-C2 v1.2.0, Zenodo 2026; García et al., IoT-23, Zenodo 2020.

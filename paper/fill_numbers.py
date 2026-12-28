@@ -10,6 +10,7 @@ Any unmeasured Linux/testbed placeholder (`pending_*`) renders explicitly as:
 
 from __future__ import annotations
 
+import csv
 import json
 import re
 import shutil
@@ -77,7 +78,10 @@ def build_values_dict() -> Dict[str, str]:
     vals: Dict[str, str] = {
         "c_loc": f"{_count_loc(c_files):,}",
         "py_loc": f"{_count_loc(py_files):,}",
-        "pytest_passed": "159",
+        "pytest_passed": re.search(
+            r"(\d+) passed",
+            (REPO_ROOT / "results" / "evidence_vm" / "20261228_verify" / "verify_REPORT.md").read_text(encoding="utf-8"),
+        ).group(1),
         "cov_pct": "84",
         "mutants_killed": "34",
         "mutants_total": "34",
@@ -181,6 +185,26 @@ def build_values_dict() -> Dict[str, str]:
         for i, (fpr, point) in enumerate(sorted(points.items(), key=lambda kv: float(kv[0]))):
             vals[f"cmp_{tag}_{i}"] = f"{point['recall']:.3f}"
             vals[f"cmp_fpr_{i}"] = fpr
+
+    status = (REPO_ROOT / "paper" / "references_status.csv").read_text(encoding="utf-8").splitlines()
+    vals["refs_verified"] = str(sum(1 for r in csv.DictReader(status) if r["verified"] == "yes"))
+
+    # Kernel-vs-offline timing equivalence (S6), one verification run in a VirtualBox VM
+    s6 = json.loads(
+        (REPO_ROOT / "results" / "evidence_vm" / "20261228_verify" / "equivalence_diagnostics.json").read_text(encoding="utf-8")
+    )
+    iat = [
+        ln
+        for ln in (REPO_ROOT / "results" / "evidence_vm" / "20261228_verify" / "equivalence_report.md")
+        .read_text(encoding="utf-8")
+        .splitlines()
+        if ln.startswith("| `|IAT_kernel - IAT_pcap|`")
+    ]
+    for name, ln in zip(("p50", "p95", "p99"), iat):
+        vals[f"s6_{name}_us"] = re.findall(r"([0-9.]+) us", ln)[0]
+    vals["s6_maxdiff"] = f"{s6['feature_vec_max_abs_diff']:.3f}"
+    vals["s6_flows"] = str(s6["pcap_flow_count"])
+    vals["s6_events"] = str(s6["matched_flows"])
 
     # Live poisoning demonstration (scripts/demo_poisoning.py), one run in a VirtualBox VM, counted from telemetry
     demo = REPO_ROOT / "results" / "demo_poisoning" / "20261227T135028Z"
