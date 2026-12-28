@@ -165,6 +165,23 @@ def build_values_dict() -> Dict[str, str]:
     vals["aeint8_k4_tpr1e2_cmp"] = f"{float(r['tpr_at_1e2_mean']):.4f}"
     vals["aeint8_k4_fpr1e2_cmp"] = f"{float(r['achieved_fpr_at_1e2_mean']):.5f}"
 
+    # Post-hoc comparison at equal false-positive rates (scripts/compare_matched_fpr.py, run on Windows)
+    cmp = json.loads((REPO_ROOT / "results" / "exploratory" / "matched_fpr.json").read_text(encoding="utf-8"))
+    vals["cmp_n_benign"], vals["cmp_n_attack"] = str(cmp["n_benign"]), str(cmp["n_attack"])
+    names = {
+        "prog": "progressive",
+        "ae4": "autoencoder, checkpoint 4 ",
+        "ae8": "autoencoder, checkpoint 8 ",
+        "ae16": "autoencoder, checkpoint 16 ",
+        "svm4": "One-Class SVM, checkpoint 4 ",
+        "svm8": "One-Class SVM, checkpoint 8 ",
+    }
+    for tag, prefix in names.items():
+        points = next(v for k, v in cmp["methods"].items() if k.startswith(prefix))
+        for i, (fpr, point) in enumerate(sorted(points.items(), key=lambda kv: float(kv[0]))):
+            vals[f"cmp_{tag}_{i}"] = f"{point['recall']:.3f}"
+            vals[f"cmp_fpr_{i}"] = fpr
+
     # Ablations
     def _abl(name: str, k: int) -> pd.Series:
         return abl_df[(abl_df["ablation"] == name) & (abl_df["checkpoint_k"] == k)].iloc[0]
