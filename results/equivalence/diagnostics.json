@@ -1,0 +1,682 @@
+{
+  "passed_preregistered": false,
+  "capture_mode": "ingress_both",
+  "pcap_flow_count": 45,
+  "kernel_unique_flow_count": 45,
+  "matched_flows": 135,
+  "size_exact_match_rate": 1.0,
+  "dir_exact_match_rate": 1.0,
+  "feature_vec_max_abs_diff": 0.39241665601730347,
+  "secondary_log_iat_max_diff_ge_100us": 0.118331,
+  "data_label": "EQUIVALENCE DIAGNOSTICS",
+  "first_packet_disagreement_count": 0,
+  "flags": [],
+  "per_position": [
+    {
+      "position": 1,
+      "count": 135,
+      "p50_us": 1.828,
+      "p95_us": 477.916,
+      "max_us": 1357.179
+    },
+    {
+      "position": 2,
+      "count": 135,
+      "p50_us": 97.85,
+      "p95_us": 578.533,
+      "max_us": 2409.207
+    },
+    {
+      "position": 3,
+      "count": 135,
+      "p50_us": 40.08,
+      "p95_us": 221.912,
+      "max_us": 2096.704
+    },
+    {
+      "position": 4,
+      "count": 90,
+      "p50_us": 155.219,
+      "p95_us": 423.208,
+      "max_us": 738.935
+    },
+    {
+      "position": 5,
+      "count": 90,
+      "p50_us": 0.413,
+      "p95_us": 1.843,
+      "max_us": 13.209
+    },
+    {
+      "position": 6,
+      "count": 90,
+      "p50_us": 1.343,
+      "p95_us": 4.716,
+      "max_us": 14.248
+    },
+    {
+      "position": 7,
+      "count": 90,
+      "p50_us": 131.709,
+      "p95_us": 585.1,
+      "max_us": 725.612
+    },
+    {
+      "position": 8,
+      "count": 45,
+      "p50_us": 130.177,
+      "p95_us": 536.005,
+      "max_us": 722.172
+    },
+    {
+      "position": 9,
+      "count": 45,
+      "p50_us": 2.728,
+      "p95_us": 5.94,
+      "max_us": 6.259
+    },
+    {
+      "position": 10,
+      "count": 45,
+      "p50_us": 1.242,
+      "p95_us": 4.818,
+      "max_us": 12.81
+    },
+    {
+      "position": 11,
+      "count": 45,
+      "p50_us": 1.265,
+      "p95_us": 5.254,
+      "max_us": 109.748
+    },
+    {
+      "position": 12,
+      "count": 45,
+      "p50_us": 1.614,
+      "p95_us": 4.417,
+      "max_us": 109.475
+    },
+    {
+      "position": 13,
+      "count": 45,
+      "p50_us": 2.99,
+      "p95_us": 5.343,
+      "max_us": 63.203
+    },
+    {
+      "position": 14,
+      "count": 45,
+      "p50_us": 2.646,
+      "p95_us": 4.871,
+      "max_us": 8.869
+    },
+    {
+      "position": 15,
+      "count": 45,
+      "p50_us": 152.094,
+      "p95_us": 494.197,
+      "max_us": 5856.142
+    }
+  ],
+  "worst_10_pairs": [
+    {
+      "flow": "10.0.1.10:59022<->10.0.2.10:8883/TCP#0@k=4",
+      "checkpoint_valid_len": 4,
+      "position": 1,
+      "dir_transition": "0->0",
+      "pcap_iface_prev": "lan",
+      "pcap_iface_curr": "lan",
+      "pkt_direction": "lan->wan",
+      "kernel_iat_us": 1.435,
+      "pcap_iat_us": 1358.614,
+      "abs_diff_us": 1357.179,
+      "signed_diff_us": -1357.179,
+      "log_iat_feat_diff": 0.392417,
+      "ref_min_iat_us": 1.435
+    },
+    {
+      "flow": "10.0.1.10:59022<->10.0.2.10:8883/TCP#0@k=8",
+      "checkpoint_valid_len": 8,
+      "position": 1,
+      "dir_transition": "0->0",
+      "pcap_iface_prev": "lan",
+      "pcap_iface_curr": "lan",
+      "pkt_direction": "lan->wan",
+      "kernel_iat_us": 1.435,
+      "pcap_iat_us": 1358.614,
+      "abs_diff_us": 1357.179,
+      "signed_diff_us": -1357.179,
+      "log_iat_feat_diff": 0.392417,
+      "ref_min_iat_us": 1.435
+    },
+    {
+      "flow": "10.0.1.10:59022<->10.0.2.10:8883/TCP#0@k=16",
+      "checkpoint_valid_len": 16,
+      "position": 1,
+      "dir_transition": "0->0",
+      "pcap_iface_prev": "lan",
+      "pcap_iface_curr": "lan",
+      "pkt_direction": "lan->wan",
+      "kernel_iat_us": 1.435,
+      "pcap_iat_us": 1358.614,
+      "abs_diff_us": 1357.179,
+      "signed_diff_us": -1357.179,
+      "log_iat_feat_diff": 0.392417,
+      "ref_min_iat_us": 1.435
+    },
+    {
+      "flow": "10.0.1.10:58702<->10.0.2.10:8883/TCP#0@k=4",
+      "checkpoint_valid_len": 4,
+      "position": 1,
+      "dir_transition": "0->0",
+      "pcap_iface_prev": "lan",
+      "pcap_iface_curr": "lan",
+      "pkt_direction": "lan->wan",
+      "kernel_iat_us": 0.569,
+      "pcap_iat_us": 488.818,
+      "abs_diff_us": 488.249,
+      "signed_diff_us": -488.249,
+      "log_iat_feat_diff": 0.356345,
+      "ref_min_iat_us": 0.569
+    },
+    {
+      "flow": "10.0.1.10:58702<->10.0.2.10:8883/TCP#0@k=8",
+      "checkpoint_valid_len": 8,
+      "position": 1,
+      "dir_transition": "0->0",
+      "pcap_iface_prev": "lan",
+      "pcap_iface_curr": "lan",
+      "pkt_direction": "lan->wan",
+      "kernel_iat_us": 0.569,
+      "pcap_iat_us": 488.818,
+      "abs_diff_us": 488.249,
+      "signed_diff_us": -488.249,
+      "log_iat_feat_diff": 0.356345,
+      "ref_min_iat_us": 0.569
+    },
+    {
+      "flow": "10.0.1.10:58702<->10.0.2.10:8883/TCP#0@k=16",
+      "checkpoint_valid_len": 16,
+      "position": 1,
+      "dir_transition": "0->0",
+      "pcap_iface_prev": "lan",
+      "pcap_iface_curr": "lan",
+      "pkt_direction": "lan->wan",
+      "kernel_iat_us": 0.569,
+      "pcap_iat_us": 488.818,
+      "abs_diff_us": 488.249,
+      "signed_diff_us": -488.249,
+      "log_iat_feat_diff": 0.356345,
+      "ref_min_iat_us": 0.569
+    },
+    {
+      "flow": "10.0.1.10:58940<->10.0.2.10:8883/TCP#0@k=4",
+      "checkpoint_valid_len": 4,
+      "position": 1,
+      "dir_transition": "0->0",
+      "pcap_iface_prev": "lan",
+      "pcap_iface_curr": "lan",
+      "pkt_direction": "lan->wan",
+      "kernel_iat_us": 1.703,
+      "pcap_iat_us": 479.619,
+      "abs_diff_us": 477.916,
+      "signed_diff_us": -477.916,
+      "log_iat_feat_diff": 0.321422,
+      "ref_min_iat_us": 1.703
+    },
+    {
+      "flow": "10.0.1.10:58940<->10.0.2.10:8883/TCP#0@k=8",
+      "checkpoint_valid_len": 8,
+      "position": 1,
+      "dir_transition": "0->0",
+      "pcap_iface_prev": "lan",
+      "pcap_iface_curr": "lan",
+      "pkt_direction": "lan->wan",
+      "kernel_iat_us": 1.703,
+      "pcap_iat_us": 479.619,
+      "abs_diff_us": 477.916,
+      "signed_diff_us": -477.916,
+      "log_iat_feat_diff": 0.321422,
+      "ref_min_iat_us": 1.703
+    },
+    {
+      "flow": "10.0.1.10:58940<->10.0.2.10:8883/TCP#0@k=16",
+      "checkpoint_valid_len": 16,
+      "position": 1,
+      "dir_transition": "0->0",
+      "pcap_iface_prev": "lan",
+      "pcap_iface_curr": "lan",
+      "pkt_direction": "lan->wan",
+      "kernel_iat_us": 1.703,
+      "pcap_iat_us": 479.619,
+      "abs_diff_us": 477.916,
+      "signed_diff_us": -477.916,
+      "log_iat_feat_diff": 0.321422,
+      "ref_min_iat_us": 1.703
+    },
+    {
+      "flow": "10.0.1.10:58960<->10.0.2.10:8883/TCP#0@k=4",
+      "checkpoint_valid_len": 4,
+      "position": 1,
+      "dir_transition": "0->0",
+      "pcap_iface_prev": "lan",
+      "pcap_iface_curr": "lan",
+      "pkt_direction": "lan->wan",
+      "kernel_iat_us": 0.633,
+      "pcap_iat_us": 221.982,
+      "abs_diff_us": 221.349,
+      "signed_diff_us": -221.349,
+      "log_iat_feat_diff": 0.305041,
+      "ref_min_iat_us": 0.633
+    }
+  ],
+  "worst_10_feature_diffs": [
+    {
+      "flow": "10.0.1.10:59022<->10.0.2.10:8883/TCP#0@k=4",
+      "checkpoint_valid_len": 4,
+      "feature_index": 8,
+      "feature_name": "log_iat_0",
+      "category": "log_iat",
+      "kernel_value": 0.055214,
+      "offline_value": 0.447631,
+      "abs_diff": 0.392417,
+      "has_size_dir_mismatch": false
+    },
+    {
+      "flow": "10.0.1.10:59022<->10.0.2.10:8883/TCP#0@k=8",
+      "checkpoint_valid_len": 8,
+      "feature_index": 16,
+      "feature_name": "log_iat_0",
+      "category": "log_iat",
+      "kernel_value": 0.055214,
+      "offline_value": 0.447631,
+      "abs_diff": 0.392417,
+      "has_size_dir_mismatch": false
+    },
+    {
+      "flow": "10.0.1.10:59022<->10.0.2.10:8883/TCP#0@k=16",
+      "checkpoint_valid_len": 16,
+      "feature_index": 32,
+      "feature_name": "log_iat_0",
+      "category": "log_iat",
+      "kernel_value": 0.055214,
+      "offline_value": 0.447631,
+      "abs_diff": 0.392417,
+      "has_size_dir_mismatch": false
+    },
+    {
+      "flow": "10.0.1.10:58702<->10.0.2.10:8883/TCP#0@k=4",
+      "checkpoint_valid_len": 4,
+      "feature_index": 8,
+      "feature_name": "log_iat_0",
+      "category": "log_iat",
+      "kernel_value": 0.027946,
+      "offline_value": 0.384291,
+      "abs_diff": 0.356345,
+      "has_size_dir_mismatch": false
+    },
+    {
+      "flow": "10.0.1.10:58702<->10.0.2.10:8883/TCP#0@k=8",
+      "checkpoint_valid_len": 8,
+      "feature_index": 16,
+      "feature_name": "log_iat_0",
+      "category": "log_iat",
+      "kernel_value": 0.027946,
+      "offline_value": 0.384291,
+      "abs_diff": 0.356345,
+      "has_size_dir_mismatch": false
+    },
+    {
+      "flow": "10.0.1.10:58702<->10.0.2.10:8883/TCP#0@k=16",
+      "checkpoint_valid_len": 16,
+      "feature_index": 32,
+      "feature_name": "log_iat_0",
+      "category": "log_iat",
+      "kernel_value": 0.027946,
+      "offline_value": 0.384291,
+      "abs_diff": 0.356345,
+      "has_size_dir_mismatch": false
+    },
+    {
+      "flow": "10.0.1.10:58940<->10.0.2.10:8883/TCP#0@k=4",
+      "checkpoint_valid_len": 4,
+      "feature_index": 8,
+      "feature_name": "log_iat_0",
+      "category": "log_iat",
+      "kernel_value": 0.061692,
+      "offline_value": 0.383114,
+      "abs_diff": 0.321422,
+      "has_size_dir_mismatch": false
+    },
+    {
+      "flow": "10.0.1.10:58940<->10.0.2.10:8883/TCP#0@k=8",
+      "checkpoint_valid_len": 8,
+      "feature_index": 16,
+      "feature_name": "log_iat_0",
+      "category": "log_iat",
+      "kernel_value": 0.061692,
+      "offline_value": 0.383114,
+      "abs_diff": 0.321422,
+      "has_size_dir_mismatch": false
+    },
+    {
+      "flow": "10.0.1.10:58940<->10.0.2.10:8883/TCP#0@k=16",
+      "checkpoint_valid_len": 16,
+      "feature_index": 32,
+      "feature_name": "log_iat_0",
+      "category": "log_iat",
+      "kernel_value": 0.061692,
+      "offline_value": 0.383114,
+      "abs_diff": 0.321422,
+      "has_size_dir_mismatch": false
+    },
+    {
+      "flow": "10.0.1.10:58960<->10.0.2.10:8883/TCP#0@k=4",
+      "checkpoint_valid_len": 4,
+      "feature_index": 8,
+      "feature_name": "log_iat_0",
+      "category": "log_iat",
+      "kernel_value": 0.030427,
+      "offline_value": 0.335467,
+      "abs_diff": 0.305041,
+      "has_size_dir_mismatch": false
+    }
+  ],
+  "worst_10_non_iat_feature_diffs": [],
+  "max_feature_diff_explained_by_size_dir_mismatch": false,
+  "max_non_iat_diff_on_exact_match_flows": 0.0,
+  "mask_disagreement_count": 0,
+  "size_dir_mismatch_count": 0,
+  "size_dir_mismatch_classifications": {},
+  "size_dir_mismatches": [],
+  "one_sided_flow_count": 0,
+  "kernel_only_flow_count": 0,
+  "pcap_only_flow_count": 0,
+  "one_sided_flows": [],
+  "interface_checks": {
+    "checked_packets": 1260,
+    "interface_disagreements": 0
+  },
+  "ordering_diagnostics": {
+    "flows_with_reordering": 0,
+    "out_of_order_packets_total": 0,
+    "per_flow_reordering": [],
+    "outliers_gt_1ms_count": 14,
+    "outliers_gt_1ms_by_iface_dir": {
+      "lan:lan->wan": 7,
+      "wan:wan->lan": 7
+    },
+    "large_outliers_gt_1ms_top20": [
+      {
+        "flow": "10.0.1.10:58602<->10.0.2.10:8883/TCP#0@k=16",
+        "checkpoint_valid_len": 16,
+        "position": 15,
+        "dir_transition": "1->0",
+        "pkt_direction": "lan->wan",
+        "pcap_iface_prev": "wan",
+        "pcap_iface_curr": "lan",
+        "kernel_iat_us": 58638.023,
+        "pcap_iat_us": 64494.165,
+        "signed_diff_us": -5856.142
+      },
+      {
+        "flow": "10.0.1.20:45010<->10.0.2.10:8883/TCP#0@k=16",
+        "checkpoint_valid_len": 16,
+        "position": 15,
+        "dir_transition": "0->1",
+        "pkt_direction": "wan->lan",
+        "pcap_iface_prev": "lan",
+        "pcap_iface_curr": "wan",
+        "kernel_iat_us": 977.903,
+        "pcap_iat_us": 6591.63,
+        "signed_diff_us": -5613.727
+      },
+      {
+        "flow": "10.0.1.20:45022<->10.0.2.10:8883/TCP#0@k=4",
+        "checkpoint_valid_len": 4,
+        "position": 2,
+        "dir_transition": "1->0",
+        "pkt_direction": "lan->wan",
+        "pcap_iface_prev": "wan",
+        "pcap_iface_curr": "lan",
+        "kernel_iat_us": 9765.813,
+        "pcap_iat_us": 12175.02,
+        "signed_diff_us": -2409.207
+      },
+      {
+        "flow": "10.0.1.20:45022<->10.0.2.10:8883/TCP#0@k=8",
+        "checkpoint_valid_len": 8,
+        "position": 2,
+        "dir_transition": "1->0",
+        "pkt_direction": "lan->wan",
+        "pcap_iface_prev": "wan",
+        "pcap_iface_curr": "lan",
+        "kernel_iat_us": 9765.813,
+        "pcap_iat_us": 12175.02,
+        "signed_diff_us": -2409.207
+      },
+      {
+        "flow": "10.0.1.20:45022<->10.0.2.10:8883/TCP#0@k=16",
+        "checkpoint_valid_len": 16,
+        "position": 2,
+        "dir_transition": "1->0",
+        "pkt_direction": "lan->wan",
+        "pcap_iface_prev": "wan",
+        "pcap_iface_curr": "lan",
+        "kernel_iat_us": 9765.813,
+        "pcap_iat_us": 12175.02,
+        "signed_diff_us": -2409.207
+      },
+      {
+        "flow": "10.0.1.20:45022<->10.0.2.10:8883/TCP#0@k=4",
+        "checkpoint_valid_len": 4,
+        "position": 3,
+        "dir_transition": "0->1",
+        "pkt_direction": "wan->lan",
+        "pcap_iface_prev": "lan",
+        "pcap_iface_curr": "wan",
+        "kernel_iat_us": 16770.603,
+        "pcap_iat_us": 14673.899,
+        "signed_diff_us": 2096.704
+      },
+      {
+        "flow": "10.0.1.20:45022<->10.0.2.10:8883/TCP#0@k=8",
+        "checkpoint_valid_len": 8,
+        "position": 3,
+        "dir_transition": "0->1",
+        "pkt_direction": "wan->lan",
+        "pcap_iface_prev": "lan",
+        "pcap_iface_curr": "wan",
+        "kernel_iat_us": 16770.603,
+        "pcap_iat_us": 14673.899,
+        "signed_diff_us": 2096.704
+      },
+      {
+        "flow": "10.0.1.20:45022<->10.0.2.10:8883/TCP#0@k=16",
+        "checkpoint_valid_len": 16,
+        "position": 3,
+        "dir_transition": "0->1",
+        "pkt_direction": "wan->lan",
+        "pcap_iface_prev": "lan",
+        "pcap_iface_curr": "wan",
+        "kernel_iat_us": 16770.603,
+        "pcap_iat_us": 14673.899,
+        "signed_diff_us": 2096.704
+      },
+      {
+        "flow": "10.0.1.10:59022<->10.0.2.10:8883/TCP#0@k=4",
+        "checkpoint_valid_len": 4,
+        "position": 1,
+        "dir_transition": "0->0",
+        "pkt_direction": "lan->wan",
+        "pcap_iface_prev": "lan",
+        "pcap_iface_curr": "lan",
+        "kernel_iat_us": 1.435,
+        "pcap_iat_us": 1358.614,
+        "signed_diff_us": -1357.179
+      },
+      {
+        "flow": "10.0.1.10:59022<->10.0.2.10:8883/TCP#0@k=8",
+        "checkpoint_valid_len": 8,
+        "position": 1,
+        "dir_transition": "0->0",
+        "pkt_direction": "lan->wan",
+        "pcap_iface_prev": "lan",
+        "pcap_iface_curr": "lan",
+        "kernel_iat_us": 1.435,
+        "pcap_iat_us": 1358.614,
+        "signed_diff_us": -1357.179
+      },
+      {
+        "flow": "10.0.1.10:59022<->10.0.2.10:8883/TCP#0@k=16",
+        "checkpoint_valid_len": 16,
+        "position": 1,
+        "dir_transition": "0->0",
+        "pkt_direction": "lan->wan",
+        "pcap_iface_prev": "lan",
+        "pcap_iface_curr": "lan",
+        "kernel_iat_us": 1.435,
+        "pcap_iat_us": 1358.614,
+        "signed_diff_us": -1357.179
+      },
+      {
+        "flow": "10.0.1.10:59022<->10.0.2.10:8883/TCP#0@k=4",
+        "checkpoint_valid_len": 4,
+        "position": 2,
+        "dir_transition": "0->1",
+        "pkt_direction": "wan->lan",
+        "pcap_iface_prev": "lan",
+        "pcap_iface_curr": "wan",
+        "kernel_iat_us": 3741.074,
+        "pcap_iat_us": 2523.015,
+        "signed_diff_us": 1218.059
+      },
+      {
+        "flow": "10.0.1.10:59022<->10.0.2.10:8883/TCP#0@k=8",
+        "checkpoint_valid_len": 8,
+        "position": 2,
+        "dir_transition": "0->1",
+        "pkt_direction": "wan->lan",
+        "pcap_iface_prev": "lan",
+        "pcap_iface_curr": "wan",
+        "kernel_iat_us": 3741.074,
+        "pcap_iat_us": 2523.015,
+        "signed_diff_us": 1218.059
+      },
+      {
+        "flow": "10.0.1.10:59022<->10.0.2.10:8883/TCP#0@k=16",
+        "checkpoint_valid_len": 16,
+        "position": 2,
+        "dir_transition": "0->1",
+        "pkt_direction": "wan->lan",
+        "pcap_iface_prev": "lan",
+        "pcap_iface_curr": "wan",
+        "kernel_iat_us": 3741.074,
+        "pcap_iat_us": 2523.015,
+        "signed_diff_us": 1218.059
+      }
+    ]
+  },
+  "magnitude_bins": {
+    "<100us": {
+      "count": 273,
+      "abs_diff_p50_us": 28.855,
+      "abs_diff_p95_us": 318.854,
+      "log_feat_diff_p95": 0.284316,
+      "log_feat_diff_max": 0.392417
+    },
+    "100us-1ms": {
+      "count": 403,
+      "abs_diff_p50_us": 3.005,
+      "abs_diff_p95_us": 283.397,
+      "log_feat_diff_p95": 0.024991,
+      "log_feat_diff_max": 0.118331
+    },
+    "1-10ms": {
+      "count": 228,
+      "abs_diff_p50_us": 34.857,
+      "abs_diff_p95_us": 423.208,
+      "log_feat_diff_p95": 0.01528,
+      "log_feat_diff_max": 0.025231
+    },
+    ">10ms": {
+      "count": 221,
+      "abs_diff_p50_us": 3.934,
+      "abs_diff_p95_us": 322.015,
+      "log_feat_diff_p95": 0.000404,
+      "log_feat_diff_max": 0.008286
+    }
+  },
+  "signed_diff_summary": {
+    "count": 1125,
+    "mean_us": -32.593,
+    "median_us": -0.835,
+    "std_us": 336.334,
+    "p05_us": -263.12,
+    "p95_us": 186.225,
+    "frac_positive": 0.4311,
+    "frac_negative": 0.5689,
+    "by_dir_transition": {
+      "same_dir": {
+        "count": 210.0,
+        "median_signed_us": -24.38,
+        "p95_abs_us": 306.935
+      },
+      "dir_0_to_1": {
+        "count": 510.0,
+        "median_signed_us": -0.906,
+        "p95_abs_us": 351.264
+      },
+      "dir_1_to_0": {
+        "count": 405.0,
+        "median_signed_us": 0.314,
+        "p95_abs_us": 314.458
+      }
+    }
+  },
+  "capture_info": {
+    "pcap_count": 2,
+    "pcap_provenance": [
+      {
+        "path": "/home/vboxuser/ips-project/results/equivalence/lan_in.pcap",
+        "filename": "lan_in.pcap",
+        "source_iface": "lan",
+        "sha256": "2e1956f45649fab8384a936e7e31a1153d824b555c7ac6362daaf97858ae58e0",
+        "bytes": 181569,
+        "raw_packets": 1149,
+        "tcp_udp_packets": 1149,
+        "payload_packets": 518,
+        "fragments_skipped": 0,
+        "parse_errors": 0
+      },
+      {
+        "path": "/home/vboxuser/ips-project/results/equivalence/wan_in.pcap",
+        "filename": "wan_in.pcap",
+        "source_iface": "wan",
+        "sha256": "9c5f17f00397c6144b591eb7c941dbf90e96f653824b50766e9e495e4bea172b",
+        "bytes": 199486,
+        "raw_packets": 673,
+        "tcp_udp_packets": 673,
+        "payload_packets": 553,
+        "fragments_skipped": 0,
+        "parse_errors": 0
+      }
+    ],
+    "per_interface_packet_counts": {
+      "lan": {
+        "raw_packets": 1149,
+        "tcp_udp_packets": 1149,
+        "payload_packets": 518
+      },
+      "wan": {
+        "raw_packets": 673,
+        "tcp_udp_packets": 673,
+        "payload_packets": 553
+      }
+    },
+    "merged_tcp_udp_packets": 1822,
+    "cross_iface_duplicate_rule": "Same-interface TCP retransmissions are always kept (matching XDP). Only when the exact same TCP segment (src_ip, sport, dst_ip, dport, seq, ack, flags, payload_len) or IPv4 UDP datagram with non-zero ip_id appears on TWO DISTINCT ingress interfaces is the second copy dropped, retaining the packet on the interface where XDP observes ingress first (lan for LAN-sourced traffic, wan for WAN-sourced traffic; earliest timestamp as tiebreak).",
+    "cross_iface_duplicates_removed": 0,
+    "cross_iface_duplicate_examples": []
+  }
+}
