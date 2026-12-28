@@ -1,0 +1,198 @@
+% Architecture, flowchart and sequence diagrams (design facts only; no measured values).
+\tikzset{
+  >={Stealth[length=1.6mm]},
+  box/.style={draw, rounded corners=1.5pt, align=center, minimum height=6mm, inner sep=2.5pt, font=\scriptsize},
+  kern/.style={box, fill=blue!10},
+  user/.style={box, fill=orange!14},
+  plain/.style={box, fill=black!4},
+  dec/.style={draw, diamond, aspect=2.6, align=center, inner sep=0.4pt, font=\scriptsize, fill=yellow!18},
+  term/.style={box, rounded corners=3mm, fill=black!10},
+  drop/.style={box, rounded corners=3mm, fill=red!18},
+  pass/.style={box, rounded corners=3mm, fill=green!18},
+  lbl/.style={font=\tiny, inner sep=1pt},
+  zone/.style={draw, dashed, rounded corners=3pt, inner sep=5pt},
+}
+
+\newcommand{\FigArchitecture}{%
+\begin{tikzpicture}[node distance=4mm and 4.5mm]
+  \node[kern, text width=22mm] (parse) {L2--L4 parser\\bounds checks};
+  \node[kern, text width=22mm, right=of parse] (verdict) {Verdict map\\drop / bypass + TTL};
+  \node[kern, text width=22mm, right=of verdict] (syn) {SYN token bucket\\per source};
+  \node[kern, text width=24mm, right=of syn] (flow) {Flow-state map\\sizes, directions, gaps};
+  \node[kern, text width=22mm, right=of flow] (ring) {Ring buffer\\$k\in\{4,8,16\}$};
+  \node[user, text width=22mm, below=17mm of ring] (val) {Event check\\schema, de-duplication};
+  \node[user, text width=24mm, left=of val] (feat) {Feature vector\\$3k+8$ values, masked};
+  \node[user, text width=22mm, left=of feat] (ae) {Autoencoder\\INT8 ONNX, per $k$};
+  \node[user, text width=22mm, left=of ae] (thr) {Threshold test\\score $>\tau_k$?};
+  \node[user, text width=22mm, left=of thr] (ver) {Verdict manager\\sticky drop};
+  \node[plain, text width=26mm, below=9mm of feat] (trk) {Beacon tracker\\(alert only)};
+  \node[plain, text width=28mm, below=9mm of thr] (guard) {Drift guard G1--G4\\(off by default)};
+  \draw[->] (parse) -- (verdict);
+  \draw[->] (verdict) -- node[lbl,above]{miss} (syn);
+  \draw[->] (syn) -- (flow);
+  \draw[->] (flow) -- (ring);
+  \draw[->] (ring) -- node[lbl,right]{event} (val);
+  \draw[->] (val) -- (feat);
+  \draw[->] (feat) -- (ae);
+  \draw[->] (ae) -- (thr);
+  \draw[->] (thr) -- (ver);
+  \draw[->] (ver.north) |- ($(verdict.south)+(0,-7mm)$) -- node[lbl,right]{write verdict} (verdict.south);
+  \draw[->, dashed] (val.south) |- (trk.east);
+  \draw[->, dashed] (guard) -- node[lbl,right]{update $\tau_k$} (thr);
+  \node[zone, fit=(parse)(ring), label={[font=\scriptsize\bfseries]above:Kernel space: eBPF/XDP fast path (C)}] {};
+  \node[zone, fit=(ver)(val)(trk)(guard), label={[font=\scriptsize\bfseries]below:User space: inference engine (Python)}] {};
+\end{tikzpicture}}
+
+\newcommand{\FigTestbed}{%
+\begin{tikzpicture}[node distance=3mm and 6mm]
+  \node[plain, text width=19mm] (s) {4 sensors};
+  \node[plain, text width=19mm, below=of s] (p) {3 smart plugs};
+  \node[plain, text width=19mm, below=of p] (t) {3 thermostats};
+  \node[plain, text width=19mm, below=of t] (c) {2 cameras};
+  \node[drop, text width=19mm, below=of c] (a) {Attacker};
+  \node[kern, text width=19mm, minimum height=24mm, right=9mm of t] (gw) {Gateway\\XDP on both\\interfaces\\+ engine};
+  \node[pass, text width=16mm, right=9mm of gw] (srv) {Server\\namespace\\TLS services};
+  \foreach \n in {s,p,t,c,a} \draw[<->] (\n.east) -- (gw.west);
+  \draw[<->] (gw) -- node[lbl,above]{WAN} (srv);
+  \node[zone, fit=(s)(c)(a), label={[font=\scriptsize]above:LAN 10.0.1.0/24}] {};
+\end{tikzpicture}}
+
+\newcommand{\FigFastPath}{%
+\begin{tikzpicture}[node distance=3.6mm]
+  \node[term] (in) {Packet arrives};
+  \node[dec, below=of in] (ip) {IPv4 TCP/UDP,\\not a fragment?};
+  \node[dec, below=of ip] (v) {Live verdict\\for flow key?};
+  \node[dec, below=of v] (syn) {Pure SYN over\\source rate?};
+  \node[dec, below=of syn] (new) {New or\\stale flow?};
+  \node[plain, below=of new] (upd) {Update counters; record size,\\direction, gap (first 16 payload packets)};
+  \node[dec, below=of upd] (ck) {Checkpoint due\\and not shedding?};
+  \node[dec, below=of ck] (rb) {Ring buffer\\space?};
+  \node[plain, below=of rb] (emit) {Submit snapshot,\\then mark checkpoint emitted};
+  \node[pass, below=of emit] (out) {XDP\_PASS};
+  \node[pass, right=7mm of ip] (p1) {PASS};
+  \node[drop, right=7mm of v] (vd) {DROP or PASS\\per verdict};
+  \node[drop, right=7mm of syn] (sd) {DROP};
+  \node[plain, right=5mm of new] (init) {Create record,\\PASS};
+  \node[pass, right=7mm of ck] (p2) {PASS};
+  \node[pass, right=7mm of rb] (p3) {PASS,\\retry later};
+  \draw[->] (in) -- (ip);
+  \draw[->] (ip) -- node[lbl,right]{yes} (v);
+  \draw[->] (ip) -- node[lbl,above]{no} (p1);
+  \draw[->] (v) -- node[lbl,right]{no} (syn);
+  \draw[->] (v) -- node[lbl,above]{yes} (vd);
+  \draw[->] (syn) -- node[lbl,right]{no} (new);
+  \draw[->] (syn) -- node[lbl,above]{yes} (sd);
+  \draw[->] (new) -- node[lbl,right]{no} (upd);
+  \draw[->] (new) -- node[lbl,above]{yes} (init);
+  \draw[->] (upd) -- (ck);
+  \draw[->] (ck) -- node[lbl,right]{yes} (rb);
+  \draw[->] (ck) -- node[lbl,above]{no} (p2);
+  \draw[->] (rb) -- node[lbl,right]{yes} (emit);
+  \draw[->] (rb) -- node[lbl,above]{no} (p3);
+  \draw[->] (emit) -- (out);
+\end{tikzpicture}}
+
+\newcommand{\FigEngine}{%
+\begin{tikzpicture}[node distance=3.6mm]
+  \node[term] (ev) {Checkpoint event ($k$)};
+  \node[dec, below=of ev] (sch) {Schema version\\supported?};
+  \node[dec, below=of sch] (dup) {Already\\processed?};
+  \node[user, below=of dup] (sc) {Build masked $3k+8$ vector;\\score with model $k$};
+  \node[dec, below=of sc] (mode) {Enforce mode?};
+  \node[dec, below=of mode] (st) {Flow already\\dropped?};
+  \node[dec, below=of st] (an) {Score $>\tau_k$?};
+  \node[dec, below=of an] (fin) {Last checkpoint\\($k=16$)?};
+  \node[pass, below=of fin] (by) {Write BYPASS with TTL};
+  \node[drop, right=6mm of sch] (ref) {Refuse event};
+  \node[plain, right=7mm of dup] (skip) {Skip};
+  \node[plain, right=6mm of mode] (log) {Log only};
+  \node[drop, right=7mm of st] (keep) {Keep DROP};
+  \node[drop, right=7mm of an] (dr) {Write DROP\\with TTL};
+  \node[plain, right=5mm of fin] (cont) {Wait for next\\checkpoint};
+  \draw[->] (ev) -- (sch);
+  \draw[->] (sch) -- node[lbl,right]{yes} (dup);
+  \draw[->] (sch) -- node[lbl,above]{no} (ref);
+  \draw[->] (dup) -- node[lbl,right]{no} (sc);
+  \draw[->] (dup) -- node[lbl,above]{yes} (skip);
+  \draw[->] (sc) -- (mode);
+  \draw[->] (mode) -- node[lbl,right]{yes} (st);
+  \draw[->] (mode) -- node[lbl,above]{no} (log);
+  \draw[->] (st) -- node[lbl,right]{no} (an);
+  \draw[->] (st) -- node[lbl,above]{yes} (keep);
+  \draw[->] (an) -- node[lbl,right]{no} (fin);
+  \draw[->] (an) -- node[lbl,above]{yes} (dr);
+  \draw[->] (fin) -- node[lbl,right]{yes} (by);
+  \draw[->] (fin) -- node[lbl,above]{no} (cont);
+\end{tikzpicture}}
+
+\newcommand{\FigSequence}{%
+\begin{tikzpicture}[x=1mm,y=1mm, font=\scriptsize, lbl/.style={font=\scriptsize, inner sep=1pt}]
+  \foreach \x/\n in {0/Device, 27/XDP, 54/Engine, 79/Server} {
+    \node[plain, minimum width=13mm] at (\x,0) {\n};
+    \draw[densely dotted] (\x,-3) -- (\x,-55);
+  }
+  \draw[->] (0,-8) -- node[above,lbl]{payload packets 1--4} (27,-8);
+  \draw[->] (27,-10) -- (79,-10);
+  \draw[->] (27,-14) -- node[above,lbl]{snapshot $k=4$} (54,-14);
+  \draw[->, dashed] (54,-20) -- node[above,lbl]{score $\le\tau_4$: none} (27,-20);
+  \draw[->] (0,-26) -- node[above,lbl]{packets 5--8} (27,-26);
+  \draw[->] (27,-30) -- node[above,lbl]{snapshot $k=8$} (54,-30);
+  \draw[->, red!70!black] (54,-37) -- node[above,lbl]{score $>\tau_8$: DROP} (27,-37);
+  \draw[->] (0,-44) -- node[above,lbl]{packet 9} (27,-44);
+  \node[font=\bfseries, text=red!70!black] at (30,-44) {$\times$};
+  \draw[->] (0,-52) -- node[above,lbl]{packet 10, \dots} (27,-52);
+  \node[font=\bfseries, text=red!70!black] at (30,-52) {$\times$};
+  \node[lbl, align=center] at (40,-58) {discarded in the kernel until the TTL ends};
+\end{tikzpicture}}
+
+\newcommand{\FigGuard}{%
+\begin{tikzpicture}[node distance=3.6mm]
+  \node[term] (w) {Window of scores per device class};
+  \node[dec, below=of w] (d) {Change detector\\fires?};
+  \node[dec, below=of d] (g1) {G1: seen in $\ge 2$\\windows in a row?};
+  \node[dec, below=of g1] (g2) {G2: $\ge 60\%$ of class\\devices shifted?};
+  \node[dec, below=of g2] (g3) {G3: traffic is\\not periodic?};
+  \node[user, below=of g3] (c) {Candidate threshold from\\quarantined scores (EVT)};
+  \node[dec, below=of c] (g4) {G4: benign and attack\\reference sets hold?};
+  \node[user, below=of g4] (s) {Apply bounded step ($\gamma=1.30$)};
+  \node[dec, below=of s] (h) {Alert rate\\healthy?};
+  \node[pass, below=of h] (ok) {Keep new threshold};
+  \node[plain, right=6mm of d] (n) {Reset counters};
+  \node[plain, right=6mm of g1] (pend) {Wait};
+  \node[drop, right=6mm of g2] (r2) {Reject};
+  \node[drop, right=6mm of g3] (r3) {Reject};
+  \node[drop, right=6mm of g4] (r4) {Reject};
+  \node[drop, right=6mm of h] (rb) {Roll back};
+  \draw[->] (w) -- (d);
+  \foreach \a/\b in {d/g1, g1/g2, g2/g3, g3/c, g4/s, h/ok} \draw[->] (\a) -- node[lbl,right]{yes} (\b);
+  \draw[->] (c) -- (g4);
+  \draw[->] (s) -- (h);
+  \foreach \a/\b in {d/n, g1/pend, g2/r2, g3/r3, g4/r4, h/rb} \draw[->] (\a) -- node[lbl,above]{no} (\b);
+\end{tikzpicture}}
+
+\newcommand{\FigPipeline}{%
+\begin{tikzpicture}[node distance=3.5mm and 4mm]
+  \node[plain, text width=26mm] (pcap) {TQH-C2 captures\\(one file per cell)};
+  \node[plain, text width=26mm, right=of pcap] (flows) {Flow extraction\\+ ground-truth join};
+  \node[plain, text width=26mm, right=of flows] (split) {Split by capture\\(no overlap)};
+  \node[user, text width=25mm, below=7mm of pcap] (tr) {Train (4 captures)\\benign only};
+  \node[user, text width=25mm, right=of tr] (cal) {Calibration (3)\\benign only};
+  \node[user, text width=25mm, right=of cal] (val) {Validation (1)\\parameter choice};
+  \node[drop, text width=25mm, right=of val] (te) {Test (4)\\benign + C2, logged};
+  \node[kern, text width=25mm, below=of tr] (ae) {Autoencoders\\$k=4,8,16$};
+  \node[kern, text width=25mm, below=of cal] (th) {Thresholds $\tau_k$\\EVT / conformal};
+  \node[kern, text width=25mm, below=of val] (par) {Tracker settings};
+  \node[pass, text width=25mm, below=of te] (res) {Reported metrics};
+  \node[plain, text width=25mm, right=of split] (iot) {IoT-23 benign:\\cross-domain test};
+  \draw[->] (pcap) -- (flows);
+  \draw[->] (flows) -- (split);
+  \draw (split.south) -- ++(0,-3mm) coordinate (j);
+  \foreach \n in {tr,cal,val,te} \draw[->] (j) -| (\n.north);
+  \draw[->] (tr) -- (ae);
+  \draw[->] (cal) -- (th);
+  \draw[->] (val) -- (par);
+  \draw[->] (te) -- (res);
+  \draw[->] (ae) -- (th);
+  \draw[->] (th.south) -- ++(0,-3mm) -| (res.south);
+  \draw[->, dashed] (iot.south) |- ($(te.north)+(0,3mm)$) -- (te.north);
+\end{tikzpicture}}
