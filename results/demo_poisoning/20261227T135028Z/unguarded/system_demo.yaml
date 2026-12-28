@@ -1,0 +1,42 @@
+engine:
+  adaptation:
+    window: 8
+  auto_block_mean_iat_ms: 50.0
+  tier0:
+    block_ttl_s: 30
+    bucket_capacity: 100
+    bucket_refill_rate: 50
+    enabled: true
+    max_new_flows_per_s: 50
+  tier2:
+    cv_threshold: 0.35
+    max_pairs: 4096
+    min_connections: 8
+    mode: alert
+    spectral_threshold: 3.5
+  watchdog:
+    cooldown_s: 30
+    max_engine_lag_ms: 500
+    max_event_rate_per_s: 10000
+    max_ringbuf_failures_per_s: 100
+system:
+  alpha_spending: equal
+  bypass: true
+  bypass_ttl_s: 300
+  checkpoints:
+  - 4
+  - 8
+  - 16
+  devices_path: /home/vboxuser/ips-project/results/demo_poisoning/20261227T135028Z/unguarded/devices.yaml
+  drop_ttl_s: 60
+  early_n: 16
+  flow_idle_s: 120
+  flow_map_max: 4096
+  guard: false
+  https_port: 8443
+  mode: observe
+  model_path: models/autoencoder_int8.onnx
+  target_fpr: 0.001
+  target_fpr_key: '01'
+  tls_port: 8883
+  verdict_map_max: 4096

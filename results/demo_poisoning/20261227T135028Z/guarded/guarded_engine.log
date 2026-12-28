@@ -1,0 +1,8 @@
+[*] models=manifest thresholds={4: 0.068211, 8: 0.044391, 16: 0.063879} tier2=alert
+[*] IPS Engine v2 started | mode=enforce | bypass=True | xdp_mode=native-or-driver
+Drift adaptation: {'mode': 'guarded', 'device_class': 'plug', 'checkpoint_n': 8, 'status': 'PENDING_G1_PERSISTENCE', 'old_threshold': 0.044391, 'new_threshold': 0.044391}
+Drift adaptation: {'mode': 'guarded', 'device_class': 'plug', 'checkpoint_n': 8, 'status': 'REJECTED_G2_INCONSISTENT_ACROSS_CLASS', 'old_threshold': 0.044391, 'new_threshold': 0.044391}
+Drift adaptation: {'mode': 'guarded', 'device_class': 'plug', 'checkpoint_n': 8, 'status': 'REJECTED_G2_INCONSISTENT_ACROSS_CLASS', 'old_threshold': 0.044391, 'new_threshold': 0.044391}
+Drift adaptation: {'mode': 'guarded', 'device_class': 'plug', 'checkpoint_n': 8, 'status': 'REJECTED_G2_INCONSISTENT_ACROSS_CLASS', 'old_threshold': 0.044391, 'new_threshold': 0.044391}
+Drift adaptation: {'mode': 'guarded', 'device_class': 'plug', 'checkpoint_n': 8, 'status': 'REJECTED_G2_INCONSISTENT_ACROSS_CLASS', 'old_threshold': 0.044391, 'new_threshold': 0.044391}
+[*] IPS Engine v2 stopped cleanly.
