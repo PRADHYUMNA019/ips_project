@@ -182,6 +182,22 @@ def build_values_dict() -> Dict[str, str]:
             vals[f"cmp_{tag}_{i}"] = f"{point['recall']:.3f}"
             vals[f"cmp_fpr_{i}"] = fpr
 
+    # Live poisoning demonstration (scripts/demo_poisoning.py), one run in a VirtualBox VM, counted from telemetry
+    demo = REPO_ROOT / "results" / "demo_poisoning" / "20261227T135028Z"
+    attacker, base_port = "10.0.1.4", 31000
+    for mode in ("unguarded", "guarded"):
+        lines = (demo / mode / f"{mode}_telemetry.jsonl").read_text(encoding="utf-8").splitlines()
+        recs = [r for r in map(json.loads, lines) if r.get("initiator_ip") == attacker and "score" in r]
+        sent = json.loads((demo / mode / "profiles.json").read_text(encoding="utf-8"))["profiles"]
+        dropped = {r["initiator_port"] - base_port for r in recs if r.get("verdict_written") == "DROP"}
+        probes = 4
+        phases = {"before": range(probes), "poison": range(probes, len(sent) - probes), "after": range(len(sent) - probes, len(sent))}
+        for name, ids in phases.items():
+            vals[f"demo_{mode}_{name}"] = f"{len(dropped & set(ids))}/{len(ids)}"
+        changes = [r["adaptation"] for r in recs if "adaptation" in r]
+        vals[f"demo_{mode}_tau_start"] = f"{changes[0]['old_threshold']:.3f}"
+        vals[f"demo_{mode}_tau_end"] = f"{changes[-1]['new_threshold']:.3f}"
+
     # Ablations
     def _abl(name: str, k: int) -> pd.Series:
         return abl_df[(abl_df["ablation"] == name) & (abl_df["checkpoint_k"] == k)].iloc[0]

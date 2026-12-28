@@ -2,7 +2,8 @@
 
 Everything on this page was added after the pre-registration. It is exploratory: show it as a demonstration,
 and keep the registered run (`scripts/run_live_detection.py`, adaptation off, frozen models) separate.
-None of the Linux steps below had been run when this page was written.
+Status: the poisoning demo has been run once on the VM (`results/demo_poisoning/20261227T135028Z`).
+Site recalibration has not been run.
 
 In the commands, `ENVP` stands for `sudo env "PATH=$PATH"`.
 

@@ -231,7 +231,16 @@ The inline numbers come from **one `--quick` repetition** on an Ubuntu VM under 
 | `iperf3` receiver throughput, XDP detached vs engine attached (engine running the placeholder scorer) | `28,089` vs `4,472` Mbit/s (`84`% loss) |
 | Profile S (`30%` CPU, `256` MB) | Engine did not start: `could not open bpf map: events, error: Cannot allocate memory` |
 
-Live detection is to be measured by the tests pre-registered in `docs/PREREG_LIVE_DETECTION.md`: benign fleet, replay of held-out test flows with a live-versus-offline comparison, attack scripts, a SYN flood against Tier-0, a slow beacon against Tier-2, and a `XDP_PASS` throughput baseline. **No result from them is reported here.** Two additions made after pre-registration are exploratory and unevaluated: live threshold adaptation (`--adapt`, off by default, with `scripts/demo_poisoning.py`) and site recalibration of thresholds from benign testbed traffic. <!-- E:REAL -->
+Live detection is to be measured by the tests pre-registered in `docs/PREREG_LIVE_DETECTION.md`: benign fleet, replay of held-out test flows with a live-versus-offline comparison, attack scripts, a SYN flood against Tier-0, a slow beacon against Tier-2, and a `XDP_PASS` throughput baseline. **No result from them is reported here.** Two additions made after pre-registration are exploratory: live threshold adaptation (`--adapt`, off by default), demonstrated once below, and site recalibration of thresholds from benign testbed traffic, which has not been evaluated. <!-- E:REAL -->
+
+**Live poisoning demonstration (exploratory, `USER-REPORTED-VM`, one run, `results/demo_poisoning/`).** One host in the network-namespace testbed sent known C2 flows, then many more of them, then the first ones again, with the gateway in enforce mode and the looser calibration target.
+
+| Adaptation | Blocked before | Blocked while poisoning | Blocked after | 8-packet threshold |
+|---|---|---|---|---|
+| Unguarded | `4/4` | `4/32` | `0/4` | `0.044` to `0.100` |
+| Guarded | `4/4` | `32/32` | `4/4` | `0.044` to `0.044` |
+
+The guard refused each update through the cross-device check (`G2`), because no other device in the class showed the shift. The run does not exercise several compromised devices, the periodicity or canary checks (no canary file was supplied), or adaptation to legitimate drift. The unguarded baseline is our own naive recalibration rule, and the few probe flows are too few to estimate a detection rate. <!-- E:REAL -->
 
 ### 8.6 Track B Synopsis-Complete Offline Evaluation (`OFFLINE / SIMULATED`, Not eBPF Evidence)
 
