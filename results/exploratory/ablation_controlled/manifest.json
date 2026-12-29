@@ -1,0 +1,18 @@
+{
+  "evidence": "REAL data, EXPLORATORY",
+  "git_commit": "071918e2119af4d349a0aaa8cc9eb8530fb827e4",
+  "epochs": 50,
+  "seeds": [
+    42,
+    43,
+    44,
+    45,
+    46
+  ],
+  "rows": {
+    "train": 3027,
+    "val": 639,
+    "calib": 2511,
+    "test": 3589
+  }
+}
