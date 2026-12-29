@@ -121,6 +121,23 @@ def live_values() -> dict[str, str]:
         out[key] = _span([100.0 * a / b for a, b in d["L3_flagged_1e3"][name]])
     out["live_bystander"] = f"{sum(d['L4']['bystander_ok'])} of {sum(d['L4']['bystander_total'])}"
 
+    site = json.loads((REPO / "results" / "exploratory" / "site_calibration" / "results.json").read_text(encoding="utf-8"))
+    flagged, after = site["flagged_flows"], "after alpha_0.001"
+    ben = flagged["L1_rep3_benign"]
+    out["site_fp_1e3"], out["site_benign_n"] = str(ben[after]), f"{ben['flows']:,}"
+    out["site_fp_1e2"] = str(ben["after alpha_0.01"])
+    missed = [v for k, v in flagged.items() if not k.startswith("L1_")]
+    out["site_attack_hits"] = str(sum(v[after] + v["after alpha_0.01"] for v in missed))
+    for k in (4, 8, 16):
+        med = site["median_score"][str(k)]
+        out[f"site_med_ben_k{k}"] = f"{med['testbed_benign']:.3f}"
+        out[f"site_med_c2_k{k}"] = f"{med['replayed_c2']:.3f}"
+    enf = site["enforce"]
+    out["enf_dropped"] = str(enf["got_drop_verdict"])
+    out["enf_unfinished"] = str(enf["unfinished"])
+    out["enf_finished_dropped"] = str(enf["finished_despite_drop_verdict"])
+    assert enf["unfinished"] == enf["unfinished_with_drop_verdict"]
+
     audit = pd.read_csv(EV / "tqh_c2_pcap_audit.csv")
     test = audit[audit.split_role == "test"]
     total = test.c2_flows.sum()

@@ -1,0 +1,189 @@
+{
+  "evidence": "EXPLORATORY, post-hoc; same models, logged scores re-thresholded, nothing rerun",
+  "thresholds": {
+    "before": {
+      "alpha_0.001": {
+        "4": 0.7969041029075028,
+        "8": 0.07897558272955309,
+        "16": 0.08603265889420034
+      },
+      "alpha_0.01": {
+        "4": 0.06821075190597696,
+        "8": 0.04439114614880935,
+        "16": 0.06387877421769478
+      }
+    },
+    "after": {
+      "alpha_0.001": {
+        "4": 0.14793,
+        "8": 0.20727,
+        "16": 0.36694
+      },
+      "alpha_0.01": {
+        "4": 0.135587,
+        "8": 0.181566,
+        "16": 0.301699
+      }
+    }
+  },
+  "flagged_flows": {
+    "L1_rep3_benign": {
+      "flows": 1669,
+      "before alpha_0.001": 1664,
+      "before alpha_0.01": 1669,
+      "after alpha_0.001": 0,
+      "after alpha_0.01": 6
+    },
+    "L2_rep1_replay": {
+      "flows": 397,
+      "before alpha_0.001": 147,
+      "before alpha_0.01": 192,
+      "after alpha_0.001": 0,
+      "after alpha_0.01": 0
+    },
+    "L2_rep2_replay": {
+      "flows": 397,
+      "before alpha_0.001": 148,
+      "before alpha_0.01": 192,
+      "after alpha_0.001": 0,
+      "after alpha_0.01": 0
+    },
+    "L2_rep3_replay": {
+      "flows": 397,
+      "before alpha_0.001": 148,
+      "before alpha_0.01": 191,
+      "after alpha_0.001": 0,
+      "after alpha_0.01": 0
+    },
+    "L3_rep1_a1_flood": {
+      "flows": 270,
+      "before alpha_0.001": 25,
+      "before alpha_0.01": 270,
+      "after alpha_0.001": 0,
+      "after alpha_0.01": 0
+    },
+    "L3_rep1_a2_slowloris": {
+      "flows": 15,
+      "before alpha_0.001": 15,
+      "before alpha_0.01": 15,
+      "after alpha_0.001": 0,
+      "after alpha_0.01": 0
+    },
+    "L3_rep1_a3_c2_beacon": {
+      "flows": 22,
+      "before alpha_0.001": 22,
+      "before alpha_0.01": 22,
+      "after alpha_0.001": 0,
+      "after alpha_0.01": 0
+    },
+    "L3_rep1_a4_exfiltration": {
+      "flows": 1,
+      "before alpha_0.001": 1,
+      "before alpha_0.01": 1,
+      "after alpha_0.001": 0,
+      "after alpha_0.01": 0
+    },
+    "L3_rep1_a5_bruteforce": {
+      "flows": 30,
+      "before alpha_0.001": 3,
+      "before alpha_0.01": 30,
+      "after alpha_0.001": 0,
+      "after alpha_0.01": 0
+    },
+    "L3_rep2_a1_flood": {
+      "flows": 268,
+      "before alpha_0.001": 24,
+      "before alpha_0.01": 268,
+      "after alpha_0.001": 0,
+      "after alpha_0.01": 0
+    },
+    "L3_rep2_a2_slowloris": {
+      "flows": 15,
+      "before alpha_0.001": 15,
+      "before alpha_0.01": 15,
+      "after alpha_0.001": 0,
+      "after alpha_0.01": 0
+    },
+    "L3_rep2_a3_c2_beacon": {
+      "flows": 23,
+      "before alpha_0.001": 23,
+      "before alpha_0.01": 23,
+      "after alpha_0.001": 0,
+      "after alpha_0.01": 0
+    },
+    "L3_rep2_a4_exfiltration": {
+      "flows": 1,
+      "before alpha_0.001": 1,
+      "before alpha_0.01": 1,
+      "after alpha_0.001": 0,
+      "after alpha_0.01": 0
+    },
+    "L3_rep2_a5_bruteforce": {
+      "flows": 30,
+      "before alpha_0.001": 4,
+      "before alpha_0.01": 30,
+      "after alpha_0.001": 0,
+      "after alpha_0.01": 0
+    },
+    "L3_rep3_a1_flood": {
+      "flows": 273,
+      "before alpha_0.001": 25,
+      "before alpha_0.01": 273,
+      "after alpha_0.001": 0,
+      "after alpha_0.01": 0
+    },
+    "L3_rep3_a2_slowloris": {
+      "flows": 15,
+      "before alpha_0.001": 15,
+      "before alpha_0.01": 15,
+      "after alpha_0.001": 0,
+      "after alpha_0.01": 0
+    },
+    "L3_rep3_a3_c2_beacon": {
+      "flows": 24,
+      "before alpha_0.001": 24,
+      "before alpha_0.01": 24,
+      "after alpha_0.001": 0,
+      "after alpha_0.01": 0
+    },
+    "L3_rep3_a4_exfiltration": {
+      "flows": 1,
+      "before alpha_0.001": 1,
+      "before alpha_0.01": 1,
+      "after alpha_0.001": 0,
+      "after alpha_0.01": 0
+    },
+    "L3_rep3_a5_bruteforce": {
+      "flows": 30,
+      "before alpha_0.001": 4,
+      "before alpha_0.01": 30,
+      "after alpha_0.001": 0,
+      "after alpha_0.01": 0
+    }
+  },
+  "median_score": {
+    "4": {
+      "testbed_benign": 0.123045,
+      "replayed_c2": 0.0075765
+    },
+    "8": {
+      "testbed_benign": 0.124029,
+      "replayed_c2": 0.091029
+    },
+    "16": {
+      "testbed_benign": 0.1897625,
+      "replayed_c2": 0.160755
+    }
+  },
+  "enforce": {
+    "flows": 400,
+    "got_drop_verdict": 148,
+    "drop_at_checkpoint": {
+      "8": 85,
+      "16": 63
+    },
+    "unfinished": 67,
+    "unfinished_with_drop_verdict": 67,
+    "finished_despite_drop_verdict": 81
+  }
+}
