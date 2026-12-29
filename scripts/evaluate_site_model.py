@@ -24,6 +24,7 @@ sys.path.insert(0, str(REPO / "scripts"))
 
 from train_site_model import TARGETS, threshold  # noqa: E402
 
+from ips.engine.qualification import model_fingerprint  # noqa: E402
 from ips.eval.live_detection import ATTACKER_IP, rate  # noqa: E402
 from ips.eval.site import CHECKPOINTS, read_flows, score_each, stack  # noqa: E402
 from ips.models.evt import allocate_checkpoint_alpha_budget  # noqa: E402
@@ -155,6 +156,8 @@ def main() -> int:
     labels = {p["idx"]: p["is_attack"] for p in load_profiles(args.profiles)} if replays else {}
 
     result = {"evidence": args.evidence, "criterion": {"benign_fpr_max": FPR_MAX, "attack_recall_min": RECALL_MIN, "min_family_flows": MIN_FAMILY_FLOWS},
+              "extrapolated_thresholds": args.allow_evt,
+              "model_fingerprints": {name: model_fingerprint(path) for name, path in pairs(args.arm)},
               "arms": evaluate(arms, benign, attacks, replays, labels)}  # fmt: skip
     args.out.parent.mkdir(parents=True, exist_ok=True)
     args.out.write_text(json.dumps(result, indent=2) + "\n", encoding="utf-8")

@@ -181,6 +181,7 @@ class PoisoningAwareDriftGuard:
 
         self.consecutive_drift_windows += 1
         self.quarantine_scores.extend(scores.tolist())
+        del self.quarantine_scores[:-500]  # only the latest 500 are used
 
         # Check G1: Persistence across k consecutive windows
         if self.cfg.enable_g1 and self.consecutive_drift_windows < self.cfg.min_persistence_windows:

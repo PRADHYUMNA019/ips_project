@@ -17,6 +17,7 @@ from traffic.replay_flows import load_profiles, select_profiles  # noqa: E402
 
 PASSES = {"control": 20000, "rep1": 22000, "rep2": 24000, "rep3": 26000}
 CONTROL_MIN = 0.95
+DROP_TTL_S = 60.0  # system.drop_ttl_s: a connection open longer than this may pass data again
 
 
 def after_split(profile: dict, k: int, server_rx: int, client_rx: int) -> tuple[int, int]:
@@ -30,7 +31,10 @@ def after_split(profile: dict, k: int, server_rx: int, client_rx: int) -> tuple[
     return after, got
 
 
-def analyse_pass(profiles: list[dict], server_rx: dict[int, int], client_rx: dict[int, int], decisions: list[dict], base: int) -> dict:
+def analyse_pass(
+    profiles: list[dict], server_rx: dict[int, int], client_rx: dict[int, int], decisions: list[dict], base: int,
+    seconds: dict[int, float] | None = None,
+) -> dict:  # fmt: skip
     drops: dict[int, dict] = {}
     for dec in decisions:
         port = dec.get("initiator_port")
@@ -44,6 +48,7 @@ def analyse_pass(profiles: list[dict], server_rx: dict[int, int], client_rx: dic
         group = [p for p in profiles if p["is_attack"] == cls]
         total = delivered = after = after_got = with_rest = leaked = full = 0
         verdict_ms, next_gap_ms, by_k = [], [], {}
+        up_total = up_got = outlived = 0
         for p in group:
             i = p["idx"]
             size = sum(p["sizes"])
@@ -51,10 +56,14 @@ def analyse_pass(profiles: list[dict], server_rx: dict[int, int], client_rx: dic
             total += size
             delivered += min(size, got)
             full += got >= size
+            up = sum(s for s, d in zip(p["sizes"], p["dirs"]) if d == 0)  # client to server
+            up_total += up
+            up_got += min(up, server_rx.get(i, 0))
             if i not in drops:
                 continue
             k = int(drops[i]["checkpoint_n"])
             by_k[str(k)] = by_k.get(str(k), 0) + 1
+            outlived += (seconds or {}).get(i, 0.0) > DROP_TTL_S
             rest, rest_got = after_split(p, k, server_rx.get(i, 0), client_rx.get(i, 0))
             after += rest
             after_got += rest_got
@@ -69,6 +78,11 @@ def analyse_pass(profiles: list[dict], server_rx: dict[int, int], client_rx: dic
             "flows_fully_delivered": full,
             "bytes_total": total,
             "bytes_delivered": delivered,
+            "client_to_server_total": up_total,
+            "client_to_server_delivered": up_got,
+            "server_to_client_total": total - up_total,
+            "server_to_client_delivered": delivered - up_got,
+            "dropped_flows_open_longer_than_drop_entry": outlived,
             "delivered_share": delivered / total if total else None,
             "flows_dropped": sum(by_k.values()),
             "dropped_at_checkpoint": dict(sorted(by_k.items())),
@@ -100,7 +114,14 @@ def main() -> int:
         client = json.loads(client_path.read_text(encoding="utf-8"))
         client_rx = {f["idx"]: f.get("rx_bytes", 0) for f in client["flows"]}
         server_rx = {r["idx"]: r["rx_bytes"] for r in load_jsonl(args.run / f"{name}_server_rx.jsonl") if r["event"] == "end"}
-        result["passes"][name] = analyse_pass(profiles, server_rx, client_rx, load_jsonl(args.run / f"{name}_telemetry.jsonl"), base)
+        result["passes"][name] = analyse_pass(
+            profiles,
+            server_rx,
+            client_rx,
+            load_jsonl(args.run / f"{name}_telemetry.jsonl"),
+            base,
+            {f["idx"]: f.get("seconds", 0.0) for f in client["flows"]},
+        )
 
     control = result["passes"].get("control")
     share = None

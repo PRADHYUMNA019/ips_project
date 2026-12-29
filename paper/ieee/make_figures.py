@@ -146,18 +146,25 @@ def calibration() -> None:
 
 
 def ablation() -> None:
-    a = csv("results_ablation.csv")
-    keys = ["full_AE_INT8_EVT_masked", "ablation_no_mask", "ablation_no_log_iat_norm"]
-    names = ["Full", "No\nmask", "Raw\ngaps"]
+    a = pd.read_csv(REPO / "results" / "exploratory" / "ablation_controlled" / "summary.csv")
+    targets = ["1e3", "1e2"]
+    names = ["0.001", "0.01"]
 
-    def val(name, k, col):
-        return float(a[(a.ablation == name) & (a.checkpoint_k == k)][col].iloc[0])
+    def val(k, subset, variant, metric):
+        row = a[(a.checkpoint_k == k) & (a.subset == subset) & (a.variant == variant) & (a.metric == metric)]
+        return float(row["mean"].iloc[0])
 
-    fig, axes = plt.subplots(1, 2, figsize=(W1, 1.9), gridspec_kw={"wspace": 0.45})
-    for ax, k, col, title in [(axes[0], 4, "auroc_mean", "(a) AUROC, k=4"), (axes[1], 8, "tpr_at_1e2_mean", "(b) Recall, k=8")]:
-        grouped(ax, names, [[val(n, k, col) for n in keys]], ["value"], ylim=1.2, rotate=0)
+    fig, axes = plt.subplots(1, 2, figsize=(W1, 2.0), gridspec_kw={"wspace": 0.45})
+    panels = [
+        (axes[0], 8, "reach_k", "tpr", "raw_iat", "Raw gaps", "(a) Recall, k=8", 1.25),
+        (axes[1], 16, "all_flows", "fpr", "no_mask", "No mask", "(b) Benign FPR, k=16", 0.34),
+    ]
+    for ax, k, subset, metric, variant, label, title, top in panels:
+        series = [[val(k, subset, v, f"{metric}_{t}") for t in targets] for v in ("full", variant)]
+        grouped(ax, names, series, ["Full", label], ylim=top, rotate=90)
         ax.set_title(title, fontsize=7.5)
-        ax.tick_params(axis="x", labelsize=5.8)
+        ax.set_xlabel("Target FPR", fontsize=6.5)
+        ax.legend(loc="upper left", fontsize=5.5)
     save(fig, "g_ablation")
 
 

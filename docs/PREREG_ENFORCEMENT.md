@@ -38,3 +38,8 @@ The control pass must deliver every byte on at least 95 % of flows. Otherwise th
 The dataset keeps only the first 16 packets of a flow. Nothing here says what happens after packet 16; a flow
 dropped at checkpoint 16 therefore has nothing left to stop. Delivered bytes are payload bytes in a virtual
 testbed. There is no pass or fail threshold: this is a measurement.
+
+## Changes after the first version
+
+* 2026-12-30, before any result was available: the summary also reports the two directions separately and counts
+  dropped flows that stayed open longer than the 60 s DROP entry. Measures and data are unchanged.

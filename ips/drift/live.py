@@ -42,6 +42,7 @@ class LiveDriftAdapter:
         self.buffers: dict[tuple[str, int], list[dict[str, Any]]] = {}
         self.last_seen_ns: dict[str, int] = {}
         self.log: list[dict[str, Any]] = []
+        self.pending_check: dict[tuple[str, int], float] = {}  # accepted update -> baseline to restore
 
     def threshold(self, ip: str, k: int) -> float:
         guard = self.guards.get((self.ip_to_class.get(ip, "global"), k))
@@ -79,6 +80,9 @@ class LiveDriftAdapter:
         events, self.buffers[(cls, k)] = list(buf), []
 
         guard = self._guard(cls, k)
+        rollback = self._check_last_update(cls, k, guard, events)
+        if rollback:
+            return rollback
         before, baseline = guard.threshold, guard.baseline_mean
         res = guard.evaluate_window(events, mode="guarded" if self.mode == "guarded" else "plain_adwin_retrain")
         status = str(res["status"])
@@ -86,6 +90,8 @@ class LiveDriftAdapter:
         if self.mode == "guarded" and guard.threshold > before and not len(self.canary.get(k, ())):
             guard.threshold, guard.baseline_mean, guard.prev_threshold = before, baseline, None
             status = "REJECTED_NO_CANARY"
+        if self.mode == "guarded" and status == "ACCEPTED_GUARDED_UPDATE" and guard.prev_threshold is not None:
+            self.pending_check[(cls, k)] = baseline
         if status == "NO_DRIFT":
             return None
         record = {
@@ -94,6 +100,33 @@ class LiveDriftAdapter:
             "checkpoint_n": k,
             "status": status,
             "old_threshold": round(float(before), 6),
+            "new_threshold": round(float(guard.threshold), 6),
+        }
+        self.log.append(record)
+        return record
+
+    def _check_last_update(self, cls: str, k: int, guard: PoisoningAwareDriftGuard, events: list) -> dict[str, Any] | None:
+        """In the window after an accepted update, return to the previous threshold if alerts stay very frequent.
+
+        This undoes an update that did not settle. It cannot notice a poisoned update that raises no alerts;
+        that is what the canary check before adoption is for.
+        """
+        baseline = self.pending_check.pop((cls, k), None)
+        if baseline is None:
+            return None
+        new = guard.threshold
+        health = guard.check_post_update_health(np.asarray([e["score"] for e in events]))
+        if not health["rolled_back"]:
+            guard.prev_threshold = None
+            return None
+        guard.baseline_mean = baseline
+        record = {
+            "mode": self.mode,
+            "device_class": cls,
+            "checkpoint_n": k,
+            "status": "ROLLED_BACK",
+            "alert_rate": health["alert_rate"],
+            "old_threshold": round(float(new), 6),
             "new_threshold": round(float(guard.threshold), 6),
         }
         self.log.append(record)

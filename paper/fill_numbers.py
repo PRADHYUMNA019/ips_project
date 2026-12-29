@@ -53,7 +53,6 @@ def _count_loc(paths: list[Path]) -> int:
 def build_values_dict() -> Dict[str, str]:
     ev_dir = REPO_ROOT / "demo" / "evidence" / "real"
     main_df = pd.read_csv(ev_dir / "results_main.csv")
-    abl_df = pd.read_csv(ev_dir / "results_ablation.csv")
     cal_df = pd.read_csv(ev_dir / "results_threshold_calibration.csv")
     del_df = pd.read_csv(ev_dir / "results_delay.csv")
     drf_df = pd.read_csv(ev_dir / "results_drift_replay.csv")
@@ -222,14 +221,19 @@ def build_values_dict() -> Dict[str, str]:
         vals[f"demo_{mode}_tau_start"] = f"{changes[0]['old_threshold']:.3f}"
         vals[f"demo_{mode}_tau_end"] = f"{changes[-1]['new_threshold']:.3f}"
 
-    # Ablations
-    def _abl(name: str, k: int) -> pd.Series:
-        return abl_df[(abl_df["ablation"] == name) & (abl_df["checkpoint_k"] == k)].iloc[0]
+    # Controlled ablation: one change at a time (docs/PREREG_ABLATION.md)
+    ctl = pd.read_csv(REPO_ROOT / "results" / "exploratory" / "ablation_controlled" / "summary.csv")
 
-    vals["abl_full_k4_auroc"] = f"{float(_abl('full_AE_INT8_EVT_masked', 4)['auroc_mean']):.4f}"
-    vals["abl_nomask_k4_auroc"] = f"{float(_abl('ablation_no_mask', 4)['auroc_mean']):.4f}"
-    vals["abl_full_k8_tpr"] = f"{float(_abl('full_AE_INT8_EVT_masked', 8)['tpr_at_1e2_mean']):.4f}"
-    vals["abl_noiat_k8_tpr"] = f"{float(_abl('ablation_no_log_iat_norm', 8)['tpr_at_1e2_mean']):.4f}"
+    def _ctl(k: int, subset: str, variant: str, metric: str, col: str = "mean") -> str:
+        row = ctl[(ctl.checkpoint_k == k) & (ctl.subset == subset) & (ctl.variant == variant) & (ctl.metric == metric)]
+        return f"{100.0 * float(row.iloc[0][col]):.1f}"
+
+    for t in ("1e3", "1e2"):
+        vals[f"ctl_k8_full_rec{t}"] = _ctl(8, "reach_k", "full", f"tpr_{t}")
+        vals[f"ctl_k8_raw_rec{t}"] = _ctl(8, "reach_k", "raw_iat", f"tpr_{t}")
+        vals[f"ctl_k16_full_fpr{t}"] = _ctl(16, "all_flows", "full", f"fpr_{t}")
+        vals[f"ctl_k16_nomask_fpr{t}"] = _ctl(16, "all_flows", "no_mask", f"fpr_{t}")
+    vals["ctl_k8_full_std1e3"] = _ctl(8, "reach_k", "full", "tpr_1e3", "std")
 
     # Delay table (overall slice)
     ovr_del = del_df[del_df["slice"] == "overall"]

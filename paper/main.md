@@ -112,7 +112,7 @@ When a change detector fires on a device class, a candidate threshold must pass 
 
 ## 6. Implementation and Verification
 
-The prototype has `572` lines of kernel C and `15,646` lines of Python. The quantized ONNX models occupy `12.43`, `13.23` and `14.82` KB at 4, 8 and 16 packets. We separate three kinds of evidence:
+The prototype has `572` lines of kernel C and `15,746` lines of Python. The quantized ONNX models occupy `12.43`, `13.23` and `14.82` KB at 4, 8 and 16 packets. We separate three kinds of evidence:
 
 - **Code tests**: `220` automated tests pass on the virtual machine.
 - **Static kernel checks**: the C compiles to eBPF without warnings, structure layouts match the Python definitions and a Python model reproduces the control flow on randomized traces.
@@ -151,7 +151,7 @@ Table II reports 5-seed detection and false-positive performance on held-out `TQ
 | `SlowC2TrackerAlone` | `16` | `0.7343` | `0.6983` | `0.4847` | `0.00000` (`[0.00000, 0.00000]`) | `0.4847` | `0.00000` (`[0.00000, 0.00000]`) | `0.1237` |
 | `RandomScorer` | `16` | `0.5083` ± `0.0178` | `0.1346` | `0.0022` | `0.00259` (`[0.00096, 0.00423]`) | `0.0162` | `0.01268` (`[0.00891, 0.01642]`) | `0.0069` |
 
-At $k = 4$, `Autoencoder_INT8` achieves `AUROC = 0.9658` yet yields only `TPR = 0.0054` at $\alpha = 0.0100$ — **we hypothesize (unproven)** that initial TLS handshake payload sizes overlap the upper benign tail — whereas by $k = 8$ (HTTP/2 settings and first encrypted polling exchange), recall jumps to `0.9852` at `achieved FPR = 0.01417`, and reaches `1.0000` (`0.9944` at $\alpha = 0.0010$) on flows reaching $k = 16$. Dynamic `INT8` quantization matches `FP32` (`0.9999` vs. `0.9999`). Across ablations, removing `log_iat` `/ 7.0` scaling (`ablation_no_log_iat_norm`) cuts $k = 8$ `TPR@0.0100` from `0.9856` to `0.4830`, and removing `build_valid_mask_matrix` (`ablation_no_mask`) drops $k = 4$ `AUROC` from `0.9667` to `0.8544`. <!-- E:REAL -->
+At $k = 4$, `Autoencoder_INT8` achieves `AUROC = 0.9658` yet yields only `TPR = 0.0054` at $\alpha = 0.0100$ — **we hypothesize (unproven)** that initial TLS handshake payload sizes overlap the upper benign tail — whereas by $k = 8$ (HTTP/2 settings and first encrypted polling exchange), recall jumps to `0.9852` at `achieved FPR = 0.01417`, and reaches `1.0000` (`0.9944` at $\alpha = 0.0010$) on flows reaching $k = 16$. Dynamic `INT8` quantization matches `FP32` (`0.9999` vs. `0.9999`). A controlled ablation that changes one setting at a time (five seeds, exploratory) shows that removing the `log_iat` `/ 7.0` scaling cuts $k = 8$ recall on flows reaching that checkpoint from `70.4`% to `0.5`% at $\alpha = 0.0010$ and from `99.0`% to `68.3`% at $\alpha = 0.0100$. The valid-length mask has no effect on flows that reach the checkpoint; on all flows at $k = 16$, removing it raises benign FPR from `20.4`% to `21.4`% at $\alpha = 0.0100$. <!-- E:REAL -->
 
 ### 8.2 RQ2: Progressive `[4, 8, 16]` Packet & Delay Savings (Fig. 2)
 

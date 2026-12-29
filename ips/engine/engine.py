@@ -37,6 +37,7 @@ REPO_DIR = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", ".."))
 sys.path.insert(0, REPO_DIR)
 
 from ips.drift.periodicity import SlowC2Tracker
+from ips.engine.qualification import check as check_qualification
 from ips.features import build_early_vector, get_feature_names, build_valid_mask_matrix
 from ips.explain import explain_anomaly
 from ips.engine.schema import (
@@ -56,6 +57,9 @@ try:
     import onnxruntime as ort
 except ImportError:
     ort = None
+
+
+HISTORY_MAX = 10_000  # records kept in memory by each long-running history
 
 
 class SchemaVersionMismatchError(ValueError):
@@ -474,9 +478,9 @@ class IPSEngine:
         self.inference_ms_all = array("d")  # 8 bytes per decision, so full-run percentiles stay exact
         self.anomalies_total = 0
         self.verdict_counts: Dict[str, int] = {}
-        self.watchdog_log: List[Dict[str, Any]] = []
+        self.watchdog_log: deque = deque(maxlen=HISTORY_MAX)
         self.load_warnings: List[str] = []
-        self.schema_mismatch_reasons: List[str] = []
+        self.schema_mismatch_reasons: deque = deque(maxlen=100)  # the count stays exact
         self.schema_mismatch_count = 0
         self.dedup_cache_max = max(64, int(eng_cfg.get("dedup_cache_max", 16384)))
         self._seen_flow_checkpoints: OrderedDict[Tuple[bytes, int, int], int] = OrderedDict()
@@ -505,7 +509,7 @@ class IPSEngine:
             cv_threshold=float(t2.get("cv_threshold", 0.35)),
             spectral_threshold=float(t2.get("spectral_threshold", 3.5)),
         )
-        self.tier2_log: List[Dict[str, Any]] = []
+        self.tier2_log: deque = deque(maxlen=HISTORY_MAX)
         self._tier2_seen_flows: OrderedDict[Tuple[bytes, int], None] = OrderedDict()
         self._tier2_pairs: OrderedDict[Tuple[str, str, int], bool] = OrderedDict()
 
@@ -1015,6 +1019,11 @@ def run_cli():
         action="store_true",
         help="Debug only: start even when the ONNX models cannot be loaded (scores are then meaningless)",
     )
+    parser.add_argument(
+        "--qualification",
+        default=None,
+        help="File from scripts/qualify_site.py; if these models did not pass, enforce falls back to observe",
+    )
     args = parser.parse_args()
 
     cfg = load_system_config(args.config)
@@ -1026,6 +1035,12 @@ def run_cli():
         if args.canary:
             opts["canary"] = os.path.abspath(args.canary)
     bypass_ovr = None if args.bypass is None else (args.bypass == "on")
+    if args.qualification:
+        model_dir = os.path.join(REPO_DIR, cfg.get("engine", {}).get("model_dir") or DEFAULT_MODEL_DIR)
+        qualified, reason = check_qualification(args.qualification, model_dir)
+        print(f"[*] qualification: {reason}", file=sys.stderr)
+        if not qualified:
+            args.mode = "observe"  # score and alert, never block
 
     if args.dry_run:
         mock_b = MockBPFBackend(early_n=int(cfg["system"]["early_n"]), checkpoints=cfg["system"].get("checkpoints"))
