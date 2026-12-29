@@ -7,6 +7,11 @@ cd "$(dirname "$0")/.."
 [ -f results/replay/profiles.json ] || { echo "results/replay/profiles.json is missing (scripts/export_replay_profiles.py)"; exit 1; }
 [ ! -e results/site ] || { echo "results/site already exists; move it away first so runs are not mixed"; exit 1; }
 sudo -v
+# keep sudo alive so a long step is not followed by a password prompt nobody is there to answer
+( while sleep 60; do sudo -n -v 2>/dev/null || true; done ) &
+keepalive=$!
+trap 'kill "$keepalive" 2>/dev/null || true' EXIT
+mkdir -p results/enforcement results/site  # created by you, not by root
 as_root() { sudo env "PATH=$PATH" python3 "$@"; }
 
 echo "== 1/4 short check of the enforcement measurement (about 1-2 minutes)"
