@@ -312,7 +312,7 @@ int xdp_ips_prog(struct xdp_md *ctx) {
     if (rec) {
         if (is_syn_only && ((rec->flags_seen & 0x05) != 0 || rec->valid_len > 0)) {
             reinit = 1;
-        } else if ((now_ns - rec->last_seen_ns) > FLOW_IDLE_NS) {
+        } else if (now_ns > rec->last_seen_ns && now_ns - rec->last_seen_ns > FLOW_IDLE_NS) {
             reinit = 1;
         }
     }

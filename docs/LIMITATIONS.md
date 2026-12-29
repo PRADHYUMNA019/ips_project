@@ -18,7 +18,7 @@ This document records architectural, experimental, and empirical limitations of 
 ## 2. Kernel & Engine Toolchain (Finding F15 & Static Verification Status)
 - **Kernel runtime evidence is limited to one virtual machine**:
   - `ebpf/ips_engine.c` was loaded and exercised with generic XDP in an Ubuntu VirtualBox VM (run `results/live_detection/20261228T071649Z`). Native XDP, a physical gateway and other kernel versions have not been tested.
-  - In the throughput phase of that run one connection was recorded as a new flow many times within seconds. An unsigned time subtraction in the flow-idle check is the suspected cause; it is not confirmed or fixed.
+  - In the throughput phase of that run one connection was recorded as a new flow many times within seconds. An unsigned time subtraction in the flow-idle check is the suspected cause. The check in `ebpf/ips_engine.c` now guards against it (unit-tested as plain C), but this has not been loaded or re-measured on the VM, so neither the cause nor the fix is confirmed.
   - `ebpf/xdp_v1.c` has been compiled and statically checked; no runtime evidence is recorded for it.
 - **BCC Runtime Clang Dependency**:
   - The user-space engine utilizes BCC (`python3-bpfcc`), which requires Clang, LLVM, and Linux kernel header packages (`linux-headers-$(uname -r)`) to compile eBPF C code at runtime initialization.
