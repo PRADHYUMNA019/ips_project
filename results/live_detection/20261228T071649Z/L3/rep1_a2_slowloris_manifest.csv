@@ -1,0 +1,2 @@
+run_id,family,src_ip,dst_ip,dst_port,start_ts,end_ts,params
+rep1_a2_slowloris,A2_slowloris,10.0.1.4,10.0.2.10,8883,1798445694.4879,1798445744.7849,"{""active_conns"": 15, ""bytes_sent"": 90, ""conns"": 15}"

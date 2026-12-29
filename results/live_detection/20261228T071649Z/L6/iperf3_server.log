@@ -1,0 +1,111 @@
+-----------------------------------------------------------
+Server listening on 5201 (test #1)
+-----------------------------------------------------------
+Accepted connection from 10.0.1.4, port 43222
+[  5] local 10.0.2.10 port 5201 connected to 10.0.1.4 port 43236
+[ ID] Interval           Transfer     Bitrate
+[  5]   0.00-1.00   sec   490 MBytes  4.11 Gbits/sec                  
+[  5]   1.00-2.00   sec   486 MBytes  4.07 Gbits/sec                  
+[  5]   2.00-3.00   sec   464 MBytes  3.89 Gbits/sec                  
+[  5]   3.00-4.00   sec   499 MBytes  4.18 Gbits/sec                  
+[  5]   4.00-5.00   sec   488 MBytes  4.10 Gbits/sec                  
+[  5]   5.00-6.00   sec   495 MBytes  4.14 Gbits/sec                  
+[  5]   6.00-7.00   sec   484 MBytes  4.07 Gbits/sec                  
+[  5]   7.00-8.00   sec   348 MBytes  2.92 Gbits/sec                  
+[  5]   8.00-9.00   sec   284 MBytes  2.38 Gbits/sec                  
+[  5]   9.00-10.00  sec   302 MBytes  2.54 Gbits/sec                  
+[  5]  10.00-11.00  sec   303 MBytes  2.55 Gbits/sec                  
+[  5]  11.00-12.00  sec   302 MBytes  2.53 Gbits/sec                  
+[  5]  12.00-13.00  sec   294 MBytes  2.47 Gbits/sec                  
+[  5]  13.00-14.00  sec   304 MBytes  2.55 Gbits/sec                  
+[  5]  14.00-15.00  sec   316 MBytes  2.65 Gbits/sec                  
+[  5]  15.00-15.01  sec   896 KBytes  2.10 Gbits/sec                  
+- - - - - - - - - - - - - - - - - - - - - - - - -
+[ ID] Interval           Transfer     Bitrate
+[  5]   0.00-15.01  sec  5.72 GBytes  3.28 Gbits/sec                  receiver
+-----------------------------------------------------------
+Server listening on 5201 (test #2)
+-----------------------------------------------------------
+Accepted connection from 10.0.1.4, port 57840
+[  5] local 10.0.2.10 port 5201 connected to 10.0.1.4 port 57852
+[ ID] Interval           Transfer     Bitrate
+[  5]   0.00-1.00   sec   432 MBytes  3.62 Gbits/sec                  
+[  5]   1.00-2.00   sec   447 MBytes  3.74 Gbits/sec                  
+[  5]   2.00-3.01   sec   400 MBytes  3.36 Gbits/sec                  
+[  5]   3.01-4.00   sec   284 MBytes  2.39 Gbits/sec                  
+[  5]   4.00-5.00   sec   277 MBytes  2.33 Gbits/sec                  
+[  5]   5.00-6.00   sec   284 MBytes  2.38 Gbits/sec                  
+[  5]   6.00-7.00   sec   273 MBytes  2.29 Gbits/sec                  
+[  5]   7.00-8.00   sec   272 MBytes  2.28 Gbits/sec                  
+[  5]   8.00-9.00   sec   266 MBytes  2.23 Gbits/sec                  
+[  5]   9.00-10.00  sec   253 MBytes  2.12 Gbits/sec                  
+[  5]  10.00-11.00  sec   266 MBytes  2.23 Gbits/sec                  
+[  5]  11.00-12.00  sec   266 MBytes  2.23 Gbits/sec                  
+[  5]  12.00-13.00  sec   269 MBytes  2.25 Gbits/sec                  
+[  5]  13.00-14.00  sec   266 MBytes  2.23 Gbits/sec                  
+[  5]  14.00-15.00  sec   265 MBytes  2.22 Gbits/sec                  
+- - - - - - - - - - - - - - - - - - - - - - - - -
+[ ID] Interval           Transfer     Bitrate
+[  5]   0.00-15.01  sec  4.41 GBytes  2.53 Gbits/sec                  receiver
+-----------------------------------------------------------
+Server listening on 5201 (test #3)
+-----------------------------------------------------------
+Accepted connection from 10.0.1.4, port 40864
+[  5] local 10.0.2.10 port 5201 connected to 10.0.1.4 port 40880
+[ ID] Interval           Transfer     Bitrate
+[  5]   0.00-1.00   sec   402 MBytes  3.37 Gbits/sec                  
+[  5]   1.00-2.00   sec   370 MBytes  3.10 Gbits/sec                  
+[  5]   2.00-3.00   sec   260 MBytes  2.18 Gbits/sec                  
+[  5]   3.00-4.00   sec   243 MBytes  2.03 Gbits/sec                  
+[  5]   4.00-40.25  sec  16.2 GBytes  3.84 Gbits/sec                  
+[  5]  40.25-40.29  sec  12.1 MBytes  2.40 Gbits/sec                  
+- - - - - - - - - - - - - - - - - - - - - - - - -
+[ ID] Interval           Transfer     Bitrate
+[  5]   0.00-40.29  sec  17.4 GBytes  3.72 Gbits/sec                  receiver
+-----------------------------------------------------------
+Server listening on 5201 (test #4)
+-----------------------------------------------------------
+Accepted connection from 10.0.1.4, port 49778
+[  5] local 10.0.2.10 port 5201 connected to 10.0.1.4 port 49784
+[ ID] Interval           Transfer     Bitrate
+[  5]   0.00-1.00   sec   545 MBytes  4.57 Gbits/sec                  
+[  5]   1.00-2.00   sec   528 MBytes  4.43 Gbits/sec                  
+[  5]   2.00-3.00   sec   471 MBytes  3.95 Gbits/sec                  
+[  5]   3.00-4.00   sec   349 MBytes  2.93 Gbits/sec                  
+[  5]   4.00-5.00   sec   349 MBytes  2.93 Gbits/sec                  
+[  5]   5.00-6.00   sec   329 MBytes  2.76 Gbits/sec                  
+[  5]   6.00-7.00   sec   323 MBytes  2.71 Gbits/sec                  
+[  5]   7.00-8.00   sec   305 MBytes  2.56 Gbits/sec                  
+[  5]   8.00-9.00   sec   325 MBytes  2.73 Gbits/sec                  
+[  5]   9.00-10.00  sec   331 MBytes  2.77 Gbits/sec                  
+[  5]  10.00-11.00  sec   343 MBytes  2.88 Gbits/sec                  
+[  5]  11.00-12.00  sec   314 MBytes  2.63 Gbits/sec                  
+[  5]  12.00-13.00  sec   316 MBytes  2.65 Gbits/sec                  
+[  5]  13.00-14.00  sec   319 MBytes  2.67 Gbits/sec                  
+[  5]  14.00-15.00  sec   313 MBytes  2.62 Gbits/sec                  
+[  5]  15.00-15.00  sec   896 KBytes  2.27 Gbits/sec                  
+- - - - - - - - - - - - - - - - - - - - - - - - -
+[ ID] Interval           Transfer     Bitrate
+[  5]   0.00-15.00  sec  5.33 GBytes  3.05 Gbits/sec                  receiver
+iperf3: error - unable to receive control message - port may not be available, the other side may have stopped running, etc.: Bad file descriptor
+-----------------------------------------------------------
+Server listening on 5201 (test #5)
+-----------------------------------------------------------
+Accepted connection from 10.0.1.4, port 41448
+[  5] local 10.0.2.10 port 5201 connected to 10.0.1.4 port 41450
+[ ID] Interval           Transfer     Bitrate
+[  5]   0.00-1.00   sec   480 MBytes  4.02 Gbits/sec                  
+[  5]   1.00-2.00   sec   445 MBytes  3.73 Gbits/sec                  
+[  5]   2.00-3.00   sec   439 MBytes  3.68 Gbits/sec                  
+[  5]   3.00-4.00   sec   372 MBytes  3.12 Gbits/sec                  
+[  5]   4.00-5.00   sec   300 MBytes  2.52 Gbits/sec                  
+[  5]   5.00-6.00   sec   298 MBytes  2.50 Gbits/sec                  
+[  5]   6.00-7.00   sec   286 MBytes  2.39 Gbits/sec                  
+[  5]   7.00-8.00   sec   302 MBytes  2.54 Gbits/sec                  
+[  5]   8.00-9.00   sec   309 MBytes  2.59 Gbits/sec                  
+[  5]   9.00-10.00  sec   296 MBytes  2.48 Gbits/sec                  
+[  5]  10.00-80.05  sec  28.0 GBytes  3.43 Gbits/sec                  
+- - - - - - - - - - - - - - - - - - - - - - - - -
+[ ID] Interval           Transfer     Bitrate
+[  5]   0.00-80.05  sec  31.4 GBytes  3.37 Gbits/sec                  receiver
+iperf3: interrupt - the server has terminated by signal Terminated(15)

@@ -1,0 +1,2 @@
+run_id,family,src_ip,dst_ip,dst_port,start_ts,end_ts,params
+rep2_a3_c2_beacon,A3_c2,10.0.1.4,10.0.2.10,8883,1798445953.2756,1798446000.1541,"{""beacons_sent"": 23, ""interval_s"": 2.0, ""jitter_pct"": 0.3, ""mode"": ""reconnect""}"

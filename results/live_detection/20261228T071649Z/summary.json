@@ -1,0 +1,2828 @@
+{
+  "manifest": {
+    "schema": "ips_live_detection_v1",
+    "timestamp_utc": "20261228T071649Z",
+    "quick": false,
+    "dry_run": false,
+    "git_sha": "9550cd32b724609ea89d2ce786cab6d95cf53dc4",
+    "git_dirty_files": 0,
+    "kernel": "7.0.0-48-generic",
+    "python": "3.14.4",
+    "params": {
+      "reps": 3,
+      "fleet_s": 120,
+      "attack_s": 45,
+      "flood_s": 30,
+      "beacon_s": 200,
+      "iperf_s": 15,
+      "l2_limit": 0,
+      "profiles": "/home/vboxuser/ips-project/results/replay/profiles.json",
+      "model_dir": "/home/vboxuser/ips-project/artifacts/models_v1"
+    },
+    "model_dir": "/home/vboxuser/ips-project/artifacts/models_v1",
+    "model_sha256": {
+      "ae_ckpt_k16_int8.onnx": "35f84bfe6d2679a33bc69bbf5a9c8292c55da80066788be76d2a7cb52c86352c",
+      "ae_ckpt_k4_int8.onnx": "9c2311f1189d3df10ea85c29b73fb32c95d189ccad09a95cc85e66c94addab0c",
+      "ae_ckpt_k8_int8.onnx": "1957fae69548dc01966901d8bfbcbd33df4d466cd6958da2bf1325e3fe290749"
+    },
+    "model_manifest_sha256": "df31aee4e81a901b7a9988e25d56da427474a5c32030d036e14c40dad7dce6e4",
+    "profiles_sha256": "f9dda2ea7bef4e0f3c7aa5f51da4cede577dc33b06fa0e6241c4f0eecd85fa6f",
+    "phases": {
+      "L1": {
+        "status": "PASS",
+        "elapsed_s": 457
+      },
+      "L2": {
+        "status": "PASS",
+        "elapsed_s": 2966
+      },
+      "L3": {
+        "status": "PASS",
+        "elapsed_s": 639
+      },
+      "L4": {
+        "status": "PASS",
+        "elapsed_s": 125
+      },
+      "L5": {
+        "status": "PASS",
+        "elapsed_s": 657
+      },
+      "L6": {
+        "status": "FAIL",
+        "elapsed_s": 216
+      }
+    }
+  },
+  "L1": {
+    "rep1": {
+      "flows_scored": 1528,
+      "flagged": {
+        "alpha_0.001": {
+          "hits": 1524,
+          "total": 1528,
+          "rate": 0.9973821989528796,
+          "ci95": [
+            0.9932882563705286,
+            0.9989815318555039
+          ]
+        },
+        "alpha_0.01": {
+          "hits": 1528,
+          "total": 1528,
+          "rate": 1.0,
+          "ci95": [
+            0.9974922607956431,
+            1.0
+          ]
+        }
+      },
+      "model_source": "manifest",
+      "xdp_mode": "native-or-driver",
+      "placeholder_scores": 0,
+      "tier2_alerts": [
+        {
+          "connections_observed": 8,
+          "cv": 0.141,
+          "dst_ip": "10.0.2.10",
+          "dst_port": 8883,
+          "first_ts_ns": 2209948288471,
+          "mean_interval_s": 1.6492,
+          "src_ip": "10.0.1.10",
+          "type": "TIER2_BEACON_ALERT"
+        },
+        {
+          "connections_observed": 8,
+          "cv": 0.1195,
+          "dst_ip": "10.0.2.10",
+          "dst_port": 8883,
+          "first_ts_ns": 2210101317022,
+          "mean_interval_s": 1.8532,
+          "src_ip": "10.0.1.13",
+          "type": "TIER2_BEACON_ALERT"
+        },
+        {
+          "connections_observed": 8,
+          "cv": 0.1664,
+          "dst_ip": "10.0.2.10",
+          "dst_port": 8883,
+          "first_ts_ns": 2210811655989,
+          "mean_interval_s": 1.7534,
+          "src_ip": "10.0.1.11",
+          "type": "TIER2_BEACON_ALERT"
+        },
+        {
+          "connections_observed": 8,
+          "cv": 0.1485,
+          "dst_ip": "10.0.2.10",
+          "dst_port": 8883,
+          "first_ts_ns": 2211126639358,
+          "mean_interval_s": 1.7601,
+          "src_ip": "10.0.1.12",
+          "type": "TIER2_BEACON_ALERT"
+        },
+        {
+          "connections_observed": 64,
+          "cv": 0.3785,
+          "dst_ip": "10.0.2.10",
+          "dst_port": 8883,
+          "first_ts_ns": 2213908340557,
+          "mean_interval_s": 0.1994,
+          "src_ip": "10.0.1.41",
+          "type": "TIER2_BEACON_ALERT"
+        },
+        {
+          "connections_observed": 64,
+          "cv": 0.1842,
+          "dst_ip": "10.0.2.10",
+          "dst_port": 8883,
+          "first_ts_ns": 2214004804957,
+          "mean_interval_s": 0.1957,
+          "src_ip": "10.0.1.40",
+          "type": "TIER2_BEACON_ALERT"
+        },
+        {
+          "connections_observed": 8,
+          "cv": 0.0454,
+          "dst_ip": "10.0.2.10",
+          "dst_port": 8883,
+          "first_ts_ns": 2215826181520,
+          "mean_interval_s": 2.4586,
+          "src_ip": "10.0.1.32",
+          "type": "TIER2_BEACON_ALERT"
+        },
+        {
+          "connections_observed": 8,
+          "cv": 0.1001,
+          "dst_ip": "10.0.2.10",
+          "dst_port": 8883,
+          "first_ts_ns": 2216140033698,
+          "mean_interval_s": 2.5382,
+          "src_ip": "10.0.1.31",
+          "type": "TIER2_BEACON_ALERT"
+        },
+        {
+          "connections_observed": 8,
+          "cv": 0.1002,
+          "dst_ip": "10.0.2.10",
+          "dst_port": 8883,
+          "first_ts_ns": 2216596314413,
+          "mean_interval_s": 2.4875,
+          "src_ip": "10.0.1.30",
+          "type": "TIER2_BEACON_ALERT"
+        },
+        {
+          "connections_observed": 8,
+          "cv": 0.073,
+          "dst_ip": "10.0.2.10",
+          "dst_port": 8883,
+          "first_ts_ns": 2233555274149,
+          "mean_interval_s": 5.0167,
+          "src_ip": "10.0.1.20",
+          "type": "TIER2_BEACON_ALERT"
+        },
+        {
+          "connections_observed": 8,
+          "cv": 0.0747,
+          "dst_ip": "10.0.2.10",
+          "dst_port": 8883,
+          "first_ts_ns": 2234016165959,
+          "mean_interval_s": 5.0919,
+          "src_ip": "10.0.1.21",
+          "type": "TIER2_BEACON_ALERT"
+        },
+        {
+          "connections_observed": 8,
+          "cv": 0.058,
+          "dst_ip": "10.0.2.10",
+          "dst_port": 8883,
+          "first_ts_ns": 2234460489050,
+          "mean_interval_s": 5.1207,
+          "src_ip": "10.0.1.22",
+          "type": "TIER2_BEACON_ALERT"
+        }
+      ],
+      "pkts_dropped_tier0": 0,
+      "ringbuf_drop_failures": 0,
+      "shed_active": false,
+      "kernel_to_verdict_ms": [
+        {
+          "checkpoint": 4,
+          "action": "no_write",
+          "n": 1528,
+          "missing": 0,
+          "mean": 5.977666884816754,
+          "p50": 1.073,
+          "p95": 22.312349999999995,
+          "p99": 78.84448000000003,
+          "max": 770.93
+        },
+        {
+          "checkpoint": 8,
+          "action": "no_write",
+          "n": 1528,
+          "missing": 0,
+          "mean": 6.618626308900524,
+          "p50": 0.823,
+          "p95": 24.16959999999998,
+          "p99": 84.68265000000008,
+          "max": 770.141
+        },
+        {
+          "checkpoint": 16,
+          "action": "no_write",
+          "n": 1499,
+          "missing": 0,
+          "mean": 6.70425083388926,
+          "p50": 1.039,
+          "p95": 26.198199999999996,
+          "p99": 99.18759999999996,
+          "max": 663.411
+        }
+      ]
+    },
+    "rep2": {
+      "flows_scored": 1638,
+      "flagged": {
+        "alpha_0.001": {
+          "hits": 1634,
+          "total": 1638,
+          "rate": 0.9975579975579976,
+          "ci95": [
+            0.993737740739112,
+            0.999049955772484
+          ]
+        },
+        "alpha_0.01": {
+          "hits": 1638,
+          "total": 1638,
+          "rate": 1.0,
+          "ci95": [
+            0.9976602741631867,
+            1.0
+          ]
+        }
+      },
+      "model_source": "manifest",
+      "xdp_mode": "native-or-driver",
+      "placeholder_scores": 0,
+      "tier2_alerts": [
+        {
+          "connections_observed": 10,
+          "cv": 0.4442,
+          "dst_ip": "10.0.2.10",
+          "dst_port": 8883,
+          "first_ts_ns": 2328143579910,
+          "mean_interval_s": 0.217,
+          "src_ip": "10.0.1.40",
+          "type": "TIER2_BEACON_ALERT"
+        },
+        {
+          "connections_observed": 18,
+          "cv": 0.5482,
+          "dst_ip": "10.0.2.10",
+          "dst_port": 8883,
+          "first_ts_ns": 2329338601717,
+          "mean_interval_s": 0.2447,
+          "src_ip": "10.0.1.41",
+          "type": "TIER2_BEACON_ALERT"
+        },
+        {
+          "connections_observed": 8,
+          "cv": 0.1106,
+          "dst_ip": "10.0.2.10",
+          "dst_port": 8883,
+          "first_ts_ns": 2336740972813,
+          "mean_interval_s": 1.6334,
+          "src_ip": "10.0.1.12",
+          "type": "TIER2_BEACON_ALERT"
+        },
+        {
+          "connections_observed": 8,
+          "cv": 0.0571,
+          "dst_ip": "10.0.2.10",
+          "dst_port": 8883,
+          "first_ts_ns": 2337369097198,
+          "mean_interval_s": 1.6053,
+          "src_ip": "10.0.1.11",
+          "type": "TIER2_BEACON_ALERT"
+        },
+        {
+          "connections_observed": 8,
+          "cv": 0.0871,
+          "dst_ip": "10.0.2.10",
+          "dst_port": 8883,
+          "first_ts_ns": 2337490660226,
+          "mean_interval_s": 1.7307,
+          "src_ip": "10.0.1.10",
+          "type": "TIER2_BEACON_ALERT"
+        },
+        {
+          "connections_observed": 8,
+          "cv": 0.039,
+          "dst_ip": "10.0.2.10",
+          "dst_port": 8883,
+          "first_ts_ns": 2337603582665,
+          "mean_interval_s": 1.6128,
+          "src_ip": "10.0.1.13",
+          "type": "TIER2_BEACON_ALERT"
+        },
+        {
+          "connections_observed": 8,
+          "cv": 0.1348,
+          "dst_ip": "10.0.2.10",
+          "dst_port": 8883,
+          "first_ts_ns": 2343019810777,
+          "mean_interval_s": 2.4932,
+          "src_ip": "10.0.1.30",
+          "type": "TIER2_BEACON_ALERT"
+        },
+        {
+          "connections_observed": 8,
+          "cv": 0.0507,
+          "dst_ip": "10.0.2.10",
+          "dst_port": 8883,
+          "first_ts_ns": 2343401161447,
+          "mean_interval_s": 2.4815,
+          "src_ip": "10.0.1.32",
+          "type": "TIER2_BEACON_ALERT"
+        },
+        {
+          "connections_observed": 8,
+          "cv": 0.1021,
+          "dst_ip": "10.0.2.10",
+          "dst_port": 8883,
+          "first_ts_ns": 2343956475486,
+          "mean_interval_s": 2.6507,
+          "src_ip": "10.0.1.31",
+          "type": "TIER2_BEACON_ALERT"
+        },
+        {
+          "connections_observed": 8,
+          "cv": 0.0989,
+          "dst_ip": "10.0.2.10",
+          "dst_port": 8883,
+          "first_ts_ns": 2358925762235,
+          "mean_interval_s": 4.8154,
+          "src_ip": "10.0.1.22",
+          "type": "TIER2_BEACON_ALERT"
+        },
+        {
+          "connections_observed": 8,
+          "cv": 0.0308,
+          "dst_ip": "10.0.2.10",
+          "dst_port": 8883,
+          "first_ts_ns": 2359192461979,
+          "mean_interval_s": 4.701,
+          "src_ip": "10.0.1.21",
+          "type": "TIER2_BEACON_ALERT"
+        },
+        {
+          "connections_observed": 8,
+          "cv": 0.0436,
+          "dst_ip": "10.0.2.10",
+          "dst_port": 8883,
+          "first_ts_ns": 2359279338288,
+          "mean_interval_s": 4.7652,
+          "src_ip": "10.0.1.20",
+          "type": "TIER2_BEACON_ALERT"
+        }
+      ],
+      "pkts_dropped_tier0": 0,
+      "ringbuf_drop_failures": 0,
+      "shed_active": false,
+      "kernel_to_verdict_ms": [
+        {
+          "checkpoint": 4,
+          "action": "no_write",
+          "n": 1638,
+          "missing": 0,
+          "mean": 3.436340048840049,
+          "p50": 0.9365000000000001,
+          "p95": 19.91084999999997,
+          "p99": 49.841509999999936,
+          "max": 113.366
+        },
+        {
+          "checkpoint": 8,
+          "action": "no_write",
+          "n": 1636,
+          "missing": 0,
+          "mean": 2.867484107579462,
+          "p50": 0.6865000000000001,
+          "p95": 17.9925,
+          "p99": 40.668250000000036,
+          "max": 109.819
+        },
+        {
+          "checkpoint": 16,
+          "action": "no_write",
+          "n": 1610,
+          "missing": 0,
+          "mean": 2.695746583850932,
+          "p50": 0.927,
+          "p95": 14.416949999999998,
+          "p99": 35.84045000000005,
+          "max": 93.421
+        }
+      ]
+    },
+    "rep3": {
+      "flows_scored": 1669,
+      "flagged": {
+        "alpha_0.001": {
+          "hits": 1664,
+          "total": 1669,
+          "rate": 0.9970041941282205,
+          "ci95": [
+            0.9930060668506986,
+            0.9987197127754517
+          ]
+        },
+        "alpha_0.01": {
+          "hits": 1669,
+          "total": 1669,
+          "rate": 1.0,
+          "ci95": [
+            0.9977036324267903,
+            1.0
+          ]
+        }
+      },
+      "model_source": "manifest",
+      "xdp_mode": "native-or-driver",
+      "placeholder_scores": 0,
+      "tier2_alerts": [
+        {
+          "connections_observed": 9,
+          "cv": 0.3413,
+          "dst_ip": "10.0.2.10",
+          "dst_port": 8883,
+          "first_ts_ns": 2463188207097,
+          "mean_interval_s": 0.3996,
+          "src_ip": "10.0.1.40",
+          "type": "TIER2_BEACON_ALERT"
+        },
+        {
+          "connections_observed": 8,
+          "cv": 0.1723,
+          "dst_ip": "10.0.2.10",
+          "dst_port": 8883,
+          "first_ts_ns": 2473490143085,
+          "mean_interval_s": 2.0642,
+          "src_ip": "10.0.1.13",
+          "type": "TIER2_BEACON_ALERT"
+        },
+        {
+          "connections_observed": 8,
+          "cv": 0.1773,
+          "dst_ip": "10.0.2.10",
+          "dst_port": 8883,
+          "first_ts_ns": 2474866229850,
+          "mean_interval_s": 2.1746,
+          "src_ip": "10.0.1.10",
+          "type": "TIER2_BEACON_ALERT"
+        },
+        {
+          "connections_observed": 8,
+          "cv": 0.1498,
+          "dst_ip": "10.0.2.10",
+          "dst_port": 8883,
+          "first_ts_ns": 2474882403988,
+          "mean_interval_s": 2.2093,
+          "src_ip": "10.0.1.12",
+          "type": "TIER2_BEACON_ALERT"
+        },
+        {
+          "connections_observed": 8,
+          "cv": 0.1609,
+          "dst_ip": "10.0.2.10",
+          "dst_port": 8883,
+          "first_ts_ns": 2475210723641,
+          "mean_interval_s": 2.267,
+          "src_ip": "10.0.1.11",
+          "type": "TIER2_BEACON_ALERT"
+        },
+        {
+          "connections_observed": 8,
+          "cv": 0.1302,
+          "dst_ip": "10.0.2.10",
+          "dst_port": 8883,
+          "first_ts_ns": 2480845241032,
+          "mean_interval_s": 2.929,
+          "src_ip": "10.0.1.32",
+          "type": "TIER2_BEACON_ALERT"
+        },
+        {
+          "connections_observed": 8,
+          "cv": 0.1696,
+          "dst_ip": "10.0.2.10",
+          "dst_port": 8883,
+          "first_ts_ns": 2480945611110,
+          "mean_interval_s": 2.9363,
+          "src_ip": "10.0.1.30",
+          "type": "TIER2_BEACON_ALERT"
+        },
+        {
+          "connections_observed": 8,
+          "cv": 0.152,
+          "dst_ip": "10.0.2.10",
+          "dst_port": 8883,
+          "first_ts_ns": 2481119320910,
+          "mean_interval_s": 2.9129,
+          "src_ip": "10.0.1.31",
+          "type": "TIER2_BEACON_ALERT"
+        },
+        {
+          "connections_observed": 64,
+          "cv": 0.4236,
+          "dst_ip": "10.0.2.10",
+          "dst_port": 8883,
+          "first_ts_ns": 2486794270480,
+          "mean_interval_s": 0.2117,
+          "src_ip": "10.0.1.41",
+          "type": "TIER2_BEACON_ALERT"
+        },
+        {
+          "connections_observed": 8,
+          "cv": 0.1518,
+          "dst_ip": "10.0.2.10",
+          "dst_port": 8883,
+          "first_ts_ns": 2496073274472,
+          "mean_interval_s": 5.2357,
+          "src_ip": "10.0.1.20",
+          "type": "TIER2_BEACON_ALERT"
+        },
+        {
+          "connections_observed": 8,
+          "cv": 0.1258,
+          "dst_ip": "10.0.2.10",
+          "dst_port": 8883,
+          "first_ts_ns": 2496870301375,
+          "mean_interval_s": 5.202,
+          "src_ip": "10.0.1.22",
+          "type": "TIER2_BEACON_ALERT"
+        },
+        {
+          "connections_observed": 8,
+          "cv": 0.1139,
+          "dst_ip": "10.0.2.10",
+          "dst_port": 8883,
+          "first_ts_ns": 2497614358187,
+          "mean_interval_s": 5.2281,
+          "src_ip": "10.0.1.21",
+          "type": "TIER2_BEACON_ALERT"
+        }
+      ],
+      "pkts_dropped_tier0": 0,
+      "ringbuf_drop_failures": 0,
+      "shed_active": false,
+      "kernel_to_verdict_ms": [
+        {
+          "checkpoint": 4,
+          "action": "no_write",
+          "n": 1669,
+          "missing": 0,
+          "mean": 2.781565608148592,
+          "p50": 0.873,
+          "p95": 11.112399999999981,
+          "p99": 41.16779999999991,
+          "max": 215.317
+        },
+        {
+          "checkpoint": 8,
+          "action": "no_write",
+          "n": 1669,
+          "missing": 0,
+          "mean": 2.776449370880767,
+          "p50": 0.628,
+          "p95": 11.175799999999963,
+          "p99": 56.17767999999994,
+          "max": 282.701
+        },
+        {
+          "checkpoint": 16,
+          "action": "no_write",
+          "n": 1644,
+          "missing": 0,
+          "mean": 2.48644403892944,
+          "p50": 0.868,
+          "p95": 6.150549999999943,
+          "p99": 40.514309999999924,
+          "max": 153.909
+        }
+      ]
+    }
+  },
+  "L2": {
+    "rep1": {
+      "fidelity": {
+        "eligible_flows": 397,
+        "flows_with_events": 397,
+        "coverage": 1.0,
+        "exact_size_dir_fraction": 0.9773299748110831,
+        "iat_abs_error_ms_p50": 0.597039,
+        "iat_abs_error_ms_p95": 4.383334300000007,
+        "scored_fraction": 1.0
+      },
+      "valid": true,
+      "alpha_0.001": {
+        "live_c2_recall": {
+          "hits": 147,
+          "total": 200,
+          "rate": 0.735,
+          "ci95": [
+            0.669824237532593,
+            0.7913184589329944
+          ]
+        },
+        "offline_as_sent_c2_recall": {
+          "hits": 148,
+          "total": 200,
+          "rate": 0.74,
+          "ci95": [
+            0.6750925434347003,
+            0.7958616997641975
+          ]
+        },
+        "offline_original_c2_recall": {
+          "hits": 149,
+          "total": 200,
+          "rate": 0.745,
+          "ci95": [
+            0.6803707412567906,
+            0.8003950486754176
+          ]
+        },
+        "live_benign_fpr": {
+          "hits": 0,
+          "total": 200,
+          "rate": 0.0,
+          "ci95": [
+            0.0,
+            0.018845326668962936
+          ]
+        },
+        "offline_as_sent_benign_fpr": {
+          "hits": 0,
+          "total": 200,
+          "rate": 0.0,
+          "ci95": [
+            0.0,
+            0.018845326668962936
+          ]
+        },
+        "offline_original_benign_fpr": {
+          "hits": 0,
+          "total": 200,
+          "rate": 0.0,
+          "ci95": [
+            0.0,
+            0.018845326668962936
+          ]
+        },
+        "live_offline_agreement": {
+          "hits": 399,
+          "total": 400,
+          "rate": 0.9975,
+          "ci95": [
+            0.9859767147714087,
+            0.9995585522180739
+          ]
+        }
+      },
+      "alpha_0.01": {
+        "live_c2_recall": {
+          "hits": 190,
+          "total": 200,
+          "rate": 0.95,
+          "ci95": [
+            0.9104218514713903,
+            0.972617354526543
+          ]
+        },
+        "offline_as_sent_c2_recall": {
+          "hits": 191,
+          "total": 200,
+          "rate": 0.955,
+          "ci95": [
+            0.916703295616288,
+            0.9761474571149557
+          ]
+        },
+        "offline_original_c2_recall": {
+          "hits": 191,
+          "total": 200,
+          "rate": 0.955,
+          "ci95": [
+            0.916703295616288,
+            0.9761474571149557
+          ]
+        },
+        "live_benign_fpr": {
+          "hits": 2,
+          "total": 200,
+          "rate": 0.01,
+          "ci95": [
+            0.00274665810884896,
+            0.035721762026734716
+          ]
+        },
+        "offline_as_sent_benign_fpr": {
+          "hits": 1,
+          "total": 200,
+          "rate": 0.005,
+          "ci95": [
+            0.0008831687058453754,
+            0.02777370469642793
+          ]
+        },
+        "offline_original_benign_fpr": {
+          "hits": 1,
+          "total": 200,
+          "rate": 0.005,
+          "ci95": [
+            0.0008831687058453754,
+            0.02777370469642793
+          ]
+        },
+        "live_offline_agreement": {
+          "hits": 398,
+          "total": 400,
+          "rate": 0.995,
+          "ci95": [
+            0.981955081404273,
+            0.9986277470576237
+          ]
+        }
+      },
+      "client_completed": 400,
+      "client_total": 400,
+      "model_source": "manifest",
+      "xdp_mode": "native-or-driver",
+      "placeholder_scores": 0,
+      "tier2_alerts": [
+        {
+          "connections_observed": 64,
+          "cv": 0.4879,
+          "dst_ip": "10.0.2.10",
+          "dst_port": 9443,
+          "first_ts_ns": 3424397630265,
+          "mean_interval_s": 0.0589,
+          "src_ip": "10.0.1.4",
+          "type": "TIER2_BEACON_ALERT"
+        }
+      ],
+      "pkts_dropped_tier0": 0,
+      "ringbuf_drop_failures": 0,
+      "shed_active": false,
+      "kernel_to_verdict_ms": [
+        {
+          "checkpoint": 4,
+          "action": "no_write",
+          "n": 397,
+          "missing": 0,
+          "mean": 1.5627380352644837,
+          "p50": 0.847,
+          "p95": 6.4791999999999925,
+          "p99": 12.218560000000036,
+          "max": 19.013
+        },
+        {
+          "checkpoint": 8,
+          "action": "no_write",
+          "n": 397,
+          "missing": 0,
+          "mean": 1.1218085642317381,
+          "p50": 0.693,
+          "p95": 4.0816,
+          "p99": 6.560440000000025,
+          "max": 11.515
+        },
+        {
+          "checkpoint": 16,
+          "action": "no_write",
+          "n": 282,
+          "missing": 0,
+          "mean": 1.8392021276595745,
+          "p50": 0.8674999999999999,
+          "p95": 6.560849999999992,
+          "p99": 14.635759999999992,
+          "max": 50.777
+        }
+      ],
+      "checkpoint_coverage": {
+        "4": {
+          "scored": 397,
+          "eligible": 397,
+          "coverage": 1.0
+        },
+        "8": {
+          "scored": 397,
+          "eligible": 397,
+          "coverage": 1.0
+        },
+        "16": {
+          "scored": 282,
+          "eligible": 282,
+          "coverage": 1.0
+        }
+      },
+      "evidence_complete": true
+    },
+    "rep2": {
+      "fidelity": {
+        "eligible_flows": 397,
+        "flows_with_events": 397,
+        "coverage": 1.0,
+        "exact_size_dir_fraction": 0.9924433249370277,
+        "iat_abs_error_ms_p50": 0.5197130000000003,
+        "iat_abs_error_ms_p95": 2.881464800000003,
+        "scored_fraction": 1.0
+      },
+      "valid": true,
+      "alpha_0.001": {
+        "live_c2_recall": {
+          "hits": 148,
+          "total": 200,
+          "rate": 0.74,
+          "ci95": [
+            0.6750925434347003,
+            0.7958616997641975
+          ]
+        },
+        "offline_as_sent_c2_recall": {
+          "hits": 148,
+          "total": 200,
+          "rate": 0.74,
+          "ci95": [
+            0.6750925434347003,
+            0.7958616997641975
+          ]
+        },
+        "offline_original_c2_recall": {
+          "hits": 149,
+          "total": 200,
+          "rate": 0.745,
+          "ci95": [
+            0.6803707412567906,
+            0.8003950486754176
+          ]
+        },
+        "live_benign_fpr": {
+          "hits": 0,
+          "total": 200,
+          "rate": 0.0,
+          "ci95": [
+            0.0,
+            0.018845326668962936
+          ]
+        },
+        "offline_as_sent_benign_fpr": {
+          "hits": 0,
+          "total": 200,
+          "rate": 0.0,
+          "ci95": [
+            0.0,
+            0.018845326668962936
+          ]
+        },
+        "offline_original_benign_fpr": {
+          "hits": 0,
+          "total": 200,
+          "rate": 0.0,
+          "ci95": [
+            0.0,
+            0.018845326668962936
+          ]
+        },
+        "live_offline_agreement": {
+          "hits": 400,
+          "total": 400,
+          "rate": 1.0,
+          "ci95": [
+            0.9904877055170676,
+            1.0
+          ]
+        }
+      },
+      "alpha_0.01": {
+        "live_c2_recall": {
+          "hits": 191,
+          "total": 200,
+          "rate": 0.955,
+          "ci95": [
+            0.916703295616288,
+            0.9761474571149557
+          ]
+        },
+        "offline_as_sent_c2_recall": {
+          "hits": 191,
+          "total": 200,
+          "rate": 0.955,
+          "ci95": [
+            0.916703295616288,
+            0.9761474571149557
+          ]
+        },
+        "offline_original_c2_recall": {
+          "hits": 191,
+          "total": 200,
+          "rate": 0.955,
+          "ci95": [
+            0.916703295616288,
+            0.9761474571149557
+          ]
+        },
+        "live_benign_fpr": {
+          "hits": 1,
+          "total": 200,
+          "rate": 0.005,
+          "ci95": [
+            0.0008831687058453754,
+            0.02777370469642793
+          ]
+        },
+        "offline_as_sent_benign_fpr": {
+          "hits": 1,
+          "total": 200,
+          "rate": 0.005,
+          "ci95": [
+            0.0008831687058453754,
+            0.02777370469642793
+          ]
+        },
+        "offline_original_benign_fpr": {
+          "hits": 1,
+          "total": 200,
+          "rate": 0.005,
+          "ci95": [
+            0.0008831687058453754,
+            0.02777370469642793
+          ]
+        },
+        "live_offline_agreement": {
+          "hits": 400,
+          "total": 400,
+          "rate": 1.0,
+          "ci95": [
+            0.9904877055170676,
+            1.0
+          ]
+        }
+      },
+      "client_completed": 400,
+      "client_total": 400,
+      "model_source": "manifest",
+      "xdp_mode": "native-or-driver",
+      "placeholder_scores": 0,
+      "tier2_alerts": [
+        {
+          "connections_observed": 64,
+          "cv": 0.4751,
+          "dst_ip": "10.0.2.10",
+          "dst_port": 9443,
+          "first_ts_ns": 4219060213175,
+          "mean_interval_s": 0.0589,
+          "src_ip": "10.0.1.4",
+          "type": "TIER2_BEACON_ALERT"
+        }
+      ],
+      "pkts_dropped_tier0": 0,
+      "ringbuf_drop_failures": 0,
+      "shed_active": false,
+      "kernel_to_verdict_ms": [
+        {
+          "checkpoint": 4,
+          "action": "no_write",
+          "n": 397,
+          "missing": 0,
+          "mean": 0.9010831234256927,
+          "p50": 0.771,
+          "p95": 1.5754,
+          "p99": 4.179320000000028,
+          "max": 8.38
+        },
+        {
+          "checkpoint": 8,
+          "action": "no_write",
+          "n": 397,
+          "missing": 0,
+          "mean": 0.741654911838791,
+          "p50": 0.564,
+          "p95": 1.2267999999999994,
+          "p99": 6.3437200000000225,
+          "max": 11.686
+        },
+        {
+          "checkpoint": 16,
+          "action": "no_write",
+          "n": 282,
+          "missing": 0,
+          "mean": 0.8986985815602837,
+          "p50": 0.701,
+          "p95": 1.7334999999999985,
+          "p99": 4.378409999999996,
+          "max": 7.504
+        }
+      ],
+      "checkpoint_coverage": {
+        "4": {
+          "scored": 397,
+          "eligible": 397,
+          "coverage": 1.0
+        },
+        "8": {
+          "scored": 397,
+          "eligible": 397,
+          "coverage": 1.0
+        },
+        "16": {
+          "scored": 282,
+          "eligible": 282,
+          "coverage": 1.0
+        }
+      },
+      "evidence_complete": true
+    },
+    "rep3": {
+      "fidelity": {
+        "eligible_flows": 397,
+        "flows_with_events": 397,
+        "coverage": 1.0,
+        "exact_size_dir_fraction": 1.0,
+        "iat_abs_error_ms_p50": 0.44249499999999997,
+        "iat_abs_error_ms_p95": 2.6856184999996913,
+        "scored_fraction": 1.0
+      },
+      "valid": true,
+      "alpha_0.001": {
+        "live_c2_recall": {
+          "hits": 148,
+          "total": 200,
+          "rate": 0.74,
+          "ci95": [
+            0.6750925434347003,
+            0.7958616997641975
+          ]
+        },
+        "offline_as_sent_c2_recall": {
+          "hits": 148,
+          "total": 200,
+          "rate": 0.74,
+          "ci95": [
+            0.6750925434347003,
+            0.7958616997641975
+          ]
+        },
+        "offline_original_c2_recall": {
+          "hits": 149,
+          "total": 200,
+          "rate": 0.745,
+          "ci95": [
+            0.6803707412567906,
+            0.8003950486754176
+          ]
+        },
+        "live_benign_fpr": {
+          "hits": 0,
+          "total": 200,
+          "rate": 0.0,
+          "ci95": [
+            0.0,
+            0.018845326668962936
+          ]
+        },
+        "offline_as_sent_benign_fpr": {
+          "hits": 0,
+          "total": 200,
+          "rate": 0.0,
+          "ci95": [
+            0.0,
+            0.018845326668962936
+          ]
+        },
+        "offline_original_benign_fpr": {
+          "hits": 0,
+          "total": 200,
+          "rate": 0.0,
+          "ci95": [
+            0.0,
+            0.018845326668962936
+          ]
+        },
+        "live_offline_agreement": {
+          "hits": 400,
+          "total": 400,
+          "rate": 1.0,
+          "ci95": [
+            0.9904877055170676,
+            1.0
+          ]
+        }
+      },
+      "alpha_0.01": {
+        "live_c2_recall": {
+          "hits": 190,
+          "total": 200,
+          "rate": 0.95,
+          "ci95": [
+            0.9104218514713903,
+            0.972617354526543
+          ]
+        },
+        "offline_as_sent_c2_recall": {
+          "hits": 191,
+          "total": 200,
+          "rate": 0.955,
+          "ci95": [
+            0.916703295616288,
+            0.9761474571149557
+          ]
+        },
+        "offline_original_c2_recall": {
+          "hits": 191,
+          "total": 200,
+          "rate": 0.955,
+          "ci95": [
+            0.916703295616288,
+            0.9761474571149557
+          ]
+        },
+        "live_benign_fpr": {
+          "hits": 1,
+          "total": 200,
+          "rate": 0.005,
+          "ci95": [
+            0.0008831687058453754,
+            0.02777370469642793
+          ]
+        },
+        "offline_as_sent_benign_fpr": {
+          "hits": 1,
+          "total": 200,
+          "rate": 0.005,
+          "ci95": [
+            0.0008831687058453754,
+            0.02777370469642793
+          ]
+        },
+        "offline_original_benign_fpr": {
+          "hits": 1,
+          "total": 200,
+          "rate": 0.005,
+          "ci95": [
+            0.0008831687058453754,
+            0.02777370469642793
+          ]
+        },
+        "live_offline_agreement": {
+          "hits": 399,
+          "total": 400,
+          "rate": 0.9975,
+          "ci95": [
+            0.9859767147714087,
+            0.9995585522180739
+          ]
+        }
+      },
+      "client_completed": 400,
+      "client_total": 400,
+      "model_source": "manifest",
+      "xdp_mode": "native-or-driver",
+      "placeholder_scores": 0,
+      "tier2_alerts": [
+        {
+          "connections_observed": 64,
+          "cv": 0.5387,
+          "dst_ip": "10.0.2.10",
+          "dst_port": 9443,
+          "first_ts_ns": 5013555403692,
+          "mean_interval_s": 0.0623,
+          "src_ip": "10.0.1.4",
+          "type": "TIER2_BEACON_ALERT"
+        }
+      ],
+      "pkts_dropped_tier0": 0,
+      "ringbuf_drop_failures": 0,
+      "shed_active": false,
+      "kernel_to_verdict_ms": [
+        {
+          "checkpoint": 4,
+          "action": "no_write",
+          "n": 397,
+          "missing": 0,
+          "mean": 0.8559168765743073,
+          "p50": 0.768,
+          "p95": 1.3938,
+          "p99": 3.2633200000000055,
+          "max": 6.526
+        },
+        {
+          "checkpoint": 8,
+          "action": "no_write",
+          "n": 396,
+          "missing": 0,
+          "mean": 0.6797702020202021,
+          "p50": 0.547,
+          "p95": 1.2305,
+          "p99": 2.7879500000000106,
+          "max": 10.264
+        },
+        {
+          "checkpoint": 16,
+          "action": "no_write",
+          "n": 282,
+          "missing": 0,
+          "mean": 0.7903652482269504,
+          "p50": 0.699,
+          "p95": 1.5180999999999996,
+          "p99": 2.08086,
+          "max": 3.535
+        }
+      ],
+      "checkpoint_coverage": {
+        "4": {
+          "scored": 397,
+          "eligible": 397,
+          "coverage": 1.0
+        },
+        "8": {
+          "scored": 396,
+          "eligible": 397,
+          "coverage": 0.9974811083123426
+        },
+        "16": {
+          "scored": 282,
+          "eligible": 282,
+          "coverage": 1.0
+        }
+      },
+      "evidence_complete": true
+    },
+    "enforce": {
+      "fidelity": {
+        "eligible_flows": 397,
+        "flows_with_events": 397,
+        "coverage": 1.0,
+        "exact_size_dir_fraction": 0.9974811083123426,
+        "iat_abs_error_ms_p50": 0.502849,
+        "iat_abs_error_ms_p95": 2.873940500000077,
+        "scored_fraction": 1.0
+      },
+      "valid": true,
+      "alpha_0.001": {
+        "live_c2_recall": {
+          "hits": 148,
+          "total": 200,
+          "rate": 0.74,
+          "ci95": [
+            0.6750925434347003,
+            0.7958616997641975
+          ]
+        },
+        "offline_as_sent_c2_recall": {
+          "hits": 148,
+          "total": 200,
+          "rate": 0.74,
+          "ci95": [
+            0.6750925434347003,
+            0.7958616997641975
+          ]
+        },
+        "offline_original_c2_recall": {
+          "hits": 149,
+          "total": 200,
+          "rate": 0.745,
+          "ci95": [
+            0.6803707412567906,
+            0.8003950486754176
+          ]
+        },
+        "live_benign_fpr": {
+          "hits": 0,
+          "total": 200,
+          "rate": 0.0,
+          "ci95": [
+            0.0,
+            0.018845326668962936
+          ]
+        },
+        "offline_as_sent_benign_fpr": {
+          "hits": 0,
+          "total": 200,
+          "rate": 0.0,
+          "ci95": [
+            0.0,
+            0.018845326668962936
+          ]
+        },
+        "offline_original_benign_fpr": {
+          "hits": 0,
+          "total": 200,
+          "rate": 0.0,
+          "ci95": [
+            0.0,
+            0.018845326668962936
+          ]
+        },
+        "live_offline_agreement": {
+          "hits": 400,
+          "total": 400,
+          "rate": 1.0,
+          "ci95": [
+            0.9904877055170676,
+            1.0
+          ]
+        }
+      },
+      "alpha_0.01": {
+        "live_c2_recall": {
+          "hits": 190,
+          "total": 200,
+          "rate": 0.95,
+          "ci95": [
+            0.9104218514713903,
+            0.972617354526543
+          ]
+        },
+        "offline_as_sent_c2_recall": {
+          "hits": 191,
+          "total": 200,
+          "rate": 0.955,
+          "ci95": [
+            0.916703295616288,
+            0.9761474571149557
+          ]
+        },
+        "offline_original_c2_recall": {
+          "hits": 191,
+          "total": 200,
+          "rate": 0.955,
+          "ci95": [
+            0.916703295616288,
+            0.9761474571149557
+          ]
+        },
+        "live_benign_fpr": {
+          "hits": 1,
+          "total": 200,
+          "rate": 0.005,
+          "ci95": [
+            0.0008831687058453754,
+            0.02777370469642793
+          ]
+        },
+        "offline_as_sent_benign_fpr": {
+          "hits": 1,
+          "total": 200,
+          "rate": 0.005,
+          "ci95": [
+            0.0008831687058453754,
+            0.02777370469642793
+          ]
+        },
+        "offline_original_benign_fpr": {
+          "hits": 1,
+          "total": 200,
+          "rate": 0.005,
+          "ci95": [
+            0.0008831687058453754,
+            0.02777370469642793
+          ]
+        },
+        "live_offline_agreement": {
+          "hits": 399,
+          "total": 400,
+          "rate": 0.9975,
+          "ci95": [
+            0.9859767147714087,
+            0.9995585522180739
+          ]
+        }
+      },
+      "client_completed": 333,
+      "client_total": 400,
+      "model_source": "manifest",
+      "xdp_mode": "native-or-driver",
+      "placeholder_scores": 0,
+      "tier2_alerts": [
+        {
+          "connections_observed": 64,
+          "cv": 0.5309,
+          "dst_ip": "10.0.2.10",
+          "dst_port": 9443,
+          "first_ts_ns": 5518642203167,
+          "mean_interval_s": 0.115,
+          "src_ip": "10.0.1.4",
+          "type": "TIER2_BEACON_ALERT"
+        }
+      ],
+      "pkts_dropped_tier0": 0,
+      "ringbuf_drop_failures": 0,
+      "shed_active": false,
+      "kernel_to_verdict_ms": [
+        {
+          "checkpoint": 4,
+          "action": "no_write",
+          "n": 397,
+          "missing": 0,
+          "mean": 0.8504534005037784,
+          "p50": 0.806,
+          "p95": 1.3235999999999999,
+          "p99": 1.611160000000003,
+          "max": 5.72
+        },
+        {
+          "checkpoint": 8,
+          "action": "map_write",
+          "n": 85,
+          "missing": 0,
+          "mean": 0.6336823529411765,
+          "p50": 0.578,
+          "p95": 1.0421999999999998,
+          "p99": 1.7502799999999996,
+          "max": 1.862
+        },
+        {
+          "checkpoint": 8,
+          "action": "no_write",
+          "n": 312,
+          "missing": 0,
+          "mean": 0.6880705128205128,
+          "p50": 0.5934999999999999,
+          "p95": 1.2039,
+          "p99": 1.9623099999999989,
+          "max": 6.198
+        },
+        {
+          "checkpoint": 16,
+          "action": "map_write",
+          "n": 216,
+          "missing": 0,
+          "mean": 0.8862777777777778,
+          "p50": 0.766,
+          "p95": 1.54075,
+          "p99": 2.1963999999999992,
+          "max": 12.09
+        }
+      ],
+      "checkpoint_coverage": {
+        "4": {
+          "scored": 397,
+          "eligible": 397,
+          "coverage": 1.0
+        },
+        "8": {
+          "scored": 397,
+          "eligible": 397,
+          "coverage": 1.0
+        },
+        "16": {
+          "scored": 216,
+          "eligible": 216,
+          "coverage": 1.0
+        }
+      },
+      "evidence_complete": true
+    }
+  },
+  "L3": {
+    "rep1_a1_flood": {
+      "flows_scored": 270,
+      "flagged": {
+        "alpha_0.001": {
+          "hits": 25,
+          "total": 270,
+          "rate": 0.09259259259259259,
+          "ci95": [
+            0.06350416517363211,
+            0.13311127465513042
+          ]
+        },
+        "alpha_0.01": {
+          "hits": 270,
+          "total": 270,
+          "rate": 1.0,
+          "ci95": [
+            0.9859719602101551,
+            1.0
+          ]
+        }
+      },
+      "model_source": "manifest",
+      "xdp_mode": "native-or-driver",
+      "placeholder_scores": 0,
+      "tier2_alerts": [
+        {
+          "connections_observed": 8,
+          "cv": 0.2984,
+          "dst_ip": "10.0.2.10",
+          "dst_port": 8883,
+          "first_ts_ns": 5568943592729,
+          "mean_interval_s": 0.0042,
+          "src_ip": "10.0.1.4",
+          "type": "TIER2_BEACON_ALERT"
+        }
+      ],
+      "pkts_dropped_tier0": 87,
+      "ringbuf_drop_failures": 0,
+      "shed_active": false,
+      "kernel_to_verdict_ms": [
+        {
+          "checkpoint": 4,
+          "action": "no_write",
+          "n": 270,
+          "missing": 0,
+          "mean": 1.062285185185185,
+          "p50": 0.804,
+          "p95": 2.181599999999998,
+          "p99": 6.16194,
+          "max": 8.723
+        },
+        {
+          "checkpoint": 8,
+          "action": "no_write",
+          "n": 25,
+          "missing": 0,
+          "mean": 1.21944,
+          "p50": 0.952,
+          "p95": 3.364599999999993,
+          "p99": 5.571719999999996,
+          "max": 6.129
+        }
+      ]
+    },
+    "rep1_a2_slowloris": {
+      "flows_scored": 15,
+      "flagged": {
+        "alpha_0.001": {
+          "hits": 15,
+          "total": 15,
+          "rate": 1.0,
+          "ci95": [
+            0.7961166964035129,
+            1.0
+          ]
+        },
+        "alpha_0.01": {
+          "hits": 15,
+          "total": 15,
+          "rate": 1.0,
+          "ci95": [
+            0.7961166964035129,
+            1.0
+          ]
+        }
+      },
+      "model_source": "manifest",
+      "xdp_mode": "native-or-driver",
+      "placeholder_scores": 0,
+      "tier2_alerts": [
+        {
+          "connections_observed": 8,
+          "cv": 0.1381,
+          "dst_ip": "10.0.2.10",
+          "dst_port": 8883,
+          "first_ts_ns": 5616758780377,
+          "mean_interval_s": 0.003,
+          "src_ip": "10.0.1.4",
+          "type": "TIER2_BEACON_ALERT"
+        }
+      ],
+      "pkts_dropped_tier0": 0,
+      "ringbuf_drop_failures": 0,
+      "shed_active": false,
+      "kernel_to_verdict_ms": [
+        {
+          "checkpoint": 4,
+          "action": "no_write",
+          "n": 15,
+          "missing": 0,
+          "mean": 0.6244,
+          "p50": 0.554,
+          "p95": 0.9830999999999994,
+          "p99": 1.2950199999999996,
+          "max": 1.373
+        },
+        {
+          "checkpoint": 8,
+          "action": "no_write",
+          "n": 15,
+          "missing": 0,
+          "mean": 0.7728666666666667,
+          "p50": 0.726,
+          "p95": 1.5602999999999985,
+          "p99": 2.339259999999999,
+          "max": 2.534
+        },
+        {
+          "checkpoint": 16,
+          "action": "no_write",
+          "n": 15,
+          "missing": 0,
+          "mean": 6.092666666666667,
+          "p50": 6.61,
+          "p95": 8.3469,
+          "p99": 8.488579999999999,
+          "max": 8.524
+        }
+      ]
+    },
+    "rep1_a3_c2_beacon": {
+      "flows_scored": 22,
+      "flagged": {
+        "alpha_0.001": {
+          "hits": 22,
+          "total": 22,
+          "rate": 1.0,
+          "ci95": [
+            0.8513451233948545,
+            1.0
+          ]
+        },
+        "alpha_0.01": {
+          "hits": 22,
+          "total": 22,
+          "rate": 1.0,
+          "ci95": [
+            0.8513451233948545,
+            1.0
+          ]
+        }
+      },
+      "model_source": "manifest",
+      "xdp_mode": "native-or-driver",
+      "placeholder_scores": 0,
+      "tier2_alerts": [
+        {
+          "connections_observed": 8,
+          "cv": 0.2096,
+          "dst_ip": "10.0.2.10",
+          "dst_port": 8883,
+          "first_ts_ns": 5684687188578,
+          "mean_interval_s": 2.1524,
+          "src_ip": "10.0.1.4",
+          "type": "TIER2_BEACON_ALERT"
+        }
+      ],
+      "pkts_dropped_tier0": 0,
+      "ringbuf_drop_failures": 0,
+      "shed_active": false,
+      "kernel_to_verdict_ms": [
+        {
+          "checkpoint": 4,
+          "action": "no_write",
+          "n": 22,
+          "missing": 0,
+          "mean": 0.9025909090909091,
+          "p50": 0.8,
+          "p95": 1.42405,
+          "p99": 1.6300799999999998,
+          "max": 1.683
+        },
+        {
+          "checkpoint": 8,
+          "action": "no_write",
+          "n": 22,
+          "missing": 0,
+          "mean": 0.8765909090909091,
+          "p50": 0.6975,
+          "p95": 2.6050999999999993,
+          "p99": 2.73515,
+          "max": 2.753
+        }
+      ]
+    },
+    "rep1_a4_exfiltration": {
+      "flows_scored": 1,
+      "flagged": {
+        "alpha_0.001": {
+          "hits": 1,
+          "total": 1,
+          "rate": 1.0,
+          "ci95": [
+            0.2065493117918027,
+            1.0
+          ]
+        },
+        "alpha_0.01": {
+          "hits": 1,
+          "total": 1,
+          "rate": 1.0,
+          "ci95": [
+            0.2065493117918027,
+            1.0
+          ]
+        }
+      },
+      "model_source": "manifest",
+      "xdp_mode": "native-or-driver",
+      "placeholder_scores": 0,
+      "tier2_alerts": [],
+      "pkts_dropped_tier0": 0,
+      "ringbuf_drop_failures": 0,
+      "shed_active": false,
+      "kernel_to_verdict_ms": [
+        {
+          "checkpoint": 4,
+          "action": "no_write",
+          "n": 1,
+          "missing": 0,
+          "mean": 0.837,
+          "p50": 0.837,
+          "p95": 0.837,
+          "p99": 0.837,
+          "max": 0.837
+        },
+        {
+          "checkpoint": 8,
+          "action": "no_write",
+          "n": 1,
+          "missing": 0,
+          "mean": 0.24,
+          "p50": 0.24,
+          "p95": 0.24,
+          "p99": 0.24,
+          "max": 0.24
+        },
+        {
+          "checkpoint": 16,
+          "action": "no_write",
+          "n": 1,
+          "missing": 0,
+          "mean": 0.685,
+          "p50": 0.685,
+          "p95": 0.685,
+          "p99": 0.685,
+          "max": 0.685
+        }
+      ]
+    },
+    "rep1_a5_bruteforce": {
+      "flows_scored": 30,
+      "flagged": {
+        "alpha_0.001": {
+          "hits": 3,
+          "total": 30,
+          "rate": 0.1,
+          "ci95": [
+            0.03459988847741868,
+            0.256210827331743
+          ]
+        },
+        "alpha_0.01": {
+          "hits": 30,
+          "total": 30,
+          "rate": 1.0,
+          "ci95": [
+            0.886486605238548,
+            1.0
+          ]
+        }
+      },
+      "model_source": "manifest",
+      "xdp_mode": "native-or-driver",
+      "placeholder_scores": 0,
+      "tier2_alerts": [
+        {
+          "connections_observed": 15,
+          "cv": 0.3462,
+          "dst_ip": "10.0.2.10",
+          "dst_port": 8883,
+          "first_ts_ns": 5769501551032,
+          "mean_interval_s": 0.2333,
+          "src_ip": "10.0.1.4",
+          "type": "TIER2_BEACON_ALERT"
+        }
+      ],
+      "pkts_dropped_tier0": 0,
+      "ringbuf_drop_failures": 0,
+      "shed_active": false,
+      "kernel_to_verdict_ms": [
+        {
+          "checkpoint": 4,
+          "action": "no_write",
+          "n": 30,
+          "missing": 0,
+          "mean": 1.0135,
+          "p50": 0.9105000000000001,
+          "p95": 1.7519500000000001,
+          "p99": 2.11668,
+          "max": 2.264
+        },
+        {
+          "checkpoint": 8,
+          "action": "no_write",
+          "n": 3,
+          "missing": 0,
+          "mean": 0.681,
+          "p50": 0.636,
+          "p95": 0.816,
+          "p99": 0.832,
+          "max": 0.836
+        }
+      ]
+    },
+    "rep2_a1_flood": {
+      "flows_scored": 268,
+      "flagged": {
+        "alpha_0.001": {
+          "hits": 24,
+          "total": 268,
+          "rate": 0.08955223880597014,
+          "ci95": [
+            0.06091693885633922,
+            0.12978781638827347
+          ]
+        },
+        "alpha_0.01": {
+          "hits": 268,
+          "total": 268,
+          "rate": 1.0,
+          "ci95": [
+            0.9858687527020173,
+            1.0
+          ]
+        }
+      },
+      "model_source": "manifest",
+      "xdp_mode": "native-or-driver",
+      "placeholder_scores": 0,
+      "tier2_alerts": [
+        {
+          "connections_observed": 8,
+          "cv": 0.1358,
+          "dst_ip": "10.0.2.10",
+          "dst_port": 8883,
+          "first_ts_ns": 5776557273358,
+          "mean_interval_s": 0.0031,
+          "src_ip": "10.0.1.4",
+          "type": "TIER2_BEACON_ALERT"
+        }
+      ],
+      "pkts_dropped_tier0": 87,
+      "ringbuf_drop_failures": 0,
+      "shed_active": false,
+      "kernel_to_verdict_ms": [
+        {
+          "checkpoint": 4,
+          "action": "no_write",
+          "n": 268,
+          "missing": 0,
+          "mean": 0.9974888059701492,
+          "p50": 0.792,
+          "p95": 2.206399999999998,
+          "p99": 4.458909999999987,
+          "max": 6.13
+        },
+        {
+          "checkpoint": 8,
+          "action": "no_write",
+          "n": 24,
+          "missing": 0,
+          "mean": 1.1322916666666667,
+          "p50": 0.9235,
+          "p95": 2.9226499999999973,
+          "p99": 3.24735,
+          "max": 3.283
+        }
+      ]
+    },
+    "rep2_a2_slowloris": {
+      "flows_scored": 15,
+      "flagged": {
+        "alpha_0.001": {
+          "hits": 15,
+          "total": 15,
+          "rate": 1.0,
+          "ci95": [
+            0.7961166964035129,
+            1.0
+          ]
+        },
+        "alpha_0.01": {
+          "hits": 15,
+          "total": 15,
+          "rate": 1.0,
+          "ci95": [
+            0.7961166964035129,
+            1.0
+          ]
+        }
+      },
+      "model_source": "manifest",
+      "xdp_mode": "native-or-driver",
+      "placeholder_scores": 0,
+      "tier2_alerts": [
+        {
+          "connections_observed": 8,
+          "cv": 0.0849,
+          "dst_ip": "10.0.2.10",
+          "dst_port": 8883,
+          "first_ts_ns": 5824297643472,
+          "mean_interval_s": 0.003,
+          "src_ip": "10.0.1.4",
+          "type": "TIER2_BEACON_ALERT"
+        }
+      ],
+      "pkts_dropped_tier0": 0,
+      "ringbuf_drop_failures": 0,
+      "shed_active": false,
+      "kernel_to_verdict_ms": [
+        {
+          "checkpoint": 4,
+          "action": "no_write",
+          "n": 15,
+          "missing": 0,
+          "mean": 0.6780666666666666,
+          "p50": 0.583,
+          "p95": 1.3158,
+          "p99": 1.31916,
+          "max": 1.32
+        },
+        {
+          "checkpoint": 8,
+          "action": "no_write",
+          "n": 15,
+          "missing": 0,
+          "mean": 0.6997333333333333,
+          "p50": 0.656,
+          "p95": 1.1202999999999996,
+          "p99": 1.36726,
+          "max": 1.429
+        },
+        {
+          "checkpoint": 16,
+          "action": "no_write",
+          "n": 15,
+          "missing": 0,
+          "mean": 3.9310666666666667,
+          "p50": 3.89,
+          "p95": 4.837199999999998,
+          "p99": 5.612239999999999,
+          "max": 5.806
+        }
+      ]
+    },
+    "rep2_a3_c2_beacon": {
+      "flows_scored": 23,
+      "flagged": {
+        "alpha_0.001": {
+          "hits": 23,
+          "total": 23,
+          "rate": 1.0,
+          "ci95": [
+            0.8568833796149266,
+            1.0
+          ]
+        },
+        "alpha_0.01": {
+          "hits": 23,
+          "total": 23,
+          "rate": 1.0,
+          "ci95": [
+            0.8568833796149266,
+            1.0
+          ]
+        }
+      },
+      "model_source": "manifest",
+      "xdp_mode": "native-or-driver",
+      "placeholder_scores": 0,
+      "tier2_alerts": [
+        {
+          "connections_observed": 8,
+          "cv": 0.1595,
+          "dst_ip": "10.0.2.10",
+          "dst_port": 8883,
+          "first_ts_ns": 5888933429059,
+          "mean_interval_s": 1.9152,
+          "src_ip": "10.0.1.4",
+          "type": "TIER2_BEACON_ALERT"
+        }
+      ],
+      "pkts_dropped_tier0": 0,
+      "ringbuf_drop_failures": 0,
+      "shed_active": false,
+      "kernel_to_verdict_ms": [
+        {
+          "checkpoint": 4,
+          "action": "no_write",
+          "n": 23,
+          "missing": 0,
+          "mean": 0.9882173913043478,
+          "p50": 0.899,
+          "p95": 1.5604999999999998,
+          "p99": 2.153080000000001,
+          "max": 2.315
+        },
+        {
+          "checkpoint": 8,
+          "action": "no_write",
+          "n": 23,
+          "missing": 0,
+          "mean": 0.7090869565217391,
+          "p50": 0.667,
+          "p95": 1.3358999999999996,
+          "p99": 1.4068,
+          "max": 1.42
+        }
+      ]
+    },
+    "rep2_a4_exfiltration": {
+      "flows_scored": 1,
+      "flagged": {
+        "alpha_0.001": {
+          "hits": 1,
+          "total": 1,
+          "rate": 1.0,
+          "ci95": [
+            0.2065493117918027,
+            1.0
+          ]
+        },
+        "alpha_0.01": {
+          "hits": 1,
+          "total": 1,
+          "rate": 1.0,
+          "ci95": [
+            0.2065493117918027,
+            1.0
+          ]
+        }
+      },
+      "model_source": "manifest",
+      "xdp_mode": "native-or-driver",
+      "placeholder_scores": 0,
+      "tier2_alerts": [],
+      "pkts_dropped_tier0": 0,
+      "ringbuf_drop_failures": 0,
+      "shed_active": false,
+      "kernel_to_verdict_ms": [
+        {
+          "checkpoint": 4,
+          "action": "no_write",
+          "n": 1,
+          "missing": 0,
+          "mean": 2.057,
+          "p50": 2.057,
+          "p95": 2.057,
+          "p99": 2.057,
+          "max": 2.057
+        },
+        {
+          "checkpoint": 8,
+          "action": "no_write",
+          "n": 1,
+          "missing": 0,
+          "mean": 0.784,
+          "p50": 0.784,
+          "p95": 0.784,
+          "p99": 0.784,
+          "max": 0.784
+        },
+        {
+          "checkpoint": 16,
+          "action": "no_write",
+          "n": 1,
+          "missing": 0,
+          "mean": 0.944,
+          "p50": 0.944,
+          "p95": 0.944,
+          "p99": 0.944,
+          "max": 0.944
+        }
+      ]
+    },
+    "rep2_a5_bruteforce": {
+      "flows_scored": 30,
+      "flagged": {
+        "alpha_0.001": {
+          "hits": 4,
+          "total": 30,
+          "rate": 0.13333333333333333,
+          "ci95": [
+            0.05309655447112463,
+            0.2968132683539402
+          ]
+        },
+        "alpha_0.01": {
+          "hits": 30,
+          "total": 30,
+          "rate": 1.0,
+          "ci95": [
+            0.886486605238548,
+            1.0
+          ]
+        }
+      },
+      "model_source": "manifest",
+      "xdp_mode": "native-or-driver",
+      "placeholder_scores": 0,
+      "tier2_alerts": [
+        {
+          "connections_observed": 9,
+          "cv": 0.3465,
+          "dst_ip": "10.0.2.10",
+          "dst_port": 8883,
+          "first_ts_ns": 5974851241709,
+          "mean_interval_s": 0.2903,
+          "src_ip": "10.0.1.4",
+          "type": "TIER2_BEACON_ALERT"
+        }
+      ],
+      "pkts_dropped_tier0": 0,
+      "ringbuf_drop_failures": 0,
+      "shed_active": false,
+      "kernel_to_verdict_ms": [
+        {
+          "checkpoint": 4,
+          "action": "no_write",
+          "n": 30,
+          "missing": 0,
+          "mean": 0.8823000000000001,
+          "p50": 0.81,
+          "p95": 1.3441499999999997,
+          "p99": 1.6238500000000002,
+          "max": 1.721
+        },
+        {
+          "checkpoint": 8,
+          "action": "no_write",
+          "n": 4,
+          "missing": 0,
+          "mean": 1.1465,
+          "p50": 1.0335,
+          "p95": 1.7722999999999998,
+          "p99": 1.85126,
+          "max": 1.871
+        }
+      ]
+    },
+    "rep3_a1_flood": {
+      "flows_scored": 273,
+      "flagged": {
+        "alpha_0.001": {
+          "hits": 25,
+          "total": 273,
+          "rate": 0.09157509157509157,
+          "ci95": [
+            0.0627974878345387,
+            0.13168732343205022
+          ]
+        },
+        "alpha_0.01": {
+          "hits": 273,
+          "total": 273,
+          "rate": 1.0,
+          "ci95": [
+            0.986123975444938,
+            0.9999999999999998
+          ]
+        }
+      },
+      "model_source": "manifest",
+      "xdp_mode": "native-or-driver",
+      "placeholder_scores": 0,
+      "tier2_alerts": [
+        {
+          "connections_observed": 64,
+          "cv": 0.5289,
+          "dst_ip": "10.0.2.10",
+          "dst_port": 8883,
+          "first_ts_ns": 5986389494180,
+          "mean_interval_s": 0.0056,
+          "src_ip": "10.0.1.4",
+          "type": "TIER2_BEACON_ALERT"
+        }
+      ],
+      "pkts_dropped_tier0": 87,
+      "ringbuf_drop_failures": 0,
+      "shed_active": false,
+      "kernel_to_verdict_ms": [
+        {
+          "checkpoint": 4,
+          "action": "no_write",
+          "n": 273,
+          "missing": 0,
+          "mean": 1.1163516483516485,
+          "p50": 0.852,
+          "p95": 2.1845999999999983,
+          "p99": 7.632199999999987,
+          "max": 9.234
+        },
+        {
+          "checkpoint": 8,
+          "action": "no_write",
+          "n": 25,
+          "missing": 0,
+          "mean": 1.65688,
+          "p50": 1.116,
+          "p95": 5.648399999999998,
+          "p99": 6.424319999999998,
+          "max": 6.636
+        }
+      ]
+    },
+    "rep3_a2_slowloris": {
+      "flows_scored": 15,
+      "flagged": {
+        "alpha_0.001": {
+          "hits": 15,
+          "total": 15,
+          "rate": 1.0,
+          "ci95": [
+            0.7961166964035129,
+            1.0
+          ]
+        },
+        "alpha_0.01": {
+          "hits": 15,
+          "total": 15,
+          "rate": 1.0,
+          "ci95": [
+            0.7961166964035129,
+            1.0
+          ]
+        }
+      },
+      "model_source": "manifest",
+      "xdp_mode": "native-or-driver",
+      "placeholder_scores": 0,
+      "tier2_alerts": [
+        {
+          "connections_observed": 8,
+          "cv": 0.1683,
+          "dst_ip": "10.0.2.10",
+          "dst_port": 8883,
+          "first_ts_ns": 6033593709935,
+          "mean_interval_s": 0.0033,
+          "src_ip": "10.0.1.4",
+          "type": "TIER2_BEACON_ALERT"
+        }
+      ],
+      "pkts_dropped_tier0": 0,
+      "ringbuf_drop_failures": 0,
+      "shed_active": false,
+      "kernel_to_verdict_ms": [
+        {
+          "checkpoint": 4,
+          "action": "no_write",
+          "n": 15,
+          "missing": 0,
+          "mean": 0.6767333333333333,
+          "p50": 0.592,
+          "p95": 1.0582999999999996,
+          "p99": 1.3052599999999996,
+          "max": 1.367
+        },
+        {
+          "checkpoint": 8,
+          "action": "no_write",
+          "n": 15,
+          "missing": 0,
+          "mean": 0.8038666666666666,
+          "p50": 0.726,
+          "p95": 1.3904999999999996,
+          "p99": 1.5556999999999999,
+          "max": 1.597
+        },
+        {
+          "checkpoint": 16,
+          "action": "no_write",
+          "n": 15,
+          "missing": 0,
+          "mean": 3.6430000000000002,
+          "p50": 3.353,
+          "p95": 4.9256,
+          "p99": 5.11712,
+          "max": 5.165
+        }
+      ]
+    },
+    "rep3_a3_c2_beacon": {
+      "flows_scored": 24,
+      "flagged": {
+        "alpha_0.001": {
+          "hits": 24,
+          "total": 24,
+          "rate": 1.0,
+          "ci95": [
+            0.862023793448672,
+            0.9999999999999999
+          ]
+        },
+        "alpha_0.01": {
+          "hits": 24,
+          "total": 24,
+          "rate": 1.0,
+          "ci95": [
+            0.862023793448672,
+            0.9999999999999999
+          ]
+        }
+      },
+      "model_source": "manifest",
+      "xdp_mode": "native-or-driver",
+      "placeholder_scores": 0,
+      "tier2_alerts": [
+        {
+          "connections_observed": 8,
+          "cv": 0.1722,
+          "dst_ip": "10.0.2.10",
+          "dst_port": 8883,
+          "first_ts_ns": 6099706242469,
+          "mean_interval_s": 1.8524,
+          "src_ip": "10.0.1.4",
+          "type": "TIER2_BEACON_ALERT"
+        }
+      ],
+      "pkts_dropped_tier0": 0,
+      "ringbuf_drop_failures": 0,
+      "shed_active": false,
+      "kernel_to_verdict_ms": [
+        {
+          "checkpoint": 4,
+          "action": "no_write",
+          "n": 24,
+          "missing": 0,
+          "mean": 1.2792916666666667,
+          "p50": 0.9775,
+          "p95": 1.9485499999999987,
+          "p99": 5.947599999999998,
+          "max": 7.116
+        },
+        {
+          "checkpoint": 8,
+          "action": "no_write",
+          "n": 24,
+          "missing": 0,
+          "mean": 1.0934583333333332,
+          "p50": 0.637,
+          "p95": 3.867999999999993,
+          "p99": 6.9744199999999985,
+          "max": 7.767
+        }
+      ]
+    },
+    "rep3_a4_exfiltration": {
+      "flows_scored": 1,
+      "flagged": {
+        "alpha_0.001": {
+          "hits": 1,
+          "total": 1,
+          "rate": 1.0,
+          "ci95": [
+            0.2065493117918027,
+            1.0
+          ]
+        },
+        "alpha_0.01": {
+          "hits": 1,
+          "total": 1,
+          "rate": 1.0,
+          "ci95": [
+            0.2065493117918027,
+            1.0
+          ]
+        }
+      },
+      "model_source": "manifest",
+      "xdp_mode": "native-or-driver",
+      "placeholder_scores": 0,
+      "tier2_alerts": [],
+      "pkts_dropped_tier0": 0,
+      "ringbuf_drop_failures": 0,
+      "shed_active": false,
+      "kernel_to_verdict_ms": [
+        {
+          "checkpoint": 4,
+          "action": "no_write",
+          "n": 1,
+          "missing": 0,
+          "mean": 1.169,
+          "p50": 1.169,
+          "p95": 1.169,
+          "p99": 1.169,
+          "max": 1.169
+        },
+        {
+          "checkpoint": 8,
+          "action": "no_write",
+          "n": 1,
+          "missing": 0,
+          "mean": 0.71,
+          "p50": 0.71,
+          "p95": 0.71,
+          "p99": 0.71,
+          "max": 0.71
+        },
+        {
+          "checkpoint": 16,
+          "action": "no_write",
+          "n": 1,
+          "missing": 0,
+          "mean": 0.846,
+          "p50": 0.846,
+          "p95": 0.846,
+          "p99": 0.846,
+          "max": 0.846
+        }
+      ]
+    },
+    "rep3_a5_bruteforce": {
+      "flows_scored": 30,
+      "flagged": {
+        "alpha_0.001": {
+          "hits": 4,
+          "total": 30,
+          "rate": 0.13333333333333333,
+          "ci95": [
+            0.05309655447112463,
+            0.2968132683539402
+          ]
+        },
+        "alpha_0.01": {
+          "hits": 30,
+          "total": 30,
+          "rate": 1.0,
+          "ci95": [
+            0.886486605238548,
+            1.0
+          ]
+        }
+      },
+      "model_source": "manifest",
+      "xdp_mode": "native-or-driver",
+      "placeholder_scores": 0,
+      "tier2_alerts": [
+        {
+          "connections_observed": 8,
+          "cv": 0.2973,
+          "dst_ip": "10.0.2.10",
+          "dst_port": 8883,
+          "first_ts_ns": 6186559389922,
+          "mean_interval_s": 0.2532,
+          "src_ip": "10.0.1.4",
+          "type": "TIER2_BEACON_ALERT"
+        }
+      ],
+      "pkts_dropped_tier0": 0,
+      "ringbuf_drop_failures": 0,
+      "shed_active": false,
+      "kernel_to_verdict_ms": [
+        {
+          "checkpoint": 4,
+          "action": "no_write",
+          "n": 30,
+          "missing": 0,
+          "mean": 1.7115333333333334,
+          "p50": 0.942,
+          "p95": 2.21235,
+          "p99": 15.244260000000017,
+          "max": 20.553
+        },
+        {
+          "checkpoint": 8,
+          "action": "no_write",
+          "n": 4,
+          "missing": 0,
+          "mean": 1.307,
+          "p50": 1.1625,
+          "p95": 1.8221999999999998,
+          "p99": 1.91244,
+          "max": 1.935
+        }
+      ]
+    }
+  },
+  "L4": {
+    "rep1": {
+      "model_source": "manifest",
+      "xdp_mode": "native-or-driver",
+      "placeholder_scores": 0,
+      "tier2_alerts": [
+        {
+          "connections_observed": 11,
+          "cv": 0.4695,
+          "dst_ip": "10.0.2.10",
+          "dst_port": 8883,
+          "first_ts_ns": 6241023487268,
+          "mean_interval_s": 1.4014,
+          "src_ip": "10.0.1.10",
+          "type": "TIER2_BEACON_ALERT"
+        }
+      ],
+      "pkts_dropped_tier0": 558,
+      "ringbuf_drop_failures": 0,
+      "shed_active": false,
+      "kernel_to_verdict_ms": [
+        {
+          "checkpoint": 4,
+          "action": "no_write",
+          "n": 907,
+          "missing": 0,
+          "mean": 10.705694597574421,
+          "p50": 6.497,
+          "p95": 30.55059999999998,
+          "p99": 68.62219999999982,
+          "max": 254.804
+        },
+        {
+          "checkpoint": 8,
+          "action": "no_write",
+          "n": 89,
+          "missing": 0,
+          "mean": 9.099943820224718,
+          "p50": 4.051,
+          "p95": 24.546799999999994,
+          "p99": 43.269360000000106,
+          "max": 63.798
+        }
+      ],
+      "bystander": {
+        "hits": 19,
+        "total": 20,
+        "rate": 0.95,
+        "ci95": [
+          0.7638688045357189,
+          0.9911185512976646
+        ]
+      },
+      "pass": true
+    },
+    "rep2": {
+      "model_source": "manifest",
+      "xdp_mode": "native-or-driver",
+      "placeholder_scores": 0,
+      "tier2_alerts": [],
+      "pkts_dropped_tier0": 1194,
+      "ringbuf_drop_failures": 0,
+      "shed_active": false,
+      "kernel_to_verdict_ms": [
+        {
+          "checkpoint": 4,
+          "action": "no_write",
+          "n": 597,
+          "missing": 0,
+          "mean": 7.532408710217755,
+          "p50": 4.457,
+          "p95": 22.070999999999998,
+          "p99": 30.03639999999994,
+          "max": 47.718
+        },
+        {
+          "checkpoint": 8,
+          "action": "no_write",
+          "n": 53,
+          "missing": 0,
+          "mean": 6.771679245283019,
+          "p50": 5.889,
+          "p95": 17.264799999999997,
+          "p99": 25.44611999999998,
+          "max": 28.485
+        }
+      ],
+      "bystander": {
+        "hits": 20,
+        "total": 20,
+        "rate": 1.0,
+        "ci95": [
+          0.8388748398148705,
+          1.0
+        ]
+      },
+      "pass": true
+    },
+    "rep3": {
+      "model_source": "manifest",
+      "xdp_mode": "native-or-driver",
+      "placeholder_scores": 0,
+      "tier2_alerts": [
+        {
+          "connections_observed": 8,
+          "cv": 0.0058,
+          "dst_ip": "10.0.2.10",
+          "dst_port": 8883,
+          "first_ts_ns": 6295034446811,
+          "mean_interval_s": 0.2465,
+          "src_ip": "10.0.1.10",
+          "type": "TIER2_BEACON_ALERT"
+        }
+      ],
+      "pkts_dropped_tier0": 1857,
+      "ringbuf_drop_failures": 0,
+      "shed_active": false,
+      "kernel_to_verdict_ms": [
+        {
+          "checkpoint": 4,
+          "action": "no_write",
+          "n": 163,
+          "missing": 0,
+          "mean": 3.0213803680981597,
+          "p50": 1.324,
+          "p95": 12.243200000000012,
+          "p99": 26.667799999999975,
+          "max": 31.484
+        },
+        {
+          "checkpoint": 8,
+          "action": "no_write",
+          "n": 36,
+          "missing": 0,
+          "mean": 1.7295277777777778,
+          "p50": 0.909,
+          "p95": 6.828,
+          "p99": 8.9386,
+          "max": 9.185
+        }
+      ],
+      "bystander": {
+        "hits": 20,
+        "total": 20,
+        "rate": 1.0,
+        "ci95": [
+          0.8388748398148705,
+          1.0
+        ]
+      },
+      "pass": true
+    }
+  },
+  "L5": {
+    "rep1": {
+      "model_source": "manifest",
+      "xdp_mode": "native-or-driver",
+      "placeholder_scores": 0,
+      "tier2_alerts": [
+        {
+          "connections_observed": 8,
+          "cv": 0.029,
+          "dst_ip": "10.0.2.10",
+          "dst_port": 8883,
+          "first_ts_ns": 6441073429633,
+          "mean_interval_s": 15.0148,
+          "src_ip": "10.0.1.4",
+          "type": "TIER2_BEACON_ALERT"
+        }
+      ],
+      "pkts_dropped_tier0": 0,
+      "ringbuf_drop_failures": 0,
+      "shed_active": false,
+      "kernel_to_verdict_ms": [
+        {
+          "checkpoint": 4,
+          "action": "no_write",
+          "n": 14,
+          "missing": 0,
+          "mean": 1.381,
+          "p50": 0.902,
+          "p95": 3.344249999999998,
+          "p99": 6.087249999999996,
+          "max": 6.773
+        },
+        {
+          "checkpoint": 8,
+          "action": "no_write",
+          "n": 14,
+          "missing": 0,
+          "mean": 0.8602857142857143,
+          "p50": 0.5835,
+          "p95": 2.5921499999999997,
+          "p99": 2.8880299999999997,
+          "max": 2.962
+        }
+      ],
+      "beacon_alerted": true
+    },
+    "rep2": {
+      "model_source": "manifest",
+      "xdp_mode": "native-or-driver",
+      "placeholder_scores": 0,
+      "tier2_alerts": [
+        {
+          "connections_observed": 8,
+          "cv": 0.0622,
+          "dst_ip": "10.0.2.10",
+          "dst_port": 8883,
+          "first_ts_ns": 6657587418821,
+          "mean_interval_s": 15.1191,
+          "src_ip": "10.0.1.4",
+          "type": "TIER2_BEACON_ALERT"
+        }
+      ],
+      "pkts_dropped_tier0": 0,
+      "ringbuf_drop_failures": 0,
+      "shed_active": false,
+      "kernel_to_verdict_ms": [
+        {
+          "checkpoint": 4,
+          "action": "no_write",
+          "n": 14,
+          "missing": 0,
+          "mean": 1.2287857142857141,
+          "p50": 1.0675,
+          "p95": 2.3627,
+          "p99": 2.6029399999999994,
+          "max": 2.663
+        },
+        {
+          "checkpoint": 8,
+          "action": "no_write",
+          "n": 14,
+          "missing": 0,
+          "mean": 1.1183571428571428,
+          "p50": 0.8009999999999999,
+          "p95": 2.8449499999999994,
+          "p99": 3.415389999999999,
+          "max": 3.558
+        }
+      ],
+      "beacon_alerted": true
+    },
+    "rep3": {
+      "model_source": "manifest",
+      "xdp_mode": "native-or-driver",
+      "placeholder_scores": 0,
+      "tier2_alerts": [
+        {
+          "connections_observed": 8,
+          "cv": 0.0428,
+          "dst_ip": "10.0.2.10",
+          "dst_port": 8883,
+          "first_ts_ns": 6871327568051,
+          "mean_interval_s": 15.4249,
+          "src_ip": "10.0.1.4",
+          "type": "TIER2_BEACON_ALERT"
+        }
+      ],
+      "pkts_dropped_tier0": 0,
+      "ringbuf_drop_failures": 0,
+      "shed_active": false,
+      "kernel_to_verdict_ms": [
+        {
+          "checkpoint": 4,
+          "action": "no_write",
+          "n": 14,
+          "missing": 0,
+          "mean": 1.0597857142857143,
+          "p50": 1.038,
+          "p95": 1.3927999999999998,
+          "p99": 1.5529599999999997,
+          "max": 1.593
+        },
+        {
+          "checkpoint": 8,
+          "action": "no_write",
+          "n": 14,
+          "missing": 0,
+          "mean": 0.6898571428571428,
+          "p50": 0.505,
+          "p95": 1.7454999999999998,
+          "p99": 2.1978999999999993,
+          "max": 2.311
+        }
+      ],
+      "beacon_alerted": true
+    }
+  },
+  "L6": {
+    "detached": {
+      "mbps": [
+        3276.190295835779,
+        3052.603975384952,
+        null
+      ],
+      "rtt_avg_ms": [
+        0.068,
+        0.062,
+        null
+      ]
+    },
+    "xdp_pass": {
+      "mbps": [
+        2526.126236156612,
+        null,
+        null
+      ],
+      "rtt_avg_ms": [
+        0.085,
+        null,
+        null
+      ]
+    },
+    "engine": {
+      "mbps": [
+        3719.780305929368,
+        null,
+        null
+      ],
+      "rtt_avg_ms": [
+        0.764,
+        null,
+        null
+      ]
+    }
+  }
+}

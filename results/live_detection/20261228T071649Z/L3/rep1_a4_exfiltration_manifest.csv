@@ -1,0 +1,2 @@
+run_id,family,src_ip,dst_ip,dst_port,start_ts,end_ts,params
+rep1_a4_exfiltration,A4_exfil,10.0.1.4,10.0.2.10,8883,1798445796.4048,1798445841.4277,"{""bytes_sent"": 1974952, ""chunks"": 1431, ""duration_s"": 45.0}"
