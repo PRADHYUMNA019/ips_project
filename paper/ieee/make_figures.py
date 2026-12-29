@@ -68,6 +68,8 @@ def grouped(ax, groups, series, labels, fmt="{:.2f}", ylim=1.18, rotate=90):
         ax.bar_label(bars, labels=[fmt.format(v) for v in vals], fontsize=5.5, rotation=rotate, padding=2)
     ax.set_xticks(x, groups)
     ax.set_ylim(0, ylim)
+    if ylim < 2:
+        ax.set_yticks([0, 0.2, 0.4, 0.6, 0.8, 1.0])
     ax.grid(axis="x", visible=False)
 
 
@@ -113,17 +115,10 @@ def matched() -> None:
     fig, ax = plt.subplots(figsize=(W1, 2.2))
     for i, (k, n) in enumerate(zip(keys, names)):
         pts = sorted(d[k], key=float)
-        ax.plot(
-            range(len(pts)),
-            [d[k][p]["recall"] for p in pts],
-            color=COLORS[i],
-            marker=MARKERS[i],
-            ls=["-", "--", "-.", ":"][i],
-            lw=1.4,
-            ms=4,
-            label=n,
-        )
+        x = np.arange(len(pts)) + (i - 1.5) * 0.14
+        ax.plot(x, [d[k][p]["recall"] for p in pts], color=COLORS[i], marker=MARKERS[i], ls="none", ms=4.5, label=n)
         ax.set_xticks(range(len(pts)), pts)
+    ax.grid(axis="x", visible=False)
     ax.set_xlabel("Maximum benign false-positive rate")
     ax.set_ylabel("Recall")
     ax.set_ylim(0, 1.05)
@@ -138,21 +133,22 @@ def calibration() -> None:
     x = d.target_fpr.to_numpy()
     ax.plot(x, x, color="#777777", lw=0.8, label="Ideal")
     for i, (col, n) in enumerate(
-        [("tqh_evt_fpr_mean", "EVT"), ("tqh_conformal_fpr_mean", "Split-conformal"), ("tqh_3sigma_fpr_mean", "Mean + 3 sigma")]
+        [("tqh_evt_fpr_mean", "EVT"), ("tqh_conformal_fpr_mean", "Split-conformal"), ("tqh_3sigma_fpr_mean", r"Mean + 3$\sigma$")]
     ):
         ax.plot(x, d[col].replace(0, np.nan), color=COLORS[i], marker=MARKERS[i], ls=["-", "--", ":"][i], ms=4, lw=1.3, label=n)
     ax.set_xscale("log")
     ax.set_yscale("log")
     ax.set_xlabel("Target false-positive rate")
-    ax.set_ylabel("Achieved (held-out benign)")
-    ax.legend(loc="upper left")
+    ax.set_ylabel("Achieved benign FPR")
+    ax.axvline(1 / 1953, color="#999999", lw=0.7, ls=":")
+    ax.legend(loc="lower center", bbox_to_anchor=(0.45, 1.0), ncol=2)
     save(fig, "g_calibration")
 
 
 def ablation() -> None:
     a = csv("results_ablation.csv")
     keys = ["full_AE_INT8_EVT_masked", "ablation_no_mask", "ablation_no_log_iat_norm"]
-    names = ["Full", "No\nmask", "No IAT\nscaling"]
+    names = ["Full", "No\nmask", "Raw\ngaps"]
 
     def val(name, k, col):
         return float(a[(a.ablation == name) & (a.checkpoint_k == k)][col].iloc[0])
@@ -203,17 +199,20 @@ def tracker() -> None:
 def evasion() -> None:
     e = csv("real_evasion_cost_curve.csv").sort_values("min_goodput_kbps")
     fig, axes = plt.subplots(2, 1, figsize=(W1, 2.6), sharex=True)
-    for ax, col, lab, top in [
-        (axes[0], "det_prob_progressive_4_8_16", "Detection prob.", 1.2),
-        (axes[1], "bandwidth_overhead_pct", "Overhead (%)", 560),
+    for ax, col, lab, top, fmt in [
+        (axes[0], "max_score_ratio_progressive", "Score / threshold", 2.6, "{:.2f}"),
+        (axes[1], "bandwidth_overhead_pct", "Overhead (%)", 580, "{:.0f}"),
     ]:
         ax.plot(e.min_goodput_kbps, e[col], color=COLORS[0], marker="o", ms=4, lw=1.3)
         ax.set_ylabel(lab)
         ax.set_ylim(0, top)
         for x, y in zip(e.min_goodput_kbps, e[col]):
-            ax.annotate(f"{y:.4f}" if top < 2 else f"{y:.0f}", (x, y), textcoords="offset points", xytext=(0, 4), ha="center", fontsize=5.5)
+            ax.annotate(fmt.format(y), (x, y), textcoords="offset points", xytext=(0, 4), ha="center", fontsize=5.5)
+    axes[0].axhline(1, color=COLORS[1], lw=0.9, ls="--")
+    axes[0].text(0.6, 1.12, "detection boundary", fontsize=5.5)
     axes[1].set_xscale("log")
-    axes[1].set_xlabel("Attacker's required goodput (KB/s)")
+    axes[1].margins(x=0.08)
+    axes[1].set_xlabel("Attacker's required upload rate (KiB/s)")
     save(fig, "g_evasion")
 
 
@@ -227,12 +226,13 @@ def equivalence() -> None:
 
     fig, ax = plt.subplots(figsize=(W1, 1.9))
     pos = range(1, len(rows) + 1)
-    for i, (p, n) in enumerate([("p50", "Median"), ("p95", "95th percentile")]):
-        ax.plot(pos, [get(r, p) for r in rows], color=COLORS[i], marker=MARKERS[i], ls=["-", "--"][i], ms=3.5, lw=1.2, label=n)
+    for i, (p, n) in enumerate([("p50", "Median"), ("p95", "95th percentile"), ("max", "Maximum")]):
+        ax.plot(pos, [get(r, p) for r in rows], color=COLORS[i], marker=MARKERS[i], ls=["-", "--", ":"][i], ms=3.5, lw=1.2, label=n)
     ax.set_xlabel("Inter-arrival gap position within the flow")
-    ax.set_ylabel("|kernel - capture| (us)")
-    ax.legend(loc="upper right", ncol=2)
-    ax.set_ylim(0, 800)
+    ax.set_ylabel(r"|kernel $-$ capture| ($\mu$s)")
+    ax.set_yscale("log")
+    ax.legend(loc="lower center", bbox_to_anchor=(0.5, 1.0), ncol=3)
+    ax.set_ylim(0.3, 10000)
     save(fig, "g_equivalence")
 
 

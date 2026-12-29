@@ -1,0 +1,23 @@
+{
+  "provenance": "USER-REPORTED-VM. Counts transcribed from the terminal output of scripts/analyze_live_detection.py pasted by the author. Run directory results/live_detection/20261228T071649Z was not yet in the repository; replace this file with its summary.json once pushed.",
+  "git": "9550cd32b724609ea89d2ce786cab6d95cf53dc4",
+  "kernel": "7.0.0-48-generic",
+  "phase_status": {"L1": "PASS", "L2": "PASS", "L3": "PASS", "L4": "PASS", "L5": "PASS", "L6": "FAIL"},
+  "L1": {"flows": [1528, 1638, 1669], "flagged_1e3": [1524, 1634, 1664], "flagged_1e2": [1528, 1638, 1669], "tier2_alerts": [12, 12, 12]},
+  "L2": {
+    "per_class": 200,
+    "live_c2_1e3": [147, 148, 148], "live_fp_1e3": [0, 0, 0], "offline_c2_1e3": [148, 148, 148], "agree_1e3": [399, 400, 400],
+    "live_c2_1e2": [190, 191, 190], "live_fp_1e2": [2, 1, 1], "offline_c2_1e2": [191, 191, 191], "agree_1e2": [398, 400, 399],
+    "enforce": {"c2_1e3": 148, "fp_1e3": 0, "c2_1e2": 190, "fp_1e2": 1, "completed": 333, "flows": 400}
+  },
+  "L3_flagged_1e3": {
+    "a1_flood": [[25, 270], [24, 268], [25, 273]],
+    "a2_slowloris": [[15, 15], [15, 15], [15, 15]],
+    "a3_c2_beacon": [[22, 22], [23, 23], [24, 24]],
+    "a4_exfiltration": [[1, 1], [1, 1], [1, 1]],
+    "a5_bruteforce": [[3, 30], [4, 30], [4, 30]]
+  },
+  "L4": {"dropped_packets": [558, 1194, 1857], "bystander_ok": [19, 20, 20], "bystander_total": [20, 20, 20]},
+  "L5": {"alerted": [true, true, true]},
+  "L6": {"complete": false, "stalled_at": "repetition 2, do-nothing XDP program"}
+}

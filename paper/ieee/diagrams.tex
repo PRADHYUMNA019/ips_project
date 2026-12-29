@@ -20,7 +20,7 @@
   \node[kern, text width=22mm, right=of verdict] (syn) {SYN token bucket\\per source};
   \node[kern, text width=24mm, right=of syn] (flow) {Flow-state map\\sizes, directions, gaps};
   \node[kern, text width=22mm, right=of flow] (ring) {Ring buffer\\$k\in\{4,8,16\}$};
-  \node[user, text width=22mm, below=17mm of ring] (val) {Event check\\schema, de-duplication};
+  \node[user, text width=22mm, below=17mm of ring] (val) {Event check\\schema, deduplication};
   \node[user, text width=24mm, left=of val] (feat) {Feature vector\\$3k+8$ values, masked};
   \node[user, text width=22mm, left=of feat] (ae) {Autoencoder\\INT8 ONNX, per $k$};
   \node[user, text width=22mm, left=of ae] (thr) {Threshold test\\score $>\tau_k$?};
@@ -50,17 +50,20 @@
   \node[plain, text width=19mm, below=of p] (t) {3 thermostats};
   \node[plain, text width=19mm, below=of t] (c) {2 cameras};
   \node[drop, text width=19mm, below=of c] (a) {Attacker};
-  \node[kern, text width=19mm, minimum height=24mm, right=9mm of t] (gw) {Gateway\\XDP on both\\interfaces\\+ engine};
-  \node[pass, text width=16mm, right=9mm of gw] (srv) {Server\\namespace\\TLS services};
-  \foreach \n in {s,p,t,c,a} \draw[<->] (\n.east) -- (gw.west);
+  \node[kern, text width=19mm, minimum height=24mm, right=16mm of t] (gw) {Gateway\\generic XDP\\on both sides\\+ engine};
+  \node[pass, text width=16mm, right=12mm of gw] (srv) {Server\\namespace\\TLS services};
+  \coordinate (bus) at ($(t.east)+(6mm,0)$);
+  \foreach \n in {s,p,t,c,a} \draw (\n.east) -| (bus);
+  \draw[<->] (bus) -- node[lbl,above]{LAN} (gw.west);
   \draw[<->] (gw) -- node[lbl,above]{WAN} (srv);
   \node[zone, fit=(s)(c)(a), label={[font=\scriptsize]above:LAN 10.0.1.0/24}] {};
+  \node[zone, fit=(s)(a)(gw)(srv), inner sep=11pt, label={[font=\scriptsize]below:one Ubuntu virtual machine, separate network namespaces}] {};
 \end{tikzpicture}}
 
 \newcommand{\FigFastPath}{%
 \begin{tikzpicture}[node distance=3.6mm]
   \node[term] (in) {Packet arrives};
-  \node[dec, below=of in] (ip) {IPv4 TCP/UDP,\\not a fragment?};
+  \node[dec, below=of in] (ip) {IPv4 TCP/UDP,\\first fragment?};
   \node[dec, below=of ip] (v) {Live verdict\\for flow key?};
   \node[dec, below=of v] (syn) {Pure SYN over\\source rate?};
   \node[dec, below=of syn] (new) {New or\\stale flow?};
@@ -132,17 +135,18 @@
     \draw[densely dotted] (\x,-3) -- (\x,-55);
   }
   \draw[->] (0,-8) -- node[above,lbl]{payload packets 1--4} (27,-8);
-  \draw[->] (27,-10) -- (79,-10);
+  \draw[->] (27,-10) -- node[above,lbl, pos=0.75]{forwarded} (79,-10);
   \draw[->] (27,-14) -- node[above,lbl]{snapshot $k=4$} (54,-14);
-  \draw[->, dashed] (54,-20) -- node[above,lbl]{score $\le\tau_4$: none} (27,-20);
+  \draw[->, dashed] (54,-20) -- node[above,lbl]{$\le\tau_4$: no write} (27,-20);
   \draw[->] (0,-26) -- node[above,lbl]{packets 5--8} (27,-26);
-  \draw[->] (27,-30) -- node[above,lbl]{snapshot $k=8$} (54,-30);
+  \draw[->] (27,-28) -- node[above,lbl, pos=0.75]{forwarded} (79,-28);
+  \draw[->] (27,-32) -- node[above,lbl]{snapshot $k=8$} (54,-32);
   \draw[->, red!70!black] (54,-37) -- node[above,lbl]{score $>\tau_8$: DROP} (27,-37);
   \draw[->] (0,-44) -- node[above,lbl]{packet 9} (27,-44);
   \node[font=\bfseries, text=red!70!black] at (30,-44) {$\times$};
   \draw[->] (0,-52) -- node[above,lbl]{packet 10, \dots} (27,-52);
   \node[font=\bfseries, text=red!70!black] at (30,-52) {$\times$};
-  \node[lbl, align=center] at (40,-58) {discarded in the kernel until the TTL ends};
+  \node[lbl, align=center] at (40,-58) {example ordering: the verdict is installed before packet 9 arrives};
 \end{tikzpicture}}
 
 \newcommand{\FigGuard}{%
@@ -150,7 +154,7 @@
   \node[term] (w) {Window of scores per device class};
   \node[dec, below=of w] (d) {Change detector\\fires?};
   \node[dec, below=of d] (g1) {G1: seen in $\ge 2$\\windows in a row?};
-  \node[dec, below=of g1] (g2) {G2: $\ge 60\%$ of class\\devices shifted?};
+  \node[dec, below=of g1] (g2) {G2: $\ge 3$ in class and\\$\ge 60\%$ shifted?};
   \node[dec, below=of g2] (g3) {G3: traffic is\\not periodic?};
   \node[user, below=of g3] (c) {Candidate threshold from\\quarantined scores (EVT)};
   \node[dec, below=of c] (g4) {G4: benign and attack\\reference sets hold?};
@@ -183,7 +187,7 @@
   \node[kern, text width=25mm, below=of cal] (th) {Thresholds $\tau_k$\\EVT / conformal};
   \node[kern, text width=25mm, below=of val] (par) {Tracker settings};
   \node[pass, text width=25mm, below=of te] (res) {Reported metrics};
-  \node[plain, text width=25mm, right=of split] (iot) {IoT-23 benign:\\cross-domain test};
+  \node[plain, text width=25mm, right=of res] (iot) {IoT-23 benign:\\transfer test only};
   \draw[->] (pcap) -- (flows);
   \draw[->] (flows) -- (split);
   \draw (split.south) -- ++(0,-3mm) coordinate (j);
@@ -194,5 +198,5 @@
   \draw[->] (te) -- (res);
   \draw[->] (ae) -- (th);
   \draw[->] (th.south) -- ++(0,-3mm) -| (res.south);
-  \draw[->, dashed] (iot.south) |- ($(te.north)+(0,3mm)$) -- (te.north);
+  \draw[->, dashed] (iot) -- (res);
 \end{tikzpicture}}

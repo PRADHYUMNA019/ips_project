@@ -3,6 +3,7 @@
 
 from __future__ import annotations
 
+import json
 import re
 import shutil
 import subprocess
@@ -91,9 +92,54 @@ def table_values() -> dict[str, str]:
     }
 
 
+def _span(values: list[float]) -> str:
+    lo, hi = f"{min(values):.1f}", f"{max(values):.1f}"
+    return lo if lo == hi else f"{lo}--{hi}"
+
+
+def live_values() -> dict[str, str]:
+    """Live-run counts, test-split reachability and timing extremes, all read from committed files."""
+    ev = REPO / "results" / "evidence_vm"
+    d = json.loads((ev / "20261228_live" / "live_summary.json").read_text(encoding="utf-8"))
+    l1, l2 = d["L1"], d["L2"]
+    n = l2["per_class"]
+    pct = lambda counts, total: _span([100.0 * c / total for c in counts])  # noqa: E731
+    out = {"live_per_class": str(n), "live_recall_bar": "80"}
+    for t in ("1e3", "1e2"):
+        out[f"live_recall_{t}"] = pct(l2[f"live_c2_{t}"], n)
+        out[f"off_recall_{t}"] = pct(l2[f"offline_c2_{t}"], n)
+        out[f"live_fpr_{t}"] = pct(l2[f"live_fp_{t}"], n)
+        out[f"live_agree_{t}"] = pct(l2[f"agree_{t}"], 2 * n)
+    out["live_agree_min"] = f"{min(100.0 * c / (2 * n) for t in ('1e3', '1e2') for c in l2[f'agree_{t}']):.1f}"
+    out["live_completed"] = str(l2["enforce"]["completed"])
+    out["live_flows"] = str(l2["enforce"]["flows"])
+    fpr = [100.0 * a / b for a, b in zip(l1["flagged_1e3"], l1["flows"])]
+    out["live_l1_fpr_1e3"] = _span(fpr)
+    out["live_l1_fpr_min"] = f"{min(fpr):.1f}"
+    out["live_tier2"] = _span(l1["tier2_alerts"]).replace(".0", "")
+    for key, name in (("live_a1", "a1_flood"), ("live_a5", "a5_bruteforce")):
+        out[key] = _span([100.0 * a / b for a, b in d["L3_flagged_1e3"][name]])
+    out["live_bystander"] = f"{sum(d['L4']['bystander_ok'])} of {sum(d['L4']['bystander_total'])}"
+
+    audit = pd.read_csv(EV / "tqh_c2_pcap_audit.csv")
+    test = audit[audit.split_role == "test"]
+    total = test.c2_flows.sum()
+    for k in (8, 16):
+        count = round(float((test[f"c2_reach_k{k}"] * test.c2_flows).sum()))
+        out[f"test_reach_k{k}"] = f"{count:,}"
+        out[f"test_reach_k{k}_pct"] = f"{100.0 * count / total:.2f}"
+
+    diag = json.loads((ev / "20261228_verify" / "equivalence_diagnostics.json").read_text(encoding="utf-8"))
+    worst = max(diag["per_position"], key=lambda r: r["max_us"])
+    out["s6_max_us"] = f"{worst['max_us']:,.0f}"
+    out["s6_max_pos"] = str(worst["position"])
+    out["cal_n_k16"] = f"{round(1 / float(build_values_dict()['conf_min_alpha']) - 1):,}"
+    return out
+
+
 def main() -> int:
     subprocess.run([sys.executable, str(HERE / "make_figures.py")], check=True)
-    values = {**build_values_dict(), **table_values()}
+    values = {**build_values_dict(), **table_values(), **live_values()}
     text = render_template((HERE / "main.template.tex").read_text(encoding="utf-8"), values, is_latex=True)
     if "PENDING" in text:
         raise SystemExit("unfilled value in main.template.tex")

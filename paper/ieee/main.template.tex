@@ -23,7 +23,7 @@
 \maketitle
 
 \begin{abstract}
-Smart-system gateways must stop threats hidden in TLS-encrypted traffic early in a flow, on limited hardware and without decrypting payloads. Fixed anomaly thresholds degrade as benign behaviour drifts, while adaptive thresholds can be poisoned. We present a two-tier prototype in which a Linux eBPF/XDP fast path emits packet-metadata snapshots after 4, 8 and 16 payload packets, and a user-space engine scores them with small quantized autoencoders trained on benign traffic only, writing drop or bypass verdicts back to the kernel. A four-gate guard screens threshold updates against poisoning. In offline evaluation on {{tqh_total_flows}} flows of the TQH-C2 dataset (one command-and-control framework, lab-emulated), the 8-packet autoencoder reaches a mean AUROC of {{ae_k8_auroc}}, and progressive scoring raises end-to-end recall over a 16-packet check from {{single_k16_tpr}} to {{prog_equal_tpr}} at a benign false-positive rate of {{prog_equal_fpr}}. We also report the limits: a single 8-packet check performs about as well, the models do not transfer to a UDP-heavy dataset without recalibration, the guard resisted the tested poisoning but never accepted a benign update, and in a virtual machine the kernel-to-offline timing equivalence test fails its pre-registered bound. No live detection rate is claimed.
+A gateway that blocks malicious connections has to decide while a flow is still running, and it cannot read TLS payloads. We study how early such a decision can be made from packet lengths, directions and timing. An eBPF/XDP program exports a flow summary after 4, 8 and 16 payload packets, and a user-space autoencoder trained on benign traffic scores it and can drop later packets. On capture-disjoint test data from the TQH-C2 dataset (one command-and-control framework), progressive scoring raised recall over a single 16-packet check from {{single_k16_tpr}} to {{prog_equal_tpr}} at a benign false-positive rate of {{prog_equal_fpr}}, although a single 8-packet check performed about as well. Replaying held-out flows through the live kernel path in a virtual machine, live and offline decisions agreed on at least {{live_agree_min}}\% of flows. Live recall at the stricter pre-specified threshold was {{live_recall_1e3}}\%, below the {{live_recall_bar}}\% acceptance bound. On the testbed's own benign traffic the uncalibrated models raised false alarms on at least {{live_l1_fpr_min}}\% of flows, so they are not deployable without local calibration. A four-gate guard kept poisoning from moving the alert threshold, but it also accepted no legitimate update.
 \end{abstract}
 
 \begin{IEEEkeywords}
@@ -31,32 +31,19 @@ intrusion prevention, encrypted traffic, eBPF, XDP, anomaly detection, autoencod
 \end{IEEEkeywords}
 
 \section{Introduction}
-Smart buildings and homes route sensors, plugs, thermostats and cameras through a single local gateway. Most of their traffic, and much attack traffic, is protected by TLS~1.2 or~1.3~\cite{anderson2016encrypted,hynek2024cesnet,jeon2026tqhc2}. Signature-based deep packet inspection cannot read it without intercepting TLS, which is fragile and privacy-invasive on IoT firmware.
+Smart buildings and homes connect sensors, plugs, thermostats and cameras through a local gateway, and much of their traffic, like much attack traffic, is protected by TLS~\cite{anderson2016encrypted,hynek2024cesnet,jeon2026tqhc2}. Reading it would mean intercepting TLS, which is fragile and intrusive on IoT firmware. A gateway can still observe packet lengths, directions and timing~\cite{bernaille2006onthefly,aceto2019mobile}.
 
-Moving from passive detection to inline prevention raises four coupled problems.
-\begin{enumerate}
-\item \emph{Earliness.} A gateway cannot wait for a flow to finish, so early action competes with statistical evidence~\cite{bernaille2006onthefly,aceto2019mobile}.
-\item \emph{Cost.} eBPF/XDP can apply per-flow verdicts close to the network driver~\cite{hoiland2018xdp,miano2018ebpf}, but the kernel verifier forbids floating-point arithmetic and limits stack memory, which keeps neural inference in user space~\cite{bachl2021ebpfids}.
-\item \emph{Novelty.} Unknown attacks have no labels, so detectors train on benign traffic only~\cite{mirsky2018kitsune,meidan2018nbaiot} and need carefully calibrated thresholds~\cite{siffer2017spot,vovk2022conformal}.
-\item \emph{Drift and poisoning.} Benign traffic changes~\cite{gama2014survey,yang2021cade}, yet naive recalibration lets a compromised device raise the threshold gradually until real attacks pass~\cite{rubinstein2009antidote}.
-\end{enumerate}
+Blocking is harder than detecting. A classifier that waits for a connection to finish cannot stop packets already forwarded, while an early decision rests on less evidence. In our held-out captures, {{test_reach_k8}} of {{tqh_test_c2}} command-and-control (C2) connections reached eight payload packets but only {{test_reach_k16}} reached sixteen. Unknown attacks also have no labels, so detectors are trained on benign traffic~\cite{mirsky2018kitsune,meidan2018nbaiot} and depend on calibrated thresholds~\cite{siffer2017spot,vovk2022conformal}. Those thresholds age as benign traffic changes~\cite{gama2014survey,yang2021cade}, and naive recalibration lets a compromised device raise them until attacks pass~\cite{rubinstein2009antidote}.
 
-This paper makes four incremental contributions:
-\begin{itemize}
-\item[\textbf{C1}] An XDP fast path with progressive checkpoints at 4, 8 and 16 payload packets (early drop, late bypass), paired with masked short-flow autoencoders.
-\item[\textbf{C2}] A four-gate poisoning-aware guard on threshold updates, with its failure cases stated, evaluated offline and in a small testbed demonstration.
-\item[\textbf{C3}] A study of per-flow scoring combined with a slow-beacon periodicity tracker, and of the cost of white-box evasion.
-\item[\textbf{C4}] Pre-registered, capture-disjoint offline experiments on two public datasets, including negative results.
-\end{itemize}
-Section~\ref{sec:background} gives background, Section~\ref{sec:related} related work, Section~\ref{sec:threat} the threat model, Sections~\ref{sec:design} and~\ref{sec:impl} the design and implementation, Section~\ref{sec:method} the methodology, Section~\ref{sec:results} the results, and Sections~\ref{sec:discussion}--\ref{sec:conclusion} the discussion, limitations and conclusion.
+We ask two questions. How much does scoring at successive early packet counts add over one early decision at a comparable false-positive rate? Can a threshold follow benign change without being moved by an attacker? We contribute (i)~an XDP gateway that scores masked short flows at three checkpoints and enforces verdicts in the kernel; (ii)~a guarded threshold update, evaluated by replay and in a small live demonstration; and (iii)~capture-disjoint offline experiments and live testbed measurements, including the acceptance criteria the prototype did not meet.
 
 \section{Background}\label{sec:background}
 \subsection{Encrypted-Traffic Metadata}
-Without payloads, analysis relies on payload lengths, packet directions and inter-arrival times~\cite{bernaille2006onthefly,anderson2016encrypted,aceto2019mobile}. We exclude IP addresses, ports and TLS fingerprints such as JA3 and JA4~\cite{althouse2017ja3,althouse2023ja4}, so a model cannot learn testbed identities.
+Without payloads, analysis relies on payload lengths, packet directions and inter-arrival times~\cite{bernaille2006onthefly,anderson2016encrypted,aceto2019mobile}. We exclude IP addresses, ports and TLS fingerprints such as JA3 and JA4~\cite{althouse2017ja3,althouse2023ja4}, which are kept out of the model input; lengths and timing can still reflect the sending software.
 \subsection{eBPF and XDP}
 XDP runs verified eBPF programs at the earliest software point of the Linux network stack and returns a pass or drop decision per packet~\cite{hoiland2018xdp,miano2018ebpf}. Kernel and user space share state through bounded maps and a ring buffer.
 \subsection{Autoencoder Anomaly Scoring}
-An autoencoder $g_\phi\circ h_\psi$ is trained to reconstruct benign vectors $\mathbf{x}\in\mathbb{R}^{d}$~\cite{mirsky2018kitsune,meidan2018nbaiot,ruff2018deepsvdd}. A flow shorter than the window is zero-padded, so the score averages the squared error over valid positions only:
+An autoencoder $g_\phi\circ h_\psi$ is trained to reconstruct benign vectors $\mathbf{x}\in\mathbb{R}^{d}$~\cite{mirsky2018kitsune,meidan2018nbaiot}. A flow shorter than the window is zero-padded, so the score averages the squared error over valid positions only:
 \begin{equation}
 s(\mathbf{x})=\frac{\sum_{j=1}^{d} m_j\,\bigl(x_j-g_\phi(h_\psi(\mathbf{x}))_j\bigr)^2}{\sum_{j=1}^{d} m_j},
 \end{equation}
@@ -66,14 +53,14 @@ Peaks-over-threshold extreme value theory (EVT) fits a generalized Pareto distri
 \begin{equation}
 \tau_q=u+\frac{\sigma}{\xi}\left[\left(\frac{qn}{N_u}\right)^{-\xi}-1\right].
 \end{equation}
-Split-conformal calibration instead takes the $\lceil (n+1)(1-q)\rceil$-th smallest calibration score, which bounds the false-positive rate for exchangeable data when $q\ge 1/(n+1)$~\cite{vovk2022conformal,angelopoulos2021conformal}.
+Split-conformal calibration instead takes the $r$-th smallest calibration score, $r=\lceil (n+1)(1-q)\rceil$, which bounds the false-positive rate for exchangeable data when $q\ge 1/(n+1)$~\cite{vovk2022conformal,angelopoulos2021conformal}.
 \subsection{Drift and Poisoning}
 Change detectors such as ADWIN find shifts in a score stream~\cite{bifet2007adwin}, but cannot by themselves distinguish a firmware update from traffic injected to move a threshold~\cite{rubinstein2009antidote}.
 
 \section{Related Work}\label{sec:related}
 \textbf{In-kernel detection.} Bachl \emph{et al.}~\cite{bachl2021ebpfids} compile supervised decision trees into eBPF, and Monteiro and Sousa~\cite{monteiro2024ebpfxdp} offload a supervised port-scan detector to XDP. FlowLens~\cite{barradas2021flowlens} and N3IC~\cite{siracusano2022n3ic} push features or binary networks into switches and SmartNICs.
 
-\textbf{Closest systems.} HorusEye~\cite{dong2023horuseye} is the nearest prior design: an unsupervised Isolation Forest, converted to match rules, filters IoT traffic in a programmable switch and a deeper control-plane model rechecks what it flags. CyberSentinel~\cite{mittal2024cybersentinel} distils autoencoders into an Isolation Forest that runs in the switch. Tolay~\cite{tolay2026edge} proposes an eBPF/XDP mitigation framework without experiments, and Wu \emph{et al.}~\cite{wu2026embedded} pair XDP filtering with an Isolation Forest for DDoS detection on a Raspberry Pi. We therefore do not claim two-tier, unsupervised or XDP-based detection as new. To the best of our knowledge after our literature searches, what differs is scoring at successive early packet counts in a software gateway together with testing threshold updates against poisoning. These descriptions rest on published abstracts and pages; no head-to-head comparison was run.
+\textbf{Closest systems.} HorusEye~\cite{dong2023horuseye} is the nearest prior design: an unsupervised Isolation Forest, converted to match rules, filters IoT traffic in a programmable switch and a deeper control-plane model rechecks what it flags. CyberSentinel~\cite{mittal2024cybersentinel} distills autoencoders into an Isolation Forest that runs in the switch. Tolay~\cite{tolay2026edge} proposes an eBPF/XDP mitigation framework without experiments, Wu \emph{et al.}~\cite{wu2026embedded} pair XDP filtering with an Isolation Forest for DDoS detection on a Raspberry Pi, and Liu \emph{et al.}~\cite{liu2026realtime} combine eBPF/XDP with a lightweight deep model in user space and two-stage adaptive feature selection for IoT traffic. Two-tier, unsupervised and XDP-based detection are therefore not new. We examine successive early packet counts in a software gateway together with the behavior of threshold updates under poisoning. The comparison rests on the published descriptions; we did not run these systems.
 
 \textbf{Encrypted traffic and beacons.} Early-packet identification~\cite{bernaille2006onthefly} was extended with deep models~\cite{lopezmartin2017iot,aceto2019mobile,lin2022etbert}. Whisper~\cite{fu2021whisper} and HyperVision~\cite{fu2023hypervision} detect encrypted anomalies on server-class hardware; BotFinder~\cite{tegeler2012botfinder} and Disclosure~\cite{bilge2012disclosure} find periodic beacons in NetFlow data.
 
@@ -82,11 +69,11 @@ Change detectors such as ADWIN find shifts in a score stream~\cite{bifet2007adwi
 \textbf{Drift and poisoning.} SPOT and DSPOT adapt thresholds from the stream tail without verifying it~\cite{siffer2017spot}. Transcend~\cite{jordaney2017transcend}, CADE~\cite{yang2021cade} and Transcendent~\cite{barbero2022transcendent} route drifting samples to analysts. ANTIDOTE~\cite{rubinstein2009antidote} studied gradual poisoning of PCA detectors. Table~\ref{tab:related} summarizes the position.
 
 \begin{table*}[t]
-\caption{Position Against Prior Work (from published descriptions; ``n.a.'' means not assessed)}\label{tab:related}
+\caption{Position Against Prior Work (from published descriptions; ``--'' means not assessed)}\label{tab:related}
 \centering\footnotesize
 \begin{tabular}{lcccccc}
 \toprule
-System & Inline & Encrypted & Benign-only & Drift handling & Poisoning defence & Early exit\\
+System & Enforcement point & Encrypted & Benign-only & Drift handling & Poisoning defense & Early exit\\
 \midrule
 XDP~\cite{hoiland2018xdp} & yes & no & no & no & no & no\\
 eBPF IDS~\cite{bachl2021ebpfids,monteiro2024ebpfxdp} & yes & partial & no & no & no & partial\\
@@ -94,9 +81,10 @@ Kitsune, N-BaIoT~\cite{mirsky2018kitsune,meidan2018nbaiot} & passive & partial &
 Whisper, HyperVision~\cite{fu2021whisper,fu2023hypervision} & server & yes & yes & no & no & no\\
 SPOT/DSPOT~\cite{siffer2017spot} & no & no & yes & yes & no & no\\
 Transcend, CADE~\cite{jordaney2017transcend,yang2021cade} & no & no & partial & with analyst & no & no\\
-HorusEye~\cite{dong2023horuseye} & switch & n.a. & yes & n.a. & n.a. & two-stage\\
-CyberSentinel~\cite{mittal2024cybersentinel} & switch & n.a. & yes & n.a. & n.a. & no\\
-Wu \emph{et al.}~\cite{wu2026embedded} & XDP & n.a. & yes & n.a. & n.a. & no\\
+HorusEye~\cite{dong2023horuseye} & switch & -- & yes & -- & -- & two-stage\\
+CyberSentinel~\cite{mittal2024cybersentinel} & switch & -- & yes & -- & -- & no\\
+Wu \emph{et al.}~\cite{wu2026embedded} & XDP & -- & yes & -- & -- & no\\
+Liu \emph{et al.}~\cite{liu2026realtime} & XDP & -- & -- & -- & -- & two-stage\\
 ANTIDOTE~\cite{rubinstein2009antidote} & no & no & yes & partial & yes & no\\
 \textbf{This work} & XDP (VM) & yes & yes & offline, demo & offline, demo & 4/8/16\\
 \bottomrule
@@ -130,14 +118,14 @@ The XDP program builds a direction-independent 5-tuple key, so both directions o
 \begin{algorithm}[t]
 \caption{Kernel fast path, per packet}\label{alg:fast}
 \begin{algorithmic}[1]\footnotesize
-\If{packet is not parsable IPv4 TCP/UDP} \Return PASS \EndIf
+\If{not parsable IPv4 TCP/UDP, or a non-initial fragment} \Return PASS \EndIf
 \State $K\gets$ canonical 5-tuple
 \If{verdict $V[K]$ exists and has not expired}
   \State \Return DROP or PASS according to $V[K]$
 \EndIf
 \If{pure SYN and source bucket is empty} \Return DROP \EndIf
-\If{$K$ is new or stale} create state $F[K]$; \Return PASS \EndIf
-\State update counters; if payload and $|F[K]|<16$, record size, direction, gap
+\If{$K$ is new or stale} create $F[K]$ with any first payload; \Return PASS \EndIf
+\State update counters; if payload and fewer than 16 stored, record size, direction, gap
 \If{a checkpoint $k\in\{4,8,16\}$ is due and not shedding}
   \If{ring buffer has space}
     \State submit snapshot; mark $k$ emitted
@@ -156,12 +144,13 @@ The first $k$ payload packets give $3k+8$ values (Table~\ref{tab:feat}); at $k=1
 \toprule
 Group & Count & Definition\\
 \midrule
-Sizes & $k$ & payload bytes, capped and divided by 1500\\
+Sizes & $k$ & $\min(1500,\text{bytes})/1500$\\
 Directions & $k$ & 0 device to server, 1 reverse\\
 Gaps & $k-1$ & $\min(1.5,\log_{10}(1+\Delta t_{\mu s})/7)$\\
-Aggregates & 9 & bytes and packets per direction, upstream\\
- & & fraction, gap mean and deviation, first\\
- & & payload size, valid length\\
+Aggregates & 9 & bytes per direction$/15000$; packets per\\
+ & & direction$/k$; upstream byte share; mean\\
+ & & and std.\ dev.\ of log gaps; first payload\\
+ & & size; valid length$/k$\\
 \bottomrule
 \end{tabular}
 \end{table}
@@ -191,7 +180,7 @@ A flow-level false-positive budget $\alpha$ is split across the three checkpoint
 \end{algorithm}
 
 \subsection{Poisoning-Aware Drift Guard}
-When the change detector fires on a device class, a candidate threshold must pass four gates (Fig.~\ref{fig:guard}, Algorithm~\ref{alg:guard}): \textbf{G1}, the change persists over at least two windows; \textbf{G2}, at least 60\% of a class of three or more devices show it; \textbf{G3}, the shifted traffic is not periodic; and \textbf{G4}, the candidate keeps false positives low on a frozen benign set and keeps recall on a frozen attack set. An accepted step is bounded to $[\tau/\gamma,\tau\gamma]$ with $\gamma=1.30$ and is rolled back if alerts surge. In the live engine adaptation is off by default.
+When the change detector fires on a device class, a candidate threshold must pass four gates (Fig.~\ref{fig:guard}, Algorithm~\ref{alg:guard}): \textbf{G1}, the change persists over at least two windows; \textbf{G2}, at least 60\% of the devices in a class show it, and classes with fewer than three devices (the two cameras) are never eligible; \textbf{G3}, the shifted traffic is not periodic; and \textbf{G4}, against the current threshold, the candidate raises the false-positive rate on a frozen benign set by at most 0.02 and lowers recall on a frozen attack set by at most 0.08. An accepted step is bounded to $[\tau/\gamma,\tau\gamma]$ with $\gamma=1.30$ A rollback on a surge in alerts is implemented in the guard and unit-tested but is not yet called by the live engine, where adaptation is off by default.
 \begin{figure}[t]
 \centering\resizebox{0.92\columnwidth}{!}{\FigGuard}
 \caption{Decision flow of the four-gate drift guard.}\label{fig:guard}
@@ -202,20 +191,19 @@ When the change detector fires on a device class, a candidate threshold must pas
 \If{no change detected} reset persistence and quarantine; \Return \EndIf
 \State append window scores to quarantine $Q$
 \If{fewer than 2 consecutive windows} \Return wait \EndIf
-\If{fewer than $\max(2,\lceil 0.6\,|C|\rceil)$ devices shifted} \Return reject \EndIf
+\If{$|C|<3$ or fewer than $\max(2,\lceil 0.6\,|C|\rceil)$ devices shifted} \Return reject \EndIf
 \If{inter-arrival pattern is periodic} \Return reject \EndIf
 \State $\tau'\gets$ tail threshold estimated from $Q$
 \If{benign-set FPR or attack-set recall degrades} \Return reject \EndIf
 \State $\tau\gets\mathrm{clip}(\tau',\tau/1.30,\tau\cdot1.30)$
-\State monitor alert rate; roll back if it surges
 \end{algorithmic}
 \end{algorithm}
 
 \subsection{Beacon Tracker}
-Separately from per-flow scoring, a tracker records connection times per host pair and flags pairs with at least eight regularly spaced connections, using the coefficient of variation and a spectral peak test. It only raises alerts.
+Separately from per-flow scoring, a tracker records connection times per host pair and flags pairs with at least eight regularly spaced connections, using the coefficient of variation of the intervals (at most 0.35) and a spectral peak test (ratio 3.5). It only raises alerts.
 
 \section{Implementation}\label{sec:impl}
-The prototype has {{c_loc}} lines of kernel C and {{py_loc}} lines of Python. The quantized ONNX models occupy {{int8_k4_kb}}, {{int8_k8_kb}} and {{int8_k16_kb}}~KB at 4, 8 and 16 packets. The autoencoder layout is $d$--32--16--8--16--32--$d$. {{pytest_passed}} automated tests pass on the virtual machine, structure layouts in C and Python are checked against each other, and a Python model reproduces the kernel control flow on randomized traces. The testbed (Fig.~\ref{fig:testbed}) uses Linux network namespaces on one Ubuntu virtual machine (VirtualBox, kernel {{vm_kernel}}) with generic XDP on virtual interfaces.
+The quantized ONNX models occupy {{int8_k4_kb}}, {{int8_k8_kb}} and {{int8_k16_kb}}~KiB at 4, 8 and 16 packets. The autoencoder layout is $d$--32--16--8--16--32--$d$. The saved virtual-machine run recorded {{pytest_passed}} passing tests, structure layouts in C and Python are checked against each other, and a Python model reproduces the kernel control flow on randomized traces. The testbed (Fig.~\ref{fig:testbed}) uses Linux network namespaces on one Ubuntu virtual machine (VirtualBox, kernel {{vm_kernel}}) with generic XDP on virtual interfaces.
 \begin{figure}[t]
 \centering\resizebox{\columnwidth}{!}{\FigTestbed}
 \caption{Network-namespace testbed.}\label{fig:testbed}
@@ -223,7 +211,7 @@ The prototype has {{c_loc}} lines of kernel C and {{py_loc}} lines of Python. Th
 
 \section{Methodology}\label{sec:method}
 \subsection{Datasets and Splits}
-The experiment plan was committed to version control before the captures were downloaded or any test data was read, and each test-set read is logged. TQH-C2 Testbed~D~\cite{jeon2026tqhc2} contains 12 captures (four beacon intervals by three jitter levels) of {{tqh_raw_frames}} frames, giving {{tqh_total_flows}} flows: {{tqh_c2_flows}} Merlin C2 over HTTP/2--TLS and {{tqh_benign_flows}} benign. Splits are by capture with no overlap (Fig.~\ref{fig:pipe}, Table~\ref{tab:split}). Benign hardware captures of IoT-23~\cite{garcia2020iot23} (Philips Hue, Amazon Echo, Somfy lock; {{iot23_total_flows}} flows) test cross-domain behaviour.
+The experiment plan was committed to version control before the captures were downloaded or any test data was read, and each test-set read is logged. TQH-C2 Testbed~D~\cite{jeon2026tqhc2} contains 12 captures (four beacon intervals by three jitter levels) of {{tqh_raw_frames}} frames, giving {{tqh_total_flows}} flows: {{tqh_c2_flows}} Merlin C2 over HTTP/2--TLS and {{tqh_benign_flows}} benign. Splits are by capture with no overlap (Fig.~\ref{fig:pipe}, Table~\ref{tab:split}). Benign hardware captures of IoT-23~\cite{garcia2020iot23} (Philips Hue, Amazon Echo, Somfy lock; {{iot23_total_flows}} flows) test cross-domain behavior.
 \begin{figure*}[t]
 \centering\resizebox{0.92\textwidth}{!}{\FigPipeline}
 \caption{Data pipeline and capture-disjoint splits.}\label{fig:pipe}
@@ -243,11 +231,11 @@ Test & 4 & {{tqh_test_benign}} & {{tqh_test_c2}}\\
 \end{tabular}
 \end{table}
 \subsection{Baselines, Seeds and Uncertainty}
-Stochastic models run with five seeds (42--46). Baselines are Isolation Forest, One-Class SVM, packet-size statistics, the beacon tracker alone and a random scorer, on identical splits and features. False-positive uncertainty uses 1000 capture-level bootstrap resamples. ``Unseen'' means not present in training; it does not mean a software zero-day exploit.
+Stochastic models run with five seeds (42--46). Baselines are Isolation Forest, One-Class SVM, packet-size statistics, the beacon tracker alone and a random scorer, on identical splits and features. False-positive uncertainty uses 1000 capture-level bootstrap resamples. ``Zero-day'' in the title refers only to traffic absent from training; no software zero-day exploit was tested.
 
 \section{Results}\label{sec:results}
 \subsection{Early-Window Detection}
-Table~\ref{tab:main} and Fig.~\ref{fig:det} report detection on test flows that reach each checkpoint. At $k=4$ the autoencoder ranks well (AUROC {{ae_k4_auroc}}) but recalls only {{ae_k4_tpr1e2}} at the 1\% target; we hypothesize, but have not shown, that handshake sizes overlap the benign tail. At $k=8$ recall is {{ae_k8_tpr1e2}}. At the 1\% target a One-Class SVM recalls as much or more at every checkpoint. Quantization has little effect on AUROC.
+Table~\ref{tab:main} and Fig.~\ref{fig:det} report detection on test flows that reach each checkpoint. At $k=4$ the autoencoder ranks well (AUROC {{ae_k4_auroc}}) but recalls only {{ae_k4_tpr1e2}} at the 1\% target; a possible reason, which we did not test, is that handshake record sizes fall within the benign range. At $k=8$ recall is {{ae_k8_tpr1e2}}. At the 1\% target a One-Class SVM recalls as much or more at every checkpoint. Quantization has little effect on AUROC, although recall at the 0.1\% target differs markedly between the two precisions at $k=16$, where the threshold lies in the extreme tail.
 \begin{table*}[t]
 \caption{Offline Detection on TQH-C2 Test Captures (flows reaching checkpoint $k$)}\label{tab:main}
 \centering\scriptsize
@@ -265,7 +253,7 @@ Model & $k$ & AUROC & TPR@0.1\% & TPR@1\% & FPR achieved (1\% target) & IoT-23 F
 \end{figure*}
 
 \subsection{Progressive Checkpoints}
-Only {{c2_reach_k16_pct}}\% of C2 flows reach 16 payload packets, against {{c2_reach_k8_pct}}\% reaching eight, so a 16-packet check misses the rest. Table~\ref{tab:delay} and Fig.~\ref{fig:prog} show that progressive scoring recovers that loss, but a single 8-packet check performs about as well.
+Of the {{tqh_test_c2}} test C2 flows, {{test_reach_k8_pct}}\% reach eight payload packets and {{test_reach_k16_pct}}\% reach sixteen, so a 16-packet check never sees the rest. Table~\ref{tab:delay} and Fig.~\ref{fig:prog} show that progressive scoring recovers that loss, but a single 8-packet check performs about as well.
 \begin{table}[t]
 \caption{End-to-End Detection and Leakage (1\% target)}\label{tab:delay}
 \centering\scriptsize\setlength{\tabcolsep}{4pt}
@@ -306,14 +294,14 @@ One-Class SVM, $k{=}8$ & {{cmp_svm8_0}} & {{cmp_svm8_1}} & {{cmp_svm8_2}} & {{cm
 \end{figure}
 
 \subsection{Ablations}
-Removing the logarithmic gap scaling lowers 8-packet recall from {{abl_full_k8_tpr}} to {{abl_noiat_k8_tpr}}, and removing the mask lowers 4-packet AUROC from {{abl_full_k4_auroc}} to {{abl_nomask_k4_auroc}} (Fig.~\ref{fig:abl}). When the 16-packet model is applied to all flows, including shorter ones by masking, benign FPR rises to {{k16_all_fpr}} from {{ae_k16_fpr1e2}} on flows that reach 16 packets; a checkpoint model should therefore only score flows that reach its window.
+We compared three preprocessing and training configurations on all test flows (Fig.~\ref{fig:abl}), so these values differ from Table~\ref{tab:main}, which counts only flows reaching each checkpoint. The configuration without logarithmic gap normalization reached {{abl_noiat_k8_tpr}} 8-packet recall against {{abl_full_k8_tpr}}, and the one without masking reached {{abl_nomask_k4_auroc}} 4-packet AUROC against {{abl_full_k4_auroc}}. The configurations also differ in training population and stopping rule, so the differences cannot be attributed to a single factor. When the 16-packet model is applied to all flows, including shorter ones, benign FPR rises to {{k16_all_fpr}} from {{ae_k16_fpr1e2}} on flows that reach 16 packets; a checkpoint model should therefore score only flows that reach its window.
 \begin{figure}[t]
 \centering\includegraphics[width=\columnwidth]{g_ablation}
-\caption{Effect of the mask and of gap scaling (all flows, masked).}\label{fig:abl}
+\caption{Three preprocessing and training configurations, all test flows.}\label{fig:abl}
 \end{figure}
 
 \subsection{Threshold Calibration}
-Table~\ref{tab:cal} and Fig.~\ref{fig:cal} compare calibration rules at $k=16$. EVT and split-conformal thresholds follow the target down to about 0.1\%, while mean plus three standard deviations ignores it. Below $1/(n+1)={{conf_min_alpha}}$ the conformal guarantee is unavailable.
+Table~\ref{tab:cal} and Fig.~\ref{fig:cal} compare calibration rules at $k=16$. EVT and split-conformal thresholds follow the target down to about 0.1\%, while mean plus three standard deviations ignores it. With $n={{cal_n_k16}}$ eligible calibration flows, the conformal guarantee is unavailable below $1/(n+1)={{conf_min_alpha}}$.
 \begin{table}[t]
 \caption{Achieved Benign FPR at $k=16$}\label{tab:cal}
 \centering\footnotesize
@@ -331,7 +319,7 @@ Target & EVT & Split-conformal & Mean$+3\sigma$\\
 \end{figure}
 
 \subsection{Drift and Poisoning Replay}
-Offline replay of real score streams (Table~\ref{tab:drift}, Fig.~\ref{fig:drift}) shows that unguarded recalibration raises the threshold and loses canary recall, both under poisoning and under an abrupt shift to IoT-23 traffic. The guard rejected every such window. \emph{It also accepted no update in any offline scenario}, so it preserved detection but did not demonstrate adaptation to legitimate drift; on the IoT-23 shift its false-positive rate stays high. A coordinated compromise of most devices in a class satisfies G2 and then relies on G3, G4 and the step bound.
+Offline replay of real score streams (Table~\ref{tab:drift}, Fig.~\ref{fig:drift}) shows that unguarded recalibration raises the threshold and loses canary recall, both under poisoning and under an abrupt shift to IoT-23 traffic. \emph{The guarded rule accepted no update in any of the three scenarios}. It therefore preserved canary recall but did not adapt to the legitimate shift, where its benign false-positive rate equals that of a static threshold. Scenario labels follow the project's scenario list; S1, S3 and S4 are the ones replayed on real scores. Benign scores come from captures, while poisoned scores and device assignments are constructed. A coordinated compromise of most devices in a class satisfies G2 and then relies on G3, G4 and the step bound.
 \begin{table}[t]
 \caption{Drift and Poisoning Replay}\label{tab:drift}
 \centering\scriptsize\setlength{\tabcolsep}{3pt}
@@ -345,25 +333,25 @@ Scenario & Method & Final $\tau$ & Canary recall & Benign FPR\\
 \end{table}
 \begin{figure}[t]
 \centering\includegraphics[width=\columnwidth]{g_drift}
-\caption{Threshold, canary recall and benign FPR after each scenario.}\label{fig:drift}
+\caption{Final threshold and mean post-shift canary recall and benign FPR.}\label{fig:drift}
 \end{figure}
 
 \subsection{Beacon Tracker}
-On the test captures the tracker flags {{trk_test_c2_flagged}} of {{trk_test_c2_elig}} eligible C2 host pairs with {{trk_test_ben_flagged}} of {{trk_test_ben_elig}} benign false positives, but flags {{trk_iot_ben_flagged}} of {{trk_iot_ben_elig}} periodic benign pairs in IoT-23. Captures of about one hour hold too few beacons at 1800~s or more. The simulated analysis of Fig.~\ref{fig:trk}, which assumes enough observation time, shows recall collapsing as jitter grows.
+On the test captures the tracker flags {{trk_test_c2_flagged}} of {{trk_test_c2_elig}} eligible C2 host pairs with {{trk_test_ben_flagged}} of {{trk_test_ben_elig}} benign false positives, but flags {{trk_iot_ben_flagged}} of {{trk_iot_ben_elig}} periodic benign pairs in IoT-23. Captures of about one hour hold too few beacons at 1800~s or more. In a separate simulation with enough observation time (Fig.~\ref{fig:trk}), recall collapses as jitter grows.
 \begin{figure}[t]
 \centering\includegraphics[width=\columnwidth]{g_tracker}
-\caption{Simulated tracker recall against jitter.}\label{fig:trk}
+\caption{Fraction of simulated beacon sequences flagged, by interval and jitter.}\label{fig:trk}
 \end{figure}
 
 \subsection{White-Box Evasion}
-With a bounded query budget, padding and timing changes did not push a stationary exfiltration flow below all three checkpoint thresholds (Fig.~\ref{fig:eva}). The search is offline, on the models only, and limited in budget and perturbation types; it is not evidence that evasion is impossible.
+With a bounded query budget, padding and timing changes did not push a stationary exfiltration flow below all three checkpoint thresholds: the largest score-to-threshold ratio stayed above one at every tested upload rate (Fig.~\ref{fig:eva}). Overhead counts all bytes in both directions relative to useful upload bytes. The search is offline, on the models only, and limited in budget and perturbation types; it is not evidence that evasion is impossible.
 \begin{figure}[t]
 \centering\includegraphics[width=\columnwidth]{g_evasion}
-\caption{White-box evasion: detection probability and bandwidth overhead.}\label{fig:eva}
+\caption{White-box evasion: score relative to threshold, and byte overhead.}\label{fig:eva}
 \end{figure}
 
 \subsection{Linux Testbed}
-\textbf{Timing equivalence.} Kernel and capture-derived features were compared on {{s6_events}} checkpoint events from {{s6_flows}} flows in one run. Sizes and directions matched exactly. Table~\ref{tab:s6} shows that the pre-registered test \emph{fails}. The largest differences are in the first gap of client-to-server packets, which the kernel records as nearly simultaneous and the capture records further apart; the cause is not established. Fig.~\ref{fig:s6} shows the gap error by position.
+\textbf{Timing equivalence.} Kernel and capture-derived features were compared on {{s6_events}} checkpoint events from {{s6_flows}} flows in one run. Sizes and directions matched exactly. Table~\ref{tab:s6} shows that the pre-registered test \emph{fails}. Two kinds of error should be kept apart. The largest normalized feature difference is in the first client-to-server gap, which the kernel records as almost zero and the capture as much longer. The largest absolute timing error, {{s6_max_us}}~$\mu$s, is at gap {{s6_max_pos}}. The cause of neither is established (Fig.~\ref{fig:s6}).
 \begin{table}[t]
 \caption{Pre-Registered Kernel-Versus-Capture Equivalence}\label{tab:s6}
 \centering\footnotesize
@@ -381,7 +369,7 @@ Max. feature difference & {{s6_maxdiff}} & $<0.05$ & \textbf{fail}\\
 \end{table}
 \begin{figure}[t]
 \centering\includegraphics[width=\columnwidth]{g_equivalence}
-\caption{Kernel--capture gap difference by position.}\label{fig:s6}
+\caption{Absolute kernel--capture gap difference by position.}\label{fig:s6}
 \end{figure}
 
 \textbf{Live poisoning demonstration.} This exploratory run used enforce mode at the looser target: one host sent known C2 flows, then many more, then the first ones again (Table~\ref{tab:demo}). Unguarded recalibration raised the 8-packet threshold until the repeated flows passed; the guard refused each update at G2. One run with one attacking host and a few probe flows illustrates the mechanism and is not a detection rate.
@@ -398,28 +386,48 @@ Guarded & {{demo_guarded_before}} & {{demo_guarded_poison}} & {{demo_guarded_aft
 \end{tabular}
 \end{table}
 
-\textbf{Resources.} By calculation the kernel maps need {{bpf_mem_4096_mib}}~MiB for 4096 flows. Median single-flow inference on a Windows laptop, not an embedded target, is {{win_int8_k4_p50_us}}, {{win_int8_k8_p50_us}} and {{win_int8_k16_p50_us}}~$\mu$s at the three checkpoints. In an earlier single run, iperf3 throughput fell from {{vm_tput_detached_mbps}} to {{vm_tput_attached_mbps}}~Mbit/s with the program attached, and a 256~MB profile could not start the engine. That run used a placeholder scorer, so its detection and latency figures are withdrawn. The full pre-registered live detection test has not been run.
+\textbf{Replay of held-out flows.} We replayed {{live_per_class}} C2 and {{live_per_class}} benign held-out TQH-C2 flows through the live path, three times in observe mode, with models and thresholds frozen beforehand (Table~\ref{tab:live}). The pre-specified criterion for reproducing the offline result, at least 95\% agreement in every repetition, was met. The criterion for calling detection working, recall of at least {{live_recall_bar}}\% and false positives of at most 5\% at the stricter threshold, was not met; offline scoring of the same flows gives similar recall, so the shortfall comes from the model and threshold rather than the live path. In one enforce-mode pass, {{live_completed}} of {{live_flows}} transfers ran to completion.
+\begin{table}[t]
+\caption{Live Replay of Held-Out Flows (range over three repetitions)}\label{tab:live}
+\centering\footnotesize\setlength{\tabcolsep}{4pt}
+\begin{tabular}{lcc}
+\toprule
+Measure & Target 0.1\% & Target 1\%\\
+\midrule
+Live C2 recall (\%) & {{live_recall_1e3}} & {{live_recall_1e2}}\\
+Offline C2 recall, same flows (\%) & {{off_recall_1e3}} & {{off_recall_1e2}}\\
+Live benign FPR (\%) & {{live_fpr_1e3}} & {{live_fpr_1e2}}\\
+Live/offline agreement (\%) & {{live_agree_1e3}} & {{live_agree_1e2}}\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\textbf{Traffic from the testbed itself.} The result does not carry over to the testbed's own traffic. On the benign fleet the models flagged {{live_l1_fpr_1e3}}\% of flows at the stricter threshold, and the periodicity tracker raised {{live_tier2}} alerts per run. Scripted attacks were also flagged, but with benign traffic flagged at this rate that is not evidence of detection; flood and brute-force flows were in fact flagged far less often ({{live_a1}}\% and {{live_a5}}\%) than benign ones. No local recalibration had been applied. The source-rate limiter, which needs no model, dropped flood packets while {{live_bystander}} bystander connections succeeded. The tracker alerted on the slow beacon in all three runs, to be read against its alerts on benign traffic.
+
+\textbf{Resources.} By calculation the kernel maps need {{bpf_mem_4096_mib}}~MiB for 4096 flows. Median single-flow inference on a Windows laptop, not an embedded target, is {{win_int8_k4_p50_us}}, {{win_int8_k8_p50_us}} and {{win_int8_k16_p50_us}}~$\mu$s at the three checkpoints. The live throughput comparison did not complete, so we report none.
 
 \section{Discussion}\label{sec:discussion}
-\textbf{Where early checkpoints help.} The gain over a late check comes from short C2 flows; the data do not show that three checkpoints beat one well-chosen checkpoint.
-\textbf{Transfer needs local calibration.} Models calibrated on TQH-C2 flag {{ae_k16_iot_fpr}} of IoT-23 benign flows at 16 packets; that data is {{iot23_udp_pct}}\% UDP, unlike the training traffic.
-\textbf{Simple baselines are strong.} On this single framework a One-Class SVM is competitive, so the contribution lies in the inline design and the update guard rather than in the classifier.
-\textbf{The guard is cautious.} It blocked the poisoning tested but did not adapt, which leaves the recalibration of a new site to an operator.
+The advantage of early checkpoints over a late one comes from short connections: C2 flows that end before the sixteenth payload packet cannot be caught by a 16-packet check at all. The data do not show that three checkpoints are better than one well-chosen checkpoint. At the 1\% target, progressive scoring had fewer benign false positives and slightly lower recall than a single check at eight packets, and in the post hoc comparison it led only at the strictest false-positive limit.
+
+The classifier is not the strong part of the design. A One-Class SVM is competitive on this single framework. Calibration is the weak part: models calibrated on TQH-C2 flag {{ae_k16_iot_fpr}} of eligible IoT-23 benign flows at 16 packets, a mix that is {{iot23_udp_pct}}\% UDP, and they behave the same way on the testbed's own traffic. Benign-only training removes the need for attack labels but not the need for benign data from the site being protected.
+
+The guard shows the matching trade-off. It stopped the tested poisoning from moving the threshold, yet in the scenarios where an update was legitimate it did not make one. Recalibrating a new site therefore remains an operator's task.
 
 \section{Limitations and Future Work}\label{sec:limits}
-\begin{itemize}
-\item One C2 framework with scripted traffic, so scores partly reflect differences between two software stacks; three benign IoT devices; four test captures make bootstrap intervals coarse.
-\item Timing equivalence fails; live detection rates are unmeasured; offline scoring ignores how TCP reacts to drops.
-\item No embedded device was measured; concurrent updates of one flow on several CPUs are unprotected under generic XDP.
-\item Traffic before the fourth payload packet leaks; a benign prefix followed by a change after packet 16 evades; IPv6 and QUIC are not tracked.
-\end{itemize}
-Next steps are the pre-registered live tests, site recalibration, the cause of the timing mismatch and a CO-RE port to an ARM64 gateway.
+The evaluation covers one C2 framework with scripted traffic, so scores may partly reflect differences between two software stacks. Only three benign IoT devices form the transfer set, and four test captures make bootstrap intervals coarse. The equal-false-positive comparison was made after the results were known.
+
+The testbed is a single virtual machine with generic XDP on virtual interfaces. Kernel-to-capture timing equivalence fails, the live throughput comparison is incomplete, and no embedded device or memory footprint of the engine under constraint has been measured. Concurrent updates of one flow on several CPUs are unprotected.
+
+Packets up to the triggering checkpoint are always forwarded. A benign prefix followed by a change after packet 16 evades per-flow scoring, and IPv6 and QUIC are not tracked. Next steps are site calibration evaluated on a separate run, a drift experiment in which a legitimate change should be accepted, a controlled ablation, a second C2 family and measurement on an ARM64 gateway.
 
 \section{Conclusion}\label{sec:conclusion}
-We built a two-tier prototype that decides on encrypted flows after a few packets using benign-only models, with a guard on threshold updates. Offline it detects most C2 flows of one framework within eight packets, but simple alternatives match it at most operating points, it needs recalibration on a different traffic mix and the guard has not been shown to adapt. The kernel path runs in a virtual machine; timing equivalence, live detection rates and embedded measurements remain open.
+Scoring encrypted flows at successive early packet counts recovers connections that a late check never sees, and the live kernel path in our prototype reproduces the offline decisions closely. The evidence does not show that three checkpoints outperform a single check at eight packets, or that the autoencoder outperforms simpler one-class models. The prototype also cannot yet be deployed as it stands: without local calibration it flags the testbed's own benign traffic, its guard has not been shown to accept legitimate change, and its timing does not match the capture within the pre-specified bound.
 
 \section*{Ethics and Reproducibility}
-Only public datasets under their published licences were used, and models read no payload content. Attack traffic was replayed only inside an isolated testbed. Code, seeds, checksums, pre-registered plans, the test-access log, exported models and the scripts that generate every graph here are in the project repository.
+Only public datasets under their published licenses were used, and models read no payload content. Attack traffic was replayed only inside an isolated testbed. Code, seeds, checksums, pre-registered plans, the test-access log, exported models and the scripts that generate the graphs are in the project repository.
+
+\section*{Acknowledgment}
+The authors used AI systems (Claude by Anthropic, and ChatGPT by OpenAI for editorial review) to help write code, draft and edit the text of all sections, and generate the scripts for diagrams and graphs. The authors are responsible for the content.
 
 \bibliographystyle{IEEEtran}
 \bibliography{references}
