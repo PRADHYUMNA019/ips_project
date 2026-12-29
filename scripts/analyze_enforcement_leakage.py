@@ -1,0 +1,122 @@
+#!/usr/bin/env python3
+"""Delivered and stopped bytes for one scripts/run_enforcement_leakage.py run (docs/PREREG_ENFORCEMENT.md)."""
+
+from __future__ import annotations
+
+import argparse
+import json
+import sys
+from pathlib import Path
+
+REPO = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(REPO))
+
+from ips.eval.linux_pack import load_jsonl, percentile  # noqa: E402
+from ips.eval.live_detection import ATTACKER_IP  # noqa: E402
+from traffic.replay_flows import load_profiles, select_profiles  # noqa: E402
+
+PASSES = {"control": 20000, "rep1": 22000, "rep2": 24000, "rep3": 26000}
+CONTROL_MIN = 0.95
+
+
+def after_split(profile: dict, k: int, server_rx: int, client_rx: int) -> tuple[int, int]:
+    """(bytes in packets after packet k, how many of them arrived). TCP delivers each direction in order."""
+    after = got = 0
+    for side, rx in ((0, server_rx), (1, client_rx)):  # side 0 sends, the server receives
+        before = sum(s for s, d in zip(profile["sizes"][:k], profile["dirs"][:k]) if d == side)
+        rest = sum(s for s, d in zip(profile["sizes"][k:], profile["dirs"][k:]) if d == side)
+        after += rest
+        got += min(rest, max(0, rx - before))
+    return after, got
+
+
+def analyse_pass(profiles: list[dict], server_rx: dict[int, int], client_rx: dict[int, int], decisions: list[dict], base: int) -> dict:
+    drops: dict[int, dict] = {}
+    for dec in decisions:
+        port = dec.get("initiator_port")
+        if dec.get("verdict_written") == "DROP" and dec.get("initiator_ip") == ATTACKER_IP and port is not None:
+            idx = int(port) - base
+            if idx not in drops or dec["checkpoint_n"] < drops[idx]["checkpoint_n"]:
+                drops[idx] = dec
+
+    out = {}
+    for label, cls in (("c2", 1), ("benign", 0)):
+        group = [p for p in profiles if p["is_attack"] == cls]
+        total = delivered = after = after_got = with_rest = leaked = full = 0
+        verdict_ms, next_gap_ms, by_k = [], [], {}
+        for p in group:
+            i = p["idx"]
+            size = sum(p["sizes"])
+            got = server_rx.get(i, 0) + client_rx.get(i, 0)
+            total += size
+            delivered += min(size, got)
+            full += got >= size
+            if i not in drops:
+                continue
+            k = int(drops[i]["checkpoint_n"])
+            by_k[str(k)] = by_k.get(str(k), 0) + 1
+            rest, rest_got = after_split(p, k, server_rx.get(i, 0), client_rx.get(i, 0))
+            after += rest
+            after_got += rest_got
+            with_rest += rest > 0
+            leaked += rest_got > 0
+            if drops[i].get("kernel_to_verdict_ms") is not None:
+                verdict_ms.append(float(drops[i]["kernel_to_verdict_ms"]))
+            if len(p["sizes"]) > k:
+                next_gap_ms.append(float(p["gaps_ms"][k - 1]))
+        out[label] = {
+            "flows": len(group),
+            "flows_fully_delivered": full,
+            "bytes_total": total,
+            "bytes_delivered": delivered,
+            "delivered_share": delivered / total if total else None,
+            "flows_dropped": sum(by_k.values()),
+            "dropped_at_checkpoint": dict(sorted(by_k.items())),
+            "dropped_flows_with_packets_left": with_rest,
+            "of_those_leaked": leaked,
+            "after_bytes": after,
+            "after_delivered": after_got,
+            "stopped_share": 1 - after_got / after if after else None,
+            "kernel_to_verdict_ms_p50": percentile(verdict_ms, 50) if verdict_ms else None,
+            "kernel_to_verdict_ms_p95": percentile(verdict_ms, 95) if verdict_ms else None,
+            "next_gap_ms_p50": percentile(next_gap_ms, 50) if next_gap_ms else None,
+        }
+    return out
+
+
+def main() -> int:
+    ap = argparse.ArgumentParser(description=__doc__)
+    ap.add_argument("run", type=Path)
+    ap.add_argument("--profiles", default=str(REPO / "results" / "replay" / "profiles.json"))
+    args = ap.parse_args()
+    manifest = json.loads((args.run / "manifest.json").read_text(encoding="utf-8"))
+    profiles = select_profiles(load_profiles(args.profiles), manifest.get("limit", 0))
+
+    result = {"evidence": "SMOKE (limited run)" if manifest.get("limit") else "live testbed run", "passes": {}}
+    for name, base in PASSES.items():
+        client_path = args.run / f"{name}_client.json"
+        if not client_path.exists():
+            continue
+        client = json.loads(client_path.read_text(encoding="utf-8"))
+        client_rx = {f["idx"]: f.get("rx_bytes", 0) for f in client["flows"]}
+        server_rx = {r["idx"]: r["rx_bytes"] for r in load_jsonl(args.run / f"{name}_server_rx.jsonl") if r["event"] == "end"}
+        result["passes"][name] = analyse_pass(profiles, server_rx, client_rx, load_jsonl(args.run / f"{name}_telemetry.jsonl"), base)
+
+    control = result["passes"].get("control")
+    share = None
+    if control:
+        share = sum(control[c]["flows_fully_delivered"] for c in control) / max(1, sum(control[c]["flows"] for c in control))
+    result["control_full_share"] = share
+    result["valid"] = share is not None and share >= CONTROL_MIN and manifest.get("status") == "PASS"
+    (args.run / "enforcement_summary.json").write_text(json.dumps(result, indent=2) + "\n", encoding="utf-8")
+
+    print(f"[*] {result['evidence']}; control delivered fully: {share}; valid: {result['valid']}")
+    for name, classes in result["passes"].items():
+        for label, r in classes.items():
+            print(f"    {name} {label}: delivered {r['bytes_delivered']}/{r['bytes_total']} bytes, "
+                  f"dropped {r['flows_dropped']} flows, after-drop bytes {r['after_bytes']} of which arrived {r['after_delivered']}")  # fmt: skip
+    return 0 if result["valid"] else 1
+
+
+if __name__ == "__main__":
+    sys.exit(main())

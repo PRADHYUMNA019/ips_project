@@ -1,0 +1,40 @@
+# Enforcement leakage: how much gets through before a drop takes effect
+
+Fixed before the first run. Changes after that are listed at the end with their reason.
+
+## Question
+
+In enforce mode, what share of a flow's payload bytes reaches the other side, and how much of it is lost to
+the delay between the checkpoint and the DROP entry?
+
+## What was already known (REAL run 20261228T071649Z, not part of this test)
+
+148 of 397 replayed flows got a DROP verdict and 81 of them still completed. Every one of those 81 had no
+packet left to send, because the replay cut each flow at the last checkpoint it reached. So that run could not
+measure what a drop prevents.
+
+## Setup
+
+* Flows: the same `results/replay/profiles.json` (200 C2 and 200 benign from the TQH-C2 D test split).
+* Every recorded packet is sent (`--full-window`). Models, thresholds and eBPF code are unchanged.
+* One observe pass (control), then 3 enforce passes, with the engine's default thresholds.
+* The receiving application on each side counts the payload bytes it gets. The engine stays attached until
+  every server connection has ended, so late retransmissions cannot slip through.
+
+## Measures (C2 and benign reported separately, each pass on its own)
+
+1. `delivered_share`: bytes received / bytes in the profiles.
+2. For flows with a DROP at checkpoint k: `after_bytes`, the profile bytes in packets after packet k, and
+   `after_delivered`, the part of them that still arrived. `stopped_share` = 1 - after_delivered / after_bytes.
+3. Number of dropped flows with at least one packet left, and how many of those leaked at least one byte.
+4. Kernel-to-verdict time of the DROP decisions, next to the recorded gap before packet k+1.
+
+## Validity gate
+
+The control pass must deliver every byte on at least 95 % of flows. Otherwise the run is not used.
+
+## Limits, stated in advance
+
+The dataset keeps only the first 16 packets of a flow. Nothing here says what happens after packet 16; a flow
+dropped at checkpoint 16 therefore has nothing left to stop. Delivered bytes are payload bytes in a virtual
+testbed. There is no pass or fail threshold: this is a measurement.

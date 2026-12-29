@@ -77,9 +77,9 @@ def select_profiles(profiles: list[dict], limit: int) -> list[dict]:
     return sorted(chosen, key=lambda p: p["idx"])
 
 
-def longest_first(profiles: list[dict]) -> list[dict]:
+def longest_first(profiles: list[dict], full_window: bool = False) -> list[dict]:
     """Start long flows first so the run does not end with one worker finishing a long flow alone."""
-    return sorted(profiles, key=lambda p: (-sum(to_send(p)["gaps_ms"]), p["idx"]))
+    return sorted(profiles, key=lambda p: (-sum((p if full_window else to_send(p))["gaps_ms"]), p["idx"]))
 
 
 def scheduled_seconds(durations: list[float], workers: int = 4) -> float:
@@ -91,16 +91,19 @@ def scheduled_seconds(durations: list[float], workers: int = 4) -> float:
     return max(busy)
 
 
-def recv_exact(sock: socket.socket, n: int) -> None:
+def recv_exact(sock: socket.socket, n: int, got: list[int] | None = None) -> None:
+    """Read n bytes. got[0] grows with every chunk, so a transfer that is cut off is still counted."""
     left = n
     while left > 0:
         chunk = sock.recv(left)
         if not chunk:
             raise ConnectionError("peer closed early")
         left -= len(chunk)
+        if got is not None:
+            got[0] += len(chunk)
 
 
-def run_side(sock: socket.socket, profile: dict, side: int) -> int:
+def run_side(sock: socket.socket, profile: dict, side: int, got: list[int] | None = None) -> int:
     """Play one side of a profile (0 = client/LAN, 1 = server/WAN). Returns packets completed."""
     done = 0
     for i, (size, direction) in enumerate(zip(profile["sizes"], profile["dirs"])):
@@ -111,7 +114,7 @@ def run_side(sock: socket.socket, profile: dict, side: int) -> int:
             sock.sendall(bytes(size))
         else:
             sock.settimeout(gap_s + SLACK_S)
-            recv_exact(sock, size)
+            recv_exact(sock, size, got)
         done += 1
     return done
 
@@ -126,7 +129,10 @@ def finish(sock: socket.socket) -> None:
         pass
 
 
-def serve(profiles: list[dict], host: str, port: int, base_port: int, ready_file: str | None) -> None:
+def serve(
+    profiles: list[dict], host: str, port: int, base_port: int, ready_file: str | None,
+    rx_log: str | None = None, full_window: bool = False,
+) -> None:  # fmt: skip
     srv = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
     srv.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
     srv.bind((host, port))
@@ -135,26 +141,37 @@ def serve(profiles: list[dict], host: str, port: int, base_port: int, ready_file
         with open(ready_file, "w", encoding="utf-8") as f:
             f.write("ready\n")
 
+    lock = threading.Lock()
+
+    def note(record: dict) -> None:
+        if rx_log:
+            with lock, open(rx_log, "a", encoding="utf-8") as f:
+                f.write(json.dumps(record) + "\n")
+
     def handle(conn: socket.socket, peer_port: int) -> None:
         idx = peer_port - base_port
         with conn:
             if not 0 <= idx < len(profiles):
                 return
             conn.setsockopt(socket.IPPROTO_TCP, socket.TCP_NODELAY, 1)
+            got = [0]
+            note({"idx": idx, "event": "start"})
             try:
-                run_side(conn, to_send(profiles[idx]), 1)
+                run_side(conn, profiles[idx] if full_window else to_send(profiles[idx]), 1, got)
                 finish(conn)
             except OSError:
                 pass
+            note({"idx": idx, "event": "end", "rx_bytes": got[0]})
 
     while True:
         conn, addr = srv.accept()
         threading.Thread(target=handle, args=(conn, addr[1]), daemon=True).start()
 
 
-def play_one(profile: dict, target: str, port: int, base_port: int) -> dict:
+def play_one(profile: dict, target: str, port: int, base_port: int, full_window: bool = False) -> dict:
     sport = base_port + profile["idx"]
     result = {"idx": profile["idx"], "sport": sport, "completed": False, "error": "", "seconds": 0.0, "close_s": 0.0}
+    got = [0]
     started = time.monotonic()
     sock = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
     try:
@@ -163,7 +180,7 @@ def play_one(profile: dict, target: str, port: int, base_port: int) -> dict:
         sock.bind(("", sport))
         sock.settimeout(SLACK_S)
         sock.connect((target, port))
-        run_side(sock, to_send(profile), 0)
+        run_side(sock, profile if full_window else to_send(profile), 0, got)
         result["completed"] = True
         closing = time.monotonic()
         finish(sock)
@@ -172,6 +189,7 @@ def play_one(profile: dict, target: str, port: int, base_port: int) -> dict:
         result["error"] = f"{type(exc).__name__}: {exc}"
     finally:
         sock.close()
+        result["rx_bytes"] = got[0]
         result["seconds"] = round(time.monotonic() - started, 3)
     return result
 
@@ -207,12 +225,14 @@ def main() -> int:
     ap.add_argument("--ids", help="client: only flows with START <= idx < END, written as START:END")
     ap.add_argument("--out", help="client/probe results JSON")
     ap.add_argument("--ready-file")
+    ap.add_argument("--full-window", action="store_true", help="send every recorded packet, not only up to a checkpoint")
+    ap.add_argument("--rx-log", help="server: append the payload bytes received on each connection")
     ap.add_argument("--slack", type=float, default=SLACK_S, help="socket wait beyond the recorded gap (demo only)")
     args = ap.parse_args()
     globals()["SLACK_S"] = args.slack
 
     if args.role == "server":
-        serve(load_profiles(args.profiles), "0.0.0.0", args.port, args.base_port, args.ready_file)
+        serve(load_profiles(args.profiles), "0.0.0.0", args.port, args.base_port, args.ready_file, args.rx_log, args.full_window)
         return 0
 
     assert_isolated_target(args.target)
@@ -223,12 +243,12 @@ def main() -> int:
         if args.ids:
             start, end = (int(x) for x in args.ids.split(":"))
             selected = [p for p in selected if start <= p["idx"] < end]
-        profiles = longest_first(selected)
+        profiles = longest_first(selected, args.full_window)
         pacer = Pacer(MAX_NEW_PER_S)
 
         def paced(profile: dict) -> dict:
             pacer.wait()
-            return play_one(profile, args.target, args.port, args.base_port)
+            return play_one(profile, args.target, args.port, args.base_port, args.full_window)
 
         with ThreadPoolExecutor(max_workers=max(1, min(16, args.concurrency))) as pool:
             results = list(pool.map(paced, profiles))

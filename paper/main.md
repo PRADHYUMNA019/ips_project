@@ -112,7 +112,7 @@ When a change detector fires on a device class, a candidate threshold must pass 
 
 ## 6. Implementation and Verification
 
-The prototype has `572` lines of kernel C and `15,596` lines of Python. The quantized ONNX models occupy `12.43`, `13.23` and `14.82` KB at 4, 8 and 16 packets. We separate three kinds of evidence:
+The prototype has `572` lines of kernel C and `15,646` lines of Python. The quantized ONNX models occupy `12.43`, `13.23` and `14.82` KB at 4, 8 and 16 packets. We separate three kinds of evidence:
 
 - **Code tests**: `220` automated tests pass on the virtual machine.
 - **Static kernel checks**: the C compiles to eBPF without warnings, structure layouts match the Python definitions and a Python model reproduces the control flow on randomized traces.
