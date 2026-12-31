@@ -43,3 +43,6 @@ testbed. There is no pass or fail threshold: this is a measurement.
 
 * 2026-12-30, before any result was available: the summary also reports the two directions separately and counts
   dropped flows that stayed open longer than the 60 s DROP entry. Measures and data are unchanged.
+* 2026-12-30, before any result was available: the validity gate is stricter. A run is used only if all four
+  passes exist, every selected flow has a client record, every server connection that started also ended, each
+  enforce pass has at least one engine decision, and no `ERROR.txt` was written.

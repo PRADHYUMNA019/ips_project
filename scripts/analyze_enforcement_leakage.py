@@ -31,6 +31,26 @@ def after_split(profile: dict, k: int, server_rx: int, client_rx: int) -> tuple[
     return after, got
 
 
+def completeness_problems(run: Path, name: str, expected: set[int]) -> list[str]:
+    """Reasons why a pass is not complete. An empty list means every flow is accounted for."""
+    files = [run / f"{name}_client.json", run / f"{name}_server_rx.jsonl", run / f"{name}_telemetry.jsonl"]
+    missing = [f.name for f in files if not f.exists()]
+    if missing:
+        return [f"{name}: missing {', '.join(missing)}"]
+    client = [f["idx"] for f in json.loads(files[0].read_text(encoding="utf-8"))["flows"]]
+    server = load_jsonl(files[1])
+    started = [r["idx"] for r in server if r["event"] == "start"]
+    ended = [r["idx"] for r in server if r["event"] == "end"]
+    problems = []
+    if len(client) != len(set(client)) or set(client) != expected:
+        problems.append(f"{name}: client has {len(set(client))} of {len(expected)} selected flows")
+    if sorted(started) != sorted(ended):
+        problems.append(f"{name}: {len(started)} server connections started, {len(ended)} ended")
+    if name != "control" and not load_jsonl(files[2]):
+        problems.append(f"{name}: the engine recorded no decision")
+    return problems
+
+
 def analyse_pass(
     profiles: list[dict], server_rx: dict[int, int], client_rx: dict[int, int], decisions: list[dict], base: int,
     seconds: dict[int, float] | None = None,
@@ -107,9 +127,16 @@ def main() -> int:
     profiles = select_profiles(load_profiles(args.profiles), manifest.get("limit", 0))
 
     result = {"evidence": "SMOKE (limited run)" if manifest.get("limit") else "live testbed run", "passes": {}}
+    problems = []
+    if (args.run / "ERROR.txt").exists():
+        problems.append("the run wrote ERROR.txt")
     for name, base in PASSES.items():
+        found = completeness_problems(args.run, name, {p["idx"] for p in profiles})
+        problems += found
         client_path = args.run / f"{name}_client.json"
-        if not client_path.exists():
+        if not client_path.exists() or not (args.run / f"{name}_server_rx.jsonl").exists():
+            continue
+        if not (args.run / f"{name}_telemetry.jsonl").exists():
             continue
         client = json.loads(client_path.read_text(encoding="utf-8"))
         client_rx = {f["idx"]: f.get("rx_bytes", 0) for f in client["flows"]}
@@ -128,10 +155,13 @@ def main() -> int:
     if control:
         share = sum(control[c]["flows_fully_delivered"] for c in control) / max(1, sum(control[c]["flows"] for c in control))
     result["control_full_share"] = share
-    result["valid"] = share is not None and share >= CONTROL_MIN and manifest.get("status") == "PASS"
+    result["completeness_problems"] = problems
+    result["valid"] = share is not None and share >= CONTROL_MIN and manifest.get("status") == "PASS" and not problems
     (args.run / "enforcement_summary.json").write_text(json.dumps(result, indent=2) + "\n", encoding="utf-8")
 
     print(f"[*] {result['evidence']}; control delivered fully: {share}; valid: {result['valid']}")
+    for problem in problems:
+        print(f"    INCOMPLETE: {problem}")
     for name, classes in result["passes"].items():
         for label, r in classes.items():
             print(f"    {name} {label}: delivered {r['bytes_delivered']}/{r['bytes_total']} bytes, "

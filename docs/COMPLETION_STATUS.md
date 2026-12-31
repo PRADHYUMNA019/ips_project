@@ -1,5 +1,7 @@
 # Transparent Project Completion Rubric & Status (`docs/COMPLETION_STATUS.md`)
 
+> **Historical document.** Parts of it are out of date (it predates the Linux VM runs). Current status: [TRACKER_STATUS.md](TRACKER_STATUS.md); current novelty position: [NOVELTY_VERDICT.md](NOVELTY_VERDICT.md).
+
 > **Honesty & Calibration Notice (`Prompt 13 E2`, `Rules R1–R8`)**:
 > Completion climbed from **`58.5%`** (`p11-linux-fixes`) to **`67.97%`** (`p13-complete` after Prompt 14 fixes, auditable range **`65–72%`**; corrected `76.00%` header typo to match exact table sum below) strictly because every **Windows-side offline, Track B, static-audit, packaging, paper/report/slides, and VM-ingestion** commitment landed with verified evidence — **NOT** by rounding up live Linux work. **End-to-end live Linux ML detection, attacks `A1–A5`, `iperf3` throughput, and cgroup `S/M/L` measurements remain `0%` (`NEEDS-LINUX`).**
 

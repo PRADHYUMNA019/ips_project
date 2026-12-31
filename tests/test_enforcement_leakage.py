@@ -97,3 +97,20 @@ def test_orchestration_with_real_replay_processes_and_no_testbed(tmp_path):
     client = json.loads((tmp_path / "control_client.json").read_text())
     server = [json.loads(line) for line in (tmp_path / "control_server_rx.jsonl").read_text().splitlines()]
     assert sum(f["rx_bytes"] for f in client["flows"]) + sum(r.get("rx_bytes", 0) for r in server) == 2 * 1110
+
+
+def test_incomplete_pass_is_reported(tmp_path):
+    from analyze_enforcement_leakage import completeness_problems
+
+    def write(client_ids, events):
+        (tmp_path / "rep1_client.json").write_text(json.dumps({"flows": [{"idx": i} for i in client_ids]}))
+        (tmp_path / "rep1_server_rx.jsonl").write_text("".join(json.dumps({"idx": i, "event": e}) + "\n" for i, e in events))
+        (tmp_path / "rep1_telemetry.jsonl").write_text(json.dumps({"verdict_written": "DROP"}) + "\n")
+
+    assert completeness_problems(tmp_path, "rep1", {0, 1})[0].startswith("rep1: missing")
+    write([0, 1], [(0, "start"), (0, "end"), (1, "start"), (1, "end")])
+    assert completeness_problems(tmp_path, "rep1", {0, 1}) == []
+    write([0], [(0, "start")])
+    assert len(completeness_problems(tmp_path, "rep1", {0, 1})) == 2
+    (tmp_path / "rep1_telemetry.jsonl").write_text("")
+    assert len(completeness_problems(tmp_path, "rep1", {0, 1})) == 3

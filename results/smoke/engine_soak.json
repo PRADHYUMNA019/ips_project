@@ -1,0 +1,35 @@
+{
+  "evidence": "SMOKE (mock backend, this machine only)",
+  "machine": "Linux x86_64, 2 CPUs, Python 3.13.18",
+  "events": 90000,
+  "startup_seconds": 0.043,
+  "marks": [
+    {
+      "events": 30000,
+      "python_heap_bytes": 31245548
+    },
+    {
+      "events": 45000,
+      "python_heap_bytes": 31374329
+    },
+    {
+      "events": 60000,
+      "python_heap_bytes": 31506260
+    },
+    {
+      "events": 75000,
+      "python_heap_bytes": 31606900
+    },
+    {
+      "events": 90000,
+      "python_heap_bytes": 31727580
+    }
+  ],
+  "growth_bytes_per_event_after_warmup": 8.03,
+  "kept": {
+    "decisions": 10000,
+    "tier2_pairs": 4096,
+    "tracker_pairs": 4096,
+    "dedup": 16384
+  }
+}

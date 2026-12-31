@@ -1,5 +1,7 @@
 # Novelty and Contributions (`docs/NOVELTY_AND_CONTRIBUTIONS.md`)
 
+> **Historical document.** Parts of it are out of date (it predates the Linux VM runs). Current status: [TRACKER_STATUS.md](TRACKER_STATUS.md); current novelty position: [NOVELTY_VERDICT.md](NOVELTY_VERDICT.md).
+
 > **Qualification Rule**: Every novelty statement below is explicitly scoped as *"to the best of our reading, after the 19 dated searches recorded in `docs/NOVELTY_CHECK.md` (plus 3 additional dataset/audit citations verified on `2026-12-20`)"*. We never use bare `"first"`.
 
 ---

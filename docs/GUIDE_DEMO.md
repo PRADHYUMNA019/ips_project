@@ -1,5 +1,7 @@
 # Guide Review Walkthrough Script (`docs/GUIDE_DEMO.md`)
 
+> **Historical document.** Parts of it are out of date (it predates the Linux VM runs). Current status: [TRACKER_STATUS.md](TRACKER_STATUS.md); current novelty position: [NOVELTY_VERDICT.md](NOVELTY_VERDICT.md).
+
 > **Target Duration**: 7–10 minutes (Windows laptop, branch `p9-fixes`, no Linux VM required for this review).
 > **Honesty Banner**: Everything demonstrated live today is `UNIT TEST`, `SYNTHETIC SMOKE (pipeline demonstration only)`, or offline `REAL PUBLIC DATA` audit/diagnostic. **No Linux/kernel/real-testbed result exists yet.**
 
