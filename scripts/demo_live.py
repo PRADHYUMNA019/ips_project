@@ -10,8 +10,11 @@ This is a demonstration, not an evaluation. The measured results come from scrip
 from __future__ import annotations
 
 import argparse
+import importlib.util
 import json
 import os
+import platform
+import shutil
 import subprocess
 import sys
 import time
@@ -151,6 +154,45 @@ def flood(runner: Runner, d: Path) -> None:
         print(f"    another device ({bystander}) connected during the flood: {result['succeeded']} of {result['attempts']}")
 
 
+def preflight(profiles: str, model_dir: str | None, per_class: int) -> list[tuple[str, bool, str]]:
+    """(check, passed, detail). Looks only; it creates no namespaces and loads no kernel program."""
+    linux = sys.platform.startswith("linux")
+    root = linux and os.geteuid() == 0
+    checks = [("Linux, run as root", root, "ok" if root else 'run with: sudo env "PATH=$PATH" python3 ...')]
+    for tool in ("ip", "bash", "openssl"):
+        checks.append((f"command '{tool}'", shutil.which(tool) is not None, shutil.which(tool) or "not found"))
+    for module in ("bcc", "onnxruntime"):
+        found = importlib.util.find_spec(module) is not None
+        checks.append((f"Python module {module}", found, "ok" if found else "not installed for this Python"))
+    headers = Path("/lib/modules") / platform.release() / "build"
+    checks.append(("kernel headers", headers.is_dir(), str(headers)))
+    try:
+        chosen = pick_flows(load_profiles(profiles), per_class)
+        checks.append(("replay profiles", len(chosen) == 2 * per_class, f"{len(chosen)} of {2 * per_class} demo flows"))
+    except (OSError, ValueError, KeyError) as exc:
+        checks.append(("replay profiles", False, str(exc)[:200]))
+    models = Path(model_dir) if model_dir else REPO / "artifacts" / "models_v1"
+    try:
+        manifest = json.loads((models / "manifest.json").read_text(encoding="utf-8"))
+        missing = [m["onnx_int8_file"] for m in manifest["checkpoint_models"].values() if not (models / m["onnx_int8_file"]).is_file()]
+        checks.append(("model files", not missing, f"missing {missing}" if missing else str(models)))
+        if not missing and importlib.util.find_spec("onnxruntime") is not None:
+            import onnxruntime
+
+            try:
+                for m in manifest["checkpoint_models"].values():
+                    onnxruntime.InferenceSession(str(models / m["onnx_int8_file"]), providers=["CPUExecutionProvider"])
+                checks.append(("models load", True, "ok"))
+            except Exception as exc:  # any load error must be shown, not crash the preflight
+                checks.append(("models load", False, str(exc)[:200]))
+    except (OSError, ValueError, KeyError) as exc:
+        checks.append(("model files", False, str(exc)[:200]))
+    results = REPO / "results"
+    writable = os.access(results if results.exists() else REPO, os.W_OK)
+    checks.append(("results folder writable", writable, str(results)))
+    return checks
+
+
 def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--profiles", default=str(REPO / "results" / "replay" / "profiles.json"))
@@ -159,7 +201,14 @@ def main() -> int:
     ap.add_argument("--model-dir", help="e.g. results/models_site from scripts/calibrate_site.py")
     ap.add_argument("--fpr", choices=["0.001", "0.01"], default="0.001", help="false-positive target: primary (0.001) or secondary (0.01)")
     ap.add_argument("--dry-run", action="store_true")
+    ap.add_argument("--preflight", action="store_true", help="check that the demo can run, then exit")
     args = ap.parse_args()
+
+    if args.preflight:
+        checks = preflight(args.profiles, args.model_dir, args.flows)
+        for name, passed, detail in checks:
+            print(f"{'PASS' if passed else 'FAIL'}  {name}: {detail}")
+        return 0 if all(passed for _, passed, _ in checks) else 1
 
     if not args.dry_run and (not sys.platform.startswith("linux") or os.geteuid() != 0):
         print('ERROR: run on Linux as root: sudo env "PATH=$PATH" python3 scripts/demo_live.py', file=sys.stderr)

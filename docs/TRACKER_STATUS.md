@@ -1,171 +1,186 @@
-# Status of every tracked item (2026-12-30)
+# Status of the 124 tracked items (2027-01-01)
 
-Items follow the categories of an external 124-item tracker. That file is not in this repository, so this list is rebuilt from its summary; counts differ and the optional extensions are not listed.
+IDs and wording of each task are in the external `IPS-Completion-Tracker.md`. The baseline there was commit e7f61b7. `Done` often means unit tests only; `Unverified` needs the VM or inputs that are not in the repository.
 
-`Done` means implemented and checked at the level stated, which is often unit tests only. `Not met` means measured and failed. `VM needed` can only be closed on Linux.
+| Status | Items | Baseline (29 Dec) |
+|---|---:|---:|
+| Done | 32 | 24 |
+| Partial | 53 | 42 |
+| Failed | 7 | 12 |
+| Open | 28 | 43 |
+| Unverified | 4 | 3 |
+| **Total** | **124** | **124** |
 
-| Status | Items |
-|---|---:|
-| Done | 35 |
-| Partial | 18 |
-| Not met | 11 |
-| VM needed | 17 |
-| Open | 26 |
-| **Total** | **107** |
+## E · Engineering foundation
 
-## A. The 12 failed checks
-
-| Item | Status | Note |
+| ID | Status | Note |
 |---|---|---|
-| E10 connection recreated many times | VM needed | guard added to ips_engine.c; rerun L6 |
-| E16 VM script not executable | Done | fixed in 7b52115 |
-| L03 C2 recall below 80 % | Not met | 73.5-74 %; do not tune on test |
-| L07 too few calibration flows for front-loaded thresholds | Not met | needs more benign captures |
-| L17 site model misses local attacks | Not met | exploratory pilot; fresh captures needed |
-| M04 incomplete enforcement run accepted | Done | stricter gate and unit test, 2026-12-30 |
-| G08 genuine drift adaptation | Not met | no legitimate update accepted offline |
-| V02 S6 p99 timing | Not met | needs a VM change and rerun |
-| V03 S6 maximum feature difference | Not met | needs a VM change and rerun |
-| V06 beacon alerts on benign traffic | Not met | alert-only; 12 per repetition |
-| V07 L6 throughput stalls | VM needed | also stalled with do-nothing XDP, so the flow-idle fix may not solve it |
-| P02 documents contradict the code | Done | stale statements corrected 2026-12-30; recheck after VM runs |
+| E01 | Done | p20-complete; no p21-finish |
+| E02 | Done |  |
+| E03 | Done |  |
+| E04 | Done | current tree only, not history |
+| E05 | Done |  |
+| E06 | Done |  |
+| E07 | Done |  |
+| E08 | Done |  |
+| E09 | Done |  |
+| E10 | Unverified | timestamp guard in ips_engine.c; not run on the VM, cause not proven |
+| E11 | Partial | needs a long VM regression |
+| E12 | Partial | new mock tests; found the BYPASS reuse gap; FIN/RST, retransmitted SYN, concurrency untested |
+| E13 | Partial |  |
+| E14 | Partial |  |
+| E15 | Partial | demo preflight added; engine failure paths partly tested |
+| E16 | Done | executable bit restored; test passes |
+| E17 | Done | lint, format, claim checks re-run 2027-01-01 |
+| E18 | Partial | single sandbox run recorded; Python 3.14 VM and Windows not run |
+| E19 | Unverified | processed dataset not available here |
+| E20 | Partial |  |
+| E21 | Partial |  |
 
-## N1. Site-specific learning
+## R · Research design and evidence
 
-| Item | Status | Note |
+| ID | Status | Note |
 |---|---|---|
-| Frozen model evaluation | Done |  |
-| Threshold recalibration | Done | exploratory |
-| Site-training pilot | Done | exploratory |
-| Controlled ablation | Done | five seeds, exploratory |
-| Independent training captures | VM needed | run_items_1_2.sh |
-| Independent validation captures | Open | not in the current pre-registration |
-| Independent calibration captures | VM needed | script step 3 |
-| Independent test captures | VM needed | script step 4 |
-| Calibration sample sufficiency | Partial | gate requires 500 benign flows |
-| Combined original and local training | Open |  |
-| Per device class comparison | Open |  |
-| Unseen benign application | Open |  |
-| Independent deployment environment | Open |  |
-| Local attack discrimination | Not met |  |
-| Qualification before enforce | Done | unit tests only |
-| Reliability and abstention | Partial | unqualified falls back to observe |
-| Confidence intervals and seeds | Partial | intervals yes; site-model seeds not run |
+| R01 | Partial |  |
+| R02 | Partial | changes are dated in the pre-registrations |
+| R03 | Partial | replay profiles are not in the repository |
+| R04 | Partial | DATA_USE_LOG.md written; untouched captures do not exist yet |
+| R05 | Partial |  |
+| R06 | Partial | more searches, mostly abstracts |
+| R07 | Partial | HorusEye, Rosetta, ADTCD titles and venues confirmed; Liu et al. DOI and Table I not checked |
+| R08 | Partial | matrix in NOVELTY_VERDICT.md with unknown cells |
+| R09 | Open | needs a licensed second family |
+| R10 | Done | NOVELTY_VERDICT.md with refutation criteria |
 
-## N2. Drift resilience
+## L · N1 local detection and transfer
 
-| Item | Status | Note |
+| ID | Status | Note |
 |---|---|---|
-| Guarded adaptation | Done | unit tests |
-| Poisoning demonstration | Done | exploratory |
-| Rollback in the live adapter | Done | unit tests only |
-| Gradual legitimate drift | Not met | not accepted offline |
-| Abrupt legitimate drift | Not met | not accepted offline |
-| Firmware-like change | Open |  |
-| Independent contamination test | Open |  |
-| Shadow candidate validation | Done | G4, unit tests |
-| Recovery time | Open |  |
-| Model version restore | Partial | previous threshold only |
-| Comparison with published drift methods | Partial | plain ADWIN only |
-| Detection check after adaptation | Open |  |
+| L01 | Done |  |
+| L02 | Done |  |
+| L03 | Failed | 73.5-74 % recall |
+| L04 | Done |  |
+| L05 | Done |  |
+| L06 | Partial | fresh C2 endpoint for the site study not registered |
+| L07 | Done | front-loaded marked unsupported; training no longer stops |
+| L08 | Partial | check_site_captures.py checks checkpoints, not device groups |
+| L09 | Partial |  |
+| L10 | Open | VM: run_items_1_2.sh |
+| L11 | Open |  |
+| L12 | Partial |  |
+| L13 | Partial |  |
+| L14 | Partial |  |
+| L15 | Partial |  |
+| L16 | Open | after L10 |
+| L17 | Failed |  |
+| L18 | Partial |  |
+| L19 | Partial | qualification gate exists; no shadow-test state |
+| L20 | Open |  |
+| L21 | Done |  |
+| L22 | Done |  |
 
-## N3. Receiver-verified prevention
+## M · N3 receiver evidence
 
-| Item | Status | Note |
+| ID | Status | Note |
 |---|---|---|
-| Historical DROP analysis | Done |  |
-| Receiver byte counting | Done |  |
-| Partial bytes | Done |  |
-| Full recorded-window replay | Done |  |
-| Replay unit tests | Done |  |
-| Complete enforcement run | VM needed | script step 2 |
-| Strict completeness check | Done | new |
-| Transactions beyond 16 packets | Open | dataset keeps 16 |
-| Matched observe and enforce | VM needed | control plus 3 repeats |
-| Unique application delivery | VM needed | server byte counts |
-| Delivery after verdict expiry | Partial | flows over 60 s are counted |
-| Disruption of benign traffic | VM needed | benign class in the same run |
-| Prevented bytes percentage | VM needed |  |
-| Uncertainty | Open | add when results exist |
-| Final evidence | VM needed |  |
+| M01 | Done |  |
+| M02 | Unverified | profiles file not in the repository |
+| M03 | Done |  |
+| M04 | Done | all passes, IDs, records, telemetry and profile hash required |
+| M05 | Partial | duplicates, missing records, no server proof covered; reused tuples and late verdicts not |
+| M06 | Open | VM: run_items_1_2.sh |
+| M07 | Partial | tool ready, no data |
+| M08 | Open |  |
+| M09 | Partial | same IDs in both modes; order not randomised |
+| M10 | Partial | kernel-to-verdict time only |
+| M11 | Open |  |
+| M12 | Partial | prevented share now computed; no data |
+| M13 | Open |  |
+| M14 | Partial | benign class counted; delay and bystanders not |
+| M15 | Open |  |
 
-## N4. Intervention timing
+## G · N2 drift and recovery
 
-| Item | Status | Note |
+| ID | Status | Note |
 |---|---|---|
-| Checkpoints 4, 8, 16 | Done |  |
-| Equal allocation | Done |  |
-| Front-loaded allocation | Done |  |
-| Validation-chosen allocation | Open | needs development attack data |
-| Remaining communication estimate | Open |  |
-| Decision reliability estimate | Open |  |
-| Enforcement delay estimate | Partial | kernel-to-verdict time is recorded |
-| Resource-aware assessment | Open |  |
-| Confidence-only policy | Open |  |
-| Load-only policy | Open |  |
-| Combined policy | Open |  |
-| Independent evaluation | Open |  |
-| Novelty check | Partial | two searches; no claim |
+| G01 | Done |  |
+| G02 | Done |  |
+| G03 | Partial | window outcomes now counted with reason; no model version |
+| G04 | Partial |  |
+| G05 | Open |  |
+| G06 | Partial | plain ADWIN against the guard only |
+| G07 | Partial |  |
+| G08 | Failed |  |
+| G09 | Partial | threshold rollback wired; model version and cached verdicts not |
+| G10 | Open |  |
+| G11 | Open |  |
 
-## Performance and demonstration
+## T · N4 intervention timing
 
-| Item | Status | Note |
+| ID | Status | Note |
 |---|---|---|
-| Longest-first replay | Done |  |
-| Duration estimate | Done |  |
-| Selective phases | Done |  |
-| Quick mode | Done |  |
-| INT8 inference | Done |  |
-| Bounded decision history | Done |  |
-| L6 throughput | VM needed |  |
-| S6 timing equivalence | Not met |  |
-| Long-run memory | Partial | mock soak: 8 bytes per decision; VM soak open |
-| Bounded in-memory histories | Done | JSONL files on disk still grow |
-| CPU comparison | VM needed |  |
-| Kernel map memory | VM needed | bpftool |
-| Peak and steady memory | VM needed |  |
-| Start-up time | Partial | 0.04 s engine construction on the sandbox, imports excluded |
-| ONNX initialisation | Partial | inside that figure |
-| Tail latency | Open |  |
-| Before and after comparison | Open |  |
-| Demo preflight | Partial | linux_preflight.py exists |
-| Demo under three minutes | VM needed |  |
-| Safe shutdown and recovery | VM needed |  |
+| T01 | Partial |  |
+| T02 | Open | needs validation attack data |
+| T03 | Open |  |
+| T04 | Open | optional |
+| T05 | Open | optional |
+| T06 | Open | optional |
+| T07 | Open | optional |
 
-## Papers, documents, viva
+## V · Linux verification and resources
 
-| Item | Status | Note |
+| ID | Status | Note |
 |---|---|---|
-| Literature survey update | Partial | new works seen, not read |
-| Related paper verification | Partial |  |
-| Second malware family | Open | needs a dataset |
-| Novelty comparison matrix | Done | NOVELTY_VERDICT.md |
-| NOVELTY_VERDICT.md | Done |  |
-| LIMITATIONS.md | Done |  |
-| COMPLETION_STATUS.md | Done | points here |
-| Ablation graph | Done |  |
-| IEEE paper | Partial | current to today; needs VM results |
-| Main paper | Partial | same |
-| Project report | Open | after VM results |
-| Slides | Open | after VM results |
-| Speaking script | Open | after VM results |
-| Consistent numbers everywhere | Partial |  |
-| AI disclosure | Partial | draft; authors must complete |
-| 60 viva questions | Done | VIVA_PREP.md |
-| Reproducibility check | Open | at the end |
-| Submission checklist | Done | below |
+| V01 | Done |  |
+| V02 | Failed |  |
+| V03 | Failed |  |
+| V04 | Done |  |
+| V05 | Done |  |
+| V06 | Failed |  |
+| V07 | Failed | L6 timed out under do-nothing XDP too |
+| V08 | Partial |  |
+| V09 | Partial |  |
+| V10 | Partial | mock soak: 8 bytes per decision; adapter and guard logs still unbounded |
+| V11 | Open |  |
+| V12 | Open |  |
+| V13 | Partial |  |
+| V14 | Partial |  |
 
-## VM runs still needed
+## S · Faster runs and demonstration
 
-1. `bash scripts/run_items_1_2.sh` (enforcement leakage, training and test captures), then commit and push.
-2. `sudo env "PATH=$PATH" python3 scripts/run_live_detection.py --only L6`, then commit the new results folder.
-3. Later, after code changes: S6 rerun, kernel map memory (`bpftool map show`), CPU and memory under load, qualification fallback check, demo timing.
+| ID | Status | Note |
+|---|---|---|
+| S01 | Done |  |
+| S02 | Partial |  |
+| S03 | Partial |  |
+| S04 | Partial |  |
+| S05 | Partial |  |
+| S06 | Done | demo_live.py --preflight; not yet run on the VM |
+| S07 | Unverified | VM |
 
-## Submission checklist
+## P · Papers, handoff and viva
 
-- [ ] VM results pushed
-- [ ] Every number in paper, report and slides matches a results file
-- [ ] Failed criteria stated, not hidden
-- [ ] AI disclosure completed
-- [ ] Guide's decision on merging to main
-- [ ] Tests, lint and claim audit pass on the final commit
+| ID | Status | Note |
+|---|---|---|
+| P01 | Partial | REPRODUCE_CURRENT.md added; not tried on a fresh machine |
+| P02 | Partial | main stale statements corrected; older files marked or left |
+| P03 | Done |  |
+| P04 | Partial | receiver results missing |
+| P05 | Partial |  |
+| P06 | Open | after VM results |
+| P07 | Partial |  |
+| P08 | Partial | disclosure draft needs the authors |
+| P09 | Done | VIVA_PREP.md, 60 questions plus graphs and failures |
+| P10 | Done | SUBMISSION_CHECKLIST.md; human approvals unchecked |
+| P11 | Open | last step |
+
+## X · Optional
+
+| ID | Status | Note |
+|---|---|---|
+| X01 | Open |  |
+| X02 | Open |  |
+| X03 | Open |  |
+| X04 | Open |  |
+| X05 | Partial | scope stated in LIMITATIONS.md |
+| X06 | Open |  |

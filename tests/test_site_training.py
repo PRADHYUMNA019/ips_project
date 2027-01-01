@@ -40,3 +40,16 @@ def test_pass_rule():
     assert not meets_criterion({"benign_test": group(0.0), "attack_a": group(1.0), "attack_b": group(0.79)})
     assert meets_criterion({"benign_test": group(0.0), "attack_a": group(0.9), "attack_tiny": group(0.0, 3)})
     assert not meets_criterion({"benign_test": group(0.0)})
+
+
+def test_small_sample_keeps_equal_and_drops_front_loaded():
+    from check_site_captures import sample_report
+    from train_site_model import set_thresholds
+
+    scores = np.linspace(0.0, 1.0, 3300)
+    info = {"tau_front_1e3": 9.0}  # a value inherited from the base manifest
+    set_thresholds(info, scores, 8, allow_evt=False)
+    assert "tau_equal_1e3" in info and "tau_front_1e3" not in info
+    assert info["tau_front_1e3_method"].startswith("unsupported")
+    assert sample_report({4: 3300, 8: 3300, 16: 3300})[1]
+    assert not sample_report({4: 3300, 8: 3300, 16: 2000})[1]

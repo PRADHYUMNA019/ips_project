@@ -33,3 +33,24 @@ remove detection. State it that way and claim an empirical study, not a new dete
 
 "An integrated eBPF/XDP and INT8 autoencoder prototype, with a pre-registered evaluation that reports where
 detection, adaptation and site transfer fail."
+
+## Claim by claim: wording, refutation and status (2027-01-01)
+
+| Claim wording | Refuted if | Status |
+|---|---|---|
+| "Progressive checkpoints stop more bytes than a single 8-packet check at the same benign disruption" | paired captures show no positive difference | unsupported: not measured |
+| "Local qualification prevents unsafe blocking at a new site" | an approved model then fails on later captures | partial: gate unit-tested, never exercised |
+| "Site training restores detection at a new site" | the registered gate fails on fresh captures | unsupported: pilot failed |
+| "The guard resists single-source threshold poisoning" | an independent contamination case moves the threshold | partial: one exploratory demonstration |
+| "The guard adapts to legitimate drift" | genuine drift is rejected | refuted offline so far |
+
+## Comparison matrix (from abstracts and titles unless noted; "?" means not checked)
+
+| Work | Enforcement point | Traffic | Benign-only training | Early decision | Drift | Poisoning | Receiver bytes |
+|---|---|---|---|---|---|---|---|
+| This project | XDP on one VM | TLS metadata | yes | 4/8/16 | guard, unproven | one demonstration | tool only |
+| HorusEye (USENIX Security 2023) | programmable switch | IoT | unsupervised | burst level | ? | ? | ? |
+| Rosetta (USENIX Security 2023) | none (classification) | TLS | no, as far as known | ? | robustness across networks | ? | no |
+| ADTCD (IEEE IoT Journal 2023) | ? | IoT sensor data | unsupervised | ? | yes, distillation | ? | no |
+
+Read each in full before citing any cell.

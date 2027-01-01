@@ -1,5 +1,7 @@
 # Comprehensive Viva Voce Q&A Bank (`review/VIVA_QA.md` — 42 Questions & Honest Answers)
 
+> **Out of date**: written before the Linux runs. Use [`docs/VIVA_PREP.md`](../docs/VIVA_PREP.md).
+
 > Every answer below is strictly bounded by the actual repository artefacts (`UNIT TEST`, `STATIC ANALYSIS`, `V2-compile`, `REAL PUBLIC DATA` offline) and cites the backing file or figure.
 
 ---

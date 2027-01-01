@@ -42,6 +42,7 @@ class LiveDriftAdapter:
         self.buffers: dict[tuple[str, int], list[dict[str, Any]]] = {}
         self.last_seen_ns: dict[str, int] = {}
         self.log: list[dict[str, Any]] = []
+        self.status_counts: dict[str, int] = {}  # one entry per closed window, including NO_DRIFT
         self.pending_check: dict[tuple[str, int], float] = {}  # accepted update -> baseline to restore
 
     def threshold(self, ip: str, k: int) -> float:
@@ -82,6 +83,7 @@ class LiveDriftAdapter:
         guard = self._guard(cls, k)
         rollback = self._check_last_update(cls, k, guard, events)
         if rollback:
+            self._count(cls, k, "ROLLED_BACK")
             return rollback
         before, baseline = guard.threshold, guard.baseline_mean
         res = guard.evaluate_window(events, mode="guarded" if self.mode == "guarded" else "plain_adwin_retrain")
@@ -92,6 +94,7 @@ class LiveDriftAdapter:
             status = "REJECTED_NO_CANARY"
         if self.mode == "guarded" and status == "ACCEPTED_GUARDED_UPDATE" and guard.prev_threshold is not None:
             self.pending_check[(cls, k)] = baseline
+        self._count(cls, k, status)
         if status == "NO_DRIFT":
             return None
         record = {
@@ -104,6 +107,10 @@ class LiveDriftAdapter:
         }
         self.log.append(record)
         return record
+
+    def _count(self, cls: str, k: int, status: str) -> None:
+        key = f"{cls}/k{k}/{status}"
+        self.status_counts[key] = self.status_counts.get(key, 0) + 1
 
     def _check_last_update(self, cls: str, k: int, guard: PoisoningAwareDriftGuard, events: list) -> dict[str, Any] | None:
         """In the window after an accepted update, return to the previous threshold if alerts stay very frequent.

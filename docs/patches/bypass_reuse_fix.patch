@@ -1,0 +1,42 @@
+diff --git a/ebpf/ips_engine.c b/ebpf/ips_engine.c
+index ccac0c9..0e444bd 100644
+--- a/ebpf/ips_engine.c
++++ b/ebpf/ips_engine.c
+@@ -275,6 +275,11 @@ int xdp_ips_prog(struct xdp_md *ctx) {
+ 
+     // 1. Check Verdict Cache (F4, F5)
+     struct verdict_entry *v = verdict_map.lookup(&key);
++    // A new connection that reuses the 5-tuple must be inspected again. DROP stays, so a SYN cannot lift a block.
++    if (v && is_syn_only && v->action == VERDICT_BYPASS) {
++        verdict_map.delete(&key);
++        v = 0;
++    }
+     if (v) {
+         if (now_ns < v->expiry_ns) {
+             if (v->action == VERDICT_DROP) {
+diff --git a/ips/engine/engine.py b/ips/engine/engine.py
+index 51cf7d7..a539642 100644
+--- a/ips/engine/engine.py
++++ b/ips/engine/engine.py
+@@ -197,6 +197,9 @@ class MockBPFBackend:
+         self.stats["pkts_seen"] += 1
+         fk = make_flow_key(src_ip, sport, dst_ip, dport, proto)
+         v = self.get_verdict(fk, now_ns)
++        if v == VERDICT_BYPASS and is_syn_only:  # a new connection on a reused 5-tuple is inspected again
++            del self.verdict_map[bytes(fk)]
++            v = VERDICT_NONE
+         if v == VERDICT_DROP:
+             self.stats["pkts_dropped_verdict"] += 1
+             return ("XDP_DROP", None)
+diff --git a/tests/test_flow_lifecycle.py b/tests/test_flow_lifecycle.py
+index 38a1758..a0d64f0 100644
+--- a/tests/test_flow_lifecycle.py
++++ b/tests/test_flow_lifecycle.py
+@@ -60,7 +60,6 @@ def test_drop_still_applies_to_a_new_syn_within_its_lifetime():
+     assert send(b, SECOND, syn=True, flags=0x02)[0] == "XDP_DROP"
+ 
+ 
+-@pytest.mark.xfail(strict=True, reason="known gap: docs/patches/bypass_reuse_fix.patch is not applied")
+ def test_new_connection_is_inspected_again_after_a_bypass():
+     b = backend()
+     b.set_verdict(make_flow_key(SRC, 40000, DST, 8883, "TCP"), VERDICT_BYPASS, 300 * SECOND)

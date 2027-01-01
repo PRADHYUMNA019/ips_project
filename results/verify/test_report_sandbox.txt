@@ -1,0 +1,21 @@
+UNIT TEST run in the cloud sandbox (not the VM), 2027-01-01T08:48:58Z
+base commit 01666d1 plus the changes committed together with this file
+Python 3.13.18
+numpy                      2.5.3
+onnxruntime                1.29.0
+pytest                     9.1.1
+ruff                       0.17.8
+scikit-learn               1.9.1
+torch                      2.16.0
+........................................................................ [ 29%]
+...........x............................................................ [ 58%]
+....................................................s................... [ 87%]
+..............................                                           [100%]
+=========================== short test summary info ============================
+SKIPPED [1] tests/test_real_pipeline_contract.py:35: Processed real-data tables not present under D:\ips_data/processed; skipping local real-data contract check.
+XFAIL tests/test_flow_lifecycle.py::test_new_connection_is_inspected_again_after_a_bypass - known gap: docs/patches/bypass_reuse_fix.patch is not applied
+244 passed, 1 skipped, 1 xfailed in 62.10s (0:01:02)
+All checks passed!
+260 files already formatted
+4. Docs, Configs & C/Python Schema Sync Errors: 0
+PAPER CLAIMS CHECK PASS: /home/claude/ips_project/paper/main.md

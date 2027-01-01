@@ -109,3 +109,9 @@ def test_engine_uses_the_adapted_threshold_for_the_next_flow():
         engine.handle_early_flow_event(event(i))
     after = engine.handle_early_flow_event(event(4))
     assert after["threshold"] > first["threshold"] and not after["is_anomaly"]
+
+
+def test_every_closed_window_is_counted_with_its_reason():
+    a = feed(make("guarded"), ["10.0.1.1"], 0.06, 4)
+    assert sum(a.status_counts.values()) == 4
+    assert any("REJECTED_G2" in key for key in a.status_counts)

@@ -4,6 +4,7 @@
 from __future__ import annotations
 
 import argparse
+import hashlib
 import json
 import sys
 from pathlib import Path
@@ -42,6 +43,11 @@ def completeness_problems(run: Path, name: str, expected: set[int]) -> list[str]
     started = [r["idx"] for r in server if r["event"] == "start"]
     ended = [r["idx"] for r in server if r["event"] == "end"]
     problems = []
+    if len(started) != len(set(started)) or len(ended) != len(set(ended)):
+        problems.append(f"{name}: duplicate server records")
+    done = {f["idx"] for f in json.loads(files[0].read_text(encoding="utf-8"))["flows"] if f.get("completed")}
+    if done - set(ended):
+        problems.append(f"{name}: {len(done - set(ended))} flows completed on the client have no server record")
     if len(client) != len(set(client)) or set(client) != expected:
         problems.append(f"{name}: client has {len(set(client))} of {len(expected)} selected flows")
     if sorted(started) != sorted(ended):
@@ -49,6 +55,19 @@ def completeness_problems(run: Path, name: str, expected: set[int]) -> list[str]
     if name != "control" and not load_jsonl(files[2]):
         problems.append(f"{name}: the engine recorded no decision")
     return problems
+
+
+def receiver_benefit(passes: dict) -> dict:
+    """1 - bytes delivered in enforce / bytes delivered in the control pass, per class. Negative values are kept."""
+    out: dict[str, dict[str, float | None]] = {}
+    for name, classes in passes.items():
+        if name == "control" or "control" not in passes:
+            continue
+        out[name] = {}
+        for label, r in classes.items():
+            base = passes["control"][label]["bytes_delivered"]
+            out[name][label] = 1 - r["bytes_delivered"] / base if base else None
+    return out
 
 
 def analyse_pass(
@@ -150,11 +169,15 @@ def main() -> int:
             {f["idx"]: f.get("seconds", 0.0) for f in client["flows"]},
         )
 
+    recorded = manifest.get("profiles_sha256")
+    if recorded and hashlib.sha256(Path(args.profiles).read_bytes()).hexdigest() != recorded:
+        problems.append("the profiles file is not the one the run used")
     control = result["passes"].get("control")
     share = None
     if control:
         share = sum(control[c]["flows_fully_delivered"] for c in control) / max(1, sum(control[c]["flows"] for c in control))
     result["control_full_share"] = share
+    result["receiver_benefit"] = receiver_benefit(result["passes"])
     result["completeness_problems"] = problems
     result["valid"] = share is not None and share >= CONTROL_MIN and manifest.get("status") == "PASS" and not problems
     (args.run / "enforcement_summary.json").write_text(json.dumps(result, indent=2) + "\n", encoding="utf-8")
@@ -162,6 +185,8 @@ def main() -> int:
     print(f"[*] {result['evidence']}; control delivered fully: {share}; valid: {result['valid']}")
     for problem in problems:
         print(f"    INCOMPLETE: {problem}")
+    for name, classes in result["receiver_benefit"].items():
+        print(f"    {name} prevented compared with control: {classes}")
     for name, classes in result["passes"].items():
         for label, r in classes.items():
             print(f"    {name} {label}: delivered {r['bytes_delivered']}/{r['bytes_total']} bytes, "

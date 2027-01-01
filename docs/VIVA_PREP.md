@@ -198,3 +198,33 @@ Answer honestly from docs/AI_DISCLOSURE.md once you have completed it.
 
 **60. What did you yourself do and understand?**
 Prepare this answer in your own words: the runs you executed, one bug you followed, and one result that failed.
+
+## Graphs in the IEEE paper, in plain words
+
+- **g_detection**: how much attack traffic each model catches at 4, 8 and 16 packets. More packets usually help.
+- **g_progressive**: single checkpoints against progressive ones: recall against packets that got through first.
+- **g_matched**: recall when every method is allowed the same false-alarm ceiling. Our method does not win at every point.
+- **g_ablation**: what changes when gap scaling or the length mask is changed, over five seeds. The spread is large.
+- **g_calibration**: requested false-alarm rate against the rate actually seen.
+- **g_drift**: final threshold and what happens to attack recall and benign alarms after a shift.
+- **g_tracker**: how often simulated beacons are flagged for different intervals and jitter.
+- **g_evasion**: how much an attacker must pad or change traffic to get under the threshold.
+- **g_equivalence**: difference between kernel and capture timing per packet position.
+
+## Algorithms
+
+1. Kernel fast path: parse, find the cached verdict, rate-limit new connections, record up to 16 payload packets, emit an event at 4, 8 and 16.
+2. Engine: build the vector, score it, compare with the threshold, write DROP or (at 16) BYPASS.
+3. Guard: collect a window, detect a shift, apply G1-G4, move the threshold by a bounded step, roll back if alerts stay high.
+
+## Failed criteria: say them first
+
+C2 recall 73.5-74 % (needed 80 %); testbed benign 99.7 % flagged; site pilot misses attacks; S6 p99 timing and feature difference; 12 beacon alerts on benign traffic; L6 throughput incomplete; no legitimate drift accepted.
+
+## Threats to validity
+
+One attack family; synthetic devices that share a TLS library and server with the attacks; one virtual machine with generic XDP; replayed metadata rather than original ciphertext; test data seen several times.
+
+## If asked about the known gap
+
+A connection that reuses the source port of a bypassed one is not inspected for up to 300 s. A fix is written and tested on the mock, and needs a kernel change. Update this answer once it is applied and checked on the VM.

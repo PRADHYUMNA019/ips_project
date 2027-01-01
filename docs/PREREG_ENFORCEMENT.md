@@ -46,3 +46,6 @@ testbed. There is no pass or fail threshold: this is a measurement.
 * 2026-12-30, before any result was available: the validity gate is stricter. A run is used only if all four
   passes exist, every selected flow has a client record, every server connection that started also ended, each
   enforce pass has at least one engine decision, and no `ERROR.txt` was written.
+* 2027-01-01, before any result was available: a run is also rejected for duplicate server records, a flow the
+  client calls complete with no server record, or a profiles file that differs from the run's. Added measure:
+  prevented share = 1 - delivered bytes in enforce / delivered bytes in control, per class and pass.

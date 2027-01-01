@@ -114,3 +114,16 @@ def test_incomplete_pass_is_reported(tmp_path):
     assert len(completeness_problems(tmp_path, "rep1", {0, 1})) == 2
     (tmp_path / "rep1_telemetry.jsonl").write_text("")
     assert len(completeness_problems(tmp_path, "rep1", {0, 1})) == 3
+
+
+def test_duplicates_missing_server_proof_and_benefit(tmp_path):
+    from analyze_enforcement_leakage import completeness_problems, receiver_benefit
+
+    (tmp_path / "control_client.json").write_text(json.dumps({"flows": [{"idx": 0, "completed": True}, {"idx": 1, "completed": True}]}))
+    rows = [(0, "start"), (0, "end"), (0, "start"), (0, "end")]
+    (tmp_path / "control_server_rx.jsonl").write_text("".join(json.dumps({"idx": i, "event": e}) + "\n" for i, e in rows))
+    (tmp_path / "control_telemetry.jsonl").write_text("")
+    found = " ".join(completeness_problems(tmp_path, "control", {0, 1}))
+    assert "duplicate" in found and "no server record" in found
+    passes = {"control": {"c2": {"bytes_delivered": 1000}}, "rep1": {"c2": {"bytes_delivered": 250}}}
+    assert receiver_benefit(passes) == {"rep1": {"c2": 0.75}}

@@ -46,3 +46,9 @@ replayed benign flows about as often as the replayed C2 flows, so the replay can
 
 Synthetic device traffic from one generator; attacks and devices share one TLS library and server, so their
 handshakes look alike; virtual network. A pass here would say nothing about physical IoT hardware.
+
+## Changes after the first version
+
+* 2027-01-01, before any confirmatory capture was available: the criterion uses the equal allocation only. The
+  optional front-loaded thresholds are left out of the site model where the calibration sample is too small,
+  instead of stopping the training.

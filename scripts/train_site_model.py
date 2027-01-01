@@ -39,6 +39,31 @@ def threshold(scores: np.ndarray, alpha: float, allow_evt: bool) -> tuple[float,
     return float(fit_evt_threshold(scores, target_fpr=alpha)["threshold"]), "evt_extrapolated"
 
 
+def required_flows(target: float, scheme: str, k: int) -> int:
+    """Calibration flows needed for a split-conformal threshold at this checkpoint."""
+    alpha = allocate_checkpoint_alpha_budget(target, list(CHECKPOINTS), scheme=scheme)[k]
+    return int(np.ceil(1 / alpha)) - 1
+
+
+def set_thresholds(info: dict, scores: np.ndarray, k: int, allow_evt: bool) -> None:
+    """Equal allocation is what the engine and the evaluation use, so it must be supported by the data.
+    Front-loaded is optional: where the sample is too small it is left out and marked, never inherited from v1."""
+    for suffix, target in TARGETS.items():
+        info.pop(f"tau_evt_{suffix}", None)
+        for scheme, prefix in (("equal", "tau_equal_"), ("front_loaded", "tau_front_")):
+            alpha = allocate_checkpoint_alpha_budget(target, list(CHECKPOINTS), scheme=scheme)[k]
+            try:
+                value, method = threshold(scores, alpha, allow_evt)
+            except ValueError:
+                if scheme == "equal":
+                    raise
+                info.pop(prefix + suffix, None)
+                info[prefix + suffix + "_method"] = f"unsupported: needs {required_flows(target, scheme, k)} flows"
+                continue
+            info[prefix + suffix] = value
+            info[prefix + suffix + "_method"] = method
+
+
 def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--train", nargs="+", type=Path, required=True)
@@ -82,17 +107,11 @@ def main() -> int:
             onnx_int8_file=int8.name, onnx_fp32_file=fp32.name, calib_scores_file=f"calib_scores_k{k}.npy",
             train_feature_mean=x_fit.mean(axis=0).tolist(), train_feature_std=x_fit.std(axis=0).tolist(),
         )  # fmt: skip
-        for suffix, target in TARGETS.items():
-            for scheme, prefix in (("equal", "tau_equal_"), ("front_loaded", "tau_front_")):
-                alpha = allocate_checkpoint_alpha_budget(target, list(CHECKPOINTS), scheme=scheme)[k]
-                try:
-                    value, method = threshold(np.asarray(scores), alpha, args.allow_evt)
-                except ValueError as exc:
-                    print(f"ERROR: checkpoint {k}: {exc}", file=sys.stderr)
-                    return 1
-                info[prefix + suffix] = value
-                info[prefix + suffix + "_method"] = method
-            info.pop(f"tau_evt_{suffix}", None)
+        try:
+            set_thresholds(info, np.asarray(scores), k, args.allow_evt)
+        except ValueError as exc:
+            print(f"ERROR: checkpoint {k}: {exc}", file=sys.stderr)
+            return 1
 
     manifest["data_source"] = "site benign traffic captured on the testbed (synthetic device generators)"
     manifest["seed"], manifest["epochs"] = args.seed, args.epochs

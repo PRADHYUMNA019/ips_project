@@ -975,6 +975,7 @@ class IPSEngine:
             "tier2_alerts": list(self.tier2_log),
             "adaptation_mode": self.adapter.mode if self.adapter else "off",
             "adaptation_log": list(self.adapter.log) if self.adapter else [],
+            "adaptation_windows": dict(self.adapter.status_counts) if self.adapter else {},
         }
         if extra:
             record["extra"] = extra

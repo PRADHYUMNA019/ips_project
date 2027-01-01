@@ -14,10 +14,12 @@
 | Track A offline (`TQH-C2 D`, `IoT-23`, C1) | ✅ Verified | `REAL-offline`: 1k-bootstrap CIs, 12-fold LOCO-CV (`0.9929–0.9994`), 6 ablations (`docs/RESULTS_TRACKA_FINAL.md`) |
 | Track B offline (`CIC-IDS2018` `120k`, `CTU-13` `64.9k`) | ✅ Verified | `REAL-offline / SIMULATED`: Fused `F1=0.9161/0.9574`, 11-family LOAO, drift delay/recovery (`docs/RESULTS_TRACKB.md`) |
 | Audits, tests & mutation suite | ✅ Verified | `UNIT (V1)`: `34/34` mutants KILLED, `ruff`/`mypy`/`vulture`/`yamllint`/`pip-audit -r` clean, `37/37` verified refs |
-| Paper, Report & Slides | ✅ Draft built | `paper/main.pdf`, `paper/abstract_onepage.pdf`, `report/ProjectReport.docx`, `review/review_slides.pptx` |
-| Kernel fast path (`S4`, `S6e`, `S6c`) | ✅ PASS (`USER-VM`) | `docs/LINUX_EVIDENCE.md` |
-| Kernel-vs-offline equivalence (`S6`) | ❌ Timing **FAIL** (`USER-VM`) | `docs/S6_DIAGNOSIS.md` |
-| Live detection with the trained models | ❌ Not yet evaluated | `docs/PREREG_LIVE_DETECTION.md`, `docs/LINUX_RUNBOOK.md` |
+| Paper, Report & Slides | Papers current; report and slides await VM results | `paper/`, `report/`, `review/` |
+| Kernel fast path | Runs on one VirtualBox VM (generic XDP) | `results/live_detection/20261228T071649Z` |
+| Kernel-vs-offline equivalence (`S6`) | ❌ Timing **FAIL** | `docs/S6_DIAGNOSIS.md` |
+| Live detection with the trained models | ❌ Evaluated: requirement **not met** | same run, `SUMMARY.md` |
+
+Current status: [`docs/TRACKER_STATUS.md`](docs/TRACKER_STATUS.md). How to run it now: [`docs/REPRODUCE_CURRENT.md`](docs/REPRODUCE_CURRENT.md). Rows above this note about offline work date from an earlier stage.
 
 ## Quick Start
 
