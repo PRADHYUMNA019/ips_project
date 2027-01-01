@@ -275,6 +275,11 @@ int xdp_ips_prog(struct xdp_md *ctx) {
 
     // 1. Check Verdict Cache (F4, F5)
     struct verdict_entry *v = verdict_map.lookup(&key);
+    // A new connection that reuses the 5-tuple must be inspected again. DROP stays, so a SYN cannot lift a block.
+    if (v && is_syn_only && v->action == VERDICT_BYPASS) {
+        verdict_map.delete(&key);
+        v = 0;
+    }
     if (v) {
         if (now_ns < v->expiry_ns) {
             if (v->action == VERDICT_DROP) {

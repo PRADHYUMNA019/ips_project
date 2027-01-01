@@ -225,6 +225,6 @@ C2 recall 73.5-74 % (needed 80 %); testbed benign 99.7 % flagged; site pilot mis
 
 One attack family; synthetic devices that share a TLS library and server with the attacks; one virtual machine with generic XDP; replayed metadata rather than original ciphertext; test data seen several times.
 
-## If asked about the known gap
+## If asked about port reuse
 
-A connection that reuses the source port of a bypassed one is not inspected for up to 300 s. A fix is written and tested on the mock, and needs a kernel change. Update this answer once it is applied and checked on the VM.
+A connection that reused the source port of an allowed one used to skip inspection for up to 300 s. It was found by reading the code and fixed: a new SYN now clears the allow verdict, and a block verdict stays. It is tested on the mock kernel, not yet on the VM. UDP is still not covered.

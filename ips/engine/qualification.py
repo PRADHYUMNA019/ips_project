@@ -1,6 +1,7 @@
 """Gate for enforce mode: a model may block only after it has passed a test at this site.
 
-Without a passing qualification file for exactly these models, the engine scores and alerts but does not block.
+When the engine is started with --qualification and the file does not show a pass for exactly these models and
+threshold settings, it scores and alerts but does not block. Without --qualification there is no gate.
 """
 
 from __future__ import annotations
@@ -22,6 +23,18 @@ def model_fingerprint(model_dir: str | Path) -> str:
         digest.update(path.name.encode())
         digest.update(path.read_bytes())
     return digest.hexdigest()
+
+
+def settings_problem(cfg: dict) -> str | None:
+    """Why this configuration is not the one a qualification test measures (None if it is)."""
+    engine, system = cfg.get("engine", {}), cfg.get("system", {})
+    if not engine.get("model_dir"):
+        return "no model directory is configured, so the loaded models cannot be checked"
+    if str(engine.get("target_fpr_key", system.get("target_fpr_key", "001"))) != "001":
+        return "qualification is tested at the 0.001 target only (target_fpr_key '001')"
+    if str(engine.get("alpha_spending", system.get("alpha_spending", "equal"))) != "equal":
+        return "qualification is tested with equal allocation only (alpha_spending 'equal')"
+    return None
 
 
 def judge(groups: dict) -> tuple[bool, list[str]]:

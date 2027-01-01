@@ -108,7 +108,7 @@ Fig.~\ref{fig:arch} shows the two tiers. The kernel tier keeps per-flow state, e
 \end{figure*}
 
 \subsection{Kernel Fast Path}
-The XDP program builds a direction-independent 5-tuple key, so both directions of a connection share one state record and one verdict. A per-source token bucket (50 new SYNs per second, burst 100) absorbs handshake floods. A record is reset when a new SYN follows a close or earlier data, or after 120~s of idleness, matching the offline flow builder. The record is initialized in per-CPU scratch space because of the 512-byte stack limit. A checkpoint is marked emitted only after the ring-buffer submission succeeds, so a full buffer leads to a retry rather than a silent loss. Under overload a watchdog sets a shed flag and traffic passes (fail open). Fig.~\ref{fig:fast} and Algorithm~\ref{alg:fast} give the logic.
+The XDP program builds a direction-independent 5-tuple key, so both directions of a connection share one state record and one verdict. A per-source token bucket (50 new SYNs per second, burst 100) absorbs handshake floods. A new SYN clears a cached allow verdict, so a reused port is inspected again; a block verdict stays. A record is reset when a new SYN follows a close or earlier data, or after 120~s of idleness, matching the offline flow builder. The record is initialized in per-CPU scratch space because of the 512-byte stack limit. A checkpoint is marked emitted only after the ring-buffer submission succeeds, so a full buffer leads to a retry rather than a silent loss. Under overload a watchdog sets a shed flag and traffic passes (fail open). Fig.~\ref{fig:fast} and Algorithm~\ref{alg:fast} give the logic.
 
 \begin{figure}[t]
 \centering\resizebox{0.98\columnwidth}{!}{\FigFastPath}
@@ -120,6 +120,7 @@ The XDP program builds a direction-independent 5-tuple key, so both directions o
 \begin{algorithmic}[1]\footnotesize
 \If{not parsable IPv4 TCP/UDP, or a non-initial fragment} \Return PASS \EndIf
 \State $K\gets$ canonical 5-tuple
+\If{pure SYN and $V[K]$ is BYPASS} delete $V[K]$ \EndIf
 \If{verdict $V[K]$ exists and has not expired}
   \State \Return DROP or PASS according to $V[K]$
 \EndIf

@@ -44,7 +44,7 @@ def one_pass(run: Runner, d: Path, name: str, mode: str, base: int, profiles: st
         log,
     )  # fmt: skip
     run.wait_for(ready, server, log, timeout=30)
-    engine = run.engine(d, name, mode, 3600)
+    engine = run.engine(d, name, mode, 4500)  # longer than the client timeout plus the drain below
     run.run(
         run.in_ns("attacker", py, "traffic/replay_flows.py", "client", "--profiles", profiles, "--port", str(REPLAY_PORT),
                   "--base-port", str(base), "--out", str(d / f"{name}_client.json"), "--limit", str(limit), "--full-window"),

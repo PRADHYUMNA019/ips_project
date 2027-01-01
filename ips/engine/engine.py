@@ -38,6 +38,7 @@ sys.path.insert(0, REPO_DIR)
 
 from ips.drift.periodicity import SlowC2Tracker
 from ips.engine.qualification import check as check_qualification
+from ips.engine.qualification import settings_problem as qualification_settings_problem
 from ips.features import build_early_vector, get_feature_names, build_valid_mask_matrix
 from ips.explain import explain_anomaly
 from ips.engine.schema import (
@@ -197,6 +198,9 @@ class MockBPFBackend:
         self.stats["pkts_seen"] += 1
         fk = make_flow_key(src_ip, sport, dst_ip, dport, proto)
         v = self.get_verdict(fk, now_ns)
+        if v == VERDICT_BYPASS and is_syn_only:  # a new connection on a reused 5-tuple is inspected again
+            del self.verdict_map[bytes(fk)]
+            v = VERDICT_NONE
         if v == VERDICT_DROP:
             self.stats["pkts_dropped_verdict"] += 1
             return ("XDP_DROP", None)
@@ -1037,8 +1041,11 @@ def run_cli():
             opts["canary"] = os.path.abspath(args.canary)
     bypass_ovr = None if args.bypass is None else (args.bypass == "on")
     if args.qualification:
-        model_dir = os.path.join(REPO_DIR, cfg.get("engine", {}).get("model_dir") or DEFAULT_MODEL_DIR)
-        qualified, reason = check_qualification(args.qualification, model_dir)
+        problem = qualification_settings_problem(cfg)
+        if problem:
+            qualified, reason = False, problem
+        else:
+            qualified, reason = check_qualification(args.qualification, os.path.join(REPO_DIR, cfg["engine"]["model_dir"]))
         print(f"[*] qualification: {reason}", file=sys.stderr)
         if not qualified:
             args.mode = "observe"  # score and alert, never block

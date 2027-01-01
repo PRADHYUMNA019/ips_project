@@ -8,7 +8,7 @@ Ranked by what they add to the dissertation for the effort.
 |---|---|---|---|
 | 1 | Measured prevented bytes (M06, M07, M12) | It is the difference between "a verdict was written" and "traffic was stopped" | VM run that is already scripted |
 | 2 | Site model on fresh captures with an unseen benign workload (L10, L11, L16) | Tests the project's biggest failure; a pass or a fail are both results | VM captures, then a second workload |
-| 3 | Close the BYPASS reuse gap | A host can reuse a source port and skip inspection for 300 s | Your approval of one eBPF edit, then a VM check |
+| 3 | Check the BYPASS reuse fix on the VM | Applied 2027-01-02; only the mock kernel has run it | VM: compile, then reuse one source port |
 | 4 | Verify the flow-recreation guard (E10, E11) | Wrong flow records can corrupt all later measurements | L6 rerun |
 | 5 | Find which gate blocks legitimate drift (G05, G08) | "Drift-resilient" is in the title and is currently not shown | Offline work |
 | 6 | S6 timing and feature difference (V02, V03) | The models use timing; a failed equivalence weakens every live claim | VM diagnosis |

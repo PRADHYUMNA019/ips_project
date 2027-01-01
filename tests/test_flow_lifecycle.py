@@ -60,7 +60,6 @@ def test_drop_still_applies_to_a_new_syn_within_its_lifetime():
     assert send(b, SECOND, syn=True, flags=0x02)[0] == "XDP_DROP"
 
 
-@pytest.mark.xfail(strict=True, reason="known gap: docs/patches/bypass_reuse_fix.patch is not applied")
 def test_new_connection_is_inspected_again_after_a_bypass():
     b = backend()
     b.set_verdict(make_flow_key(SRC, 40000, DST, 8883, "TCP"), VERDICT_BYPASS, 300 * SECOND)

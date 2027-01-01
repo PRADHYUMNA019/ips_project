@@ -88,7 +88,7 @@ Table I positions the prototype against prior work.
 
 ### 5.1 Two-Tier Progressive Path
 
-1. **Flow key and verdict cache.** After bounds checks, XDP builds a direction-independent 5-tuple key so both directions share one state record and one verdict. An active drop verdict discards the packet and an active bypass verdict passes it without further tracking; verdicts expire.
+1. **Flow key and verdict cache.** After bounds checks, XDP builds a direction-independent 5-tuple key so both directions share one state record and one verdict. An active drop verdict discards the packet and an active bypass verdict passes it without further tracking; a new TCP SYN clears a bypass verdict first, so a reused port is inspected again; verdicts expire.
 2. **SYN rate limit.** A per-source token bucket (50 per second, burst 100) absorbs handshake floods before state is allocated.
 3. **State lifecycle.** A record resets when a new SYN follows a close or earlier data, or after 120 s of idleness, matching the offline flow builder. Records are built in per-CPU scratch space because of the stack limit.
 4. **Checkpoint events.** At 4, 8 and 16 payload packets the kernel copies the packet arrays to a ring buffer. Under overload a watchdog makes it skip events and pass traffic (fail open).

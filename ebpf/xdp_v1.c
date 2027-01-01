@@ -90,13 +90,15 @@ int xdp_v1(struct xdp_md *ctx)
     __u64 len = (__u64)(data_end - data);
     struct flow_stats *st = bpf_map_lookup_elem(&flow_map, &key);
     if (st) {
-        __u64 iat = now - st->last_ts_ns;
+        // another CPU may have stored a later time; unsigned subtraction would wrap to a huge gap
+        __u64 iat = now > st->last_ts_ns ? now - st->last_ts_ns : 0;
         st->pkts += 1;
         st->bytes += len;
         st->iat_sum_ns += iat;
         if (iat > st->iat_max_ns)
             st->iat_max_ns = iat;
-        st->last_ts_ns = now;
+        if (now > st->last_ts_ns)
+            st->last_ts_ns = now;
     } else {
         struct flow_stats init = { .pkts = 1, .bytes = len, .last_ts_ns = now };
         bpf_map_update_elem(&flow_map, &key, &init, BPF_ANY);

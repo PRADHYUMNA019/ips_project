@@ -66,9 +66,10 @@ This document records architectural, experimental, and empirical limitations of 
 - **Multi-CPU Concurrency Race on Generic XDP (A3)**:
   - On multi-core systems with generic XDP or multi-queue NICs/veth pairs, packets from the LAN and WAN sides of the same bidirectional flow may be processed simultaneously on different CPU cores.
   - BCC/eBPF lacks universal atomic `bpf_spin_lock` across all hash map types; concurrent updates to `struct flow_record` can lead to packet ordering races unless RPS (Receive Packet Steering) or RSS is pinned to steer a canonical 5-tuple to the same CPU core. Evaluated in Stage `S6d` of `scripts/verify_linux.sh`.
-- **A reused 5-tuple inherits the cached verdict** (found 2027-01-01 by reading the code; reproduced on the mock kernel, not on the VM):
-  - The verdict cache is checked before the new-connection test. In enforce mode, after a BYPASS a new TCP connection with the same addresses and ports is not inspected for up to `bypass_ttl_s` (300 s); a sender chooses its own source port. After a DROP, a legitimate reuse is blocked for up to 60 s.
-  - `docs/patches/bypass_reuse_fix.patch` clears BYPASS on a new SYN and keeps DROP. It is not applied. UDP has no SYN and is not covered.
+- **A reused 5-tuple inherits the cached verdict** (found 2027-01-01 by reading the code; fixed 2027-01-02, not yet run on the VM):
+  - Before the fix, after a BYPASS a new TCP connection with the same addresses and ports was not inspected for up to `bypass_ttl_s` (300 s), and a sender chooses its own source port.
+  - A new SYN now clears a BYPASS. DROP stays, so after a DROP a legitimate reuse is still blocked for up to 60 s.
+  - Not covered: UDP has no SYN. A spoofed SYN on a bypassed connection resets its flow record and causes it to be scored again from mid-stream.
 - **Fail-Open Policy Under Load Shedding & Ringbuffer Saturation (A2)**:
   - When the user-space engine falls behind and load shedding is enabled (`cfg->shed = 1`), or when the BPF ringbuffer is completely saturated, the fast path increments `ckpt_skipped_shed` or `ckpt_retry` and passes the packet without emitting an event (`XDP_PASS`).
   - The prototype explicitly chooses a **fail-open** design to prevent gateway lockup during DoS volume surges. While this preserves network availability, malicious flows arriving during shedding windows will pass undetected.

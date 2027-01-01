@@ -139,9 +139,30 @@ class Runner:
 
     def engine_done(self, proc: subprocess.Popen | None, d: Path, name: str) -> None:
         self.nap(0.5)  # the workload has exited; the engine drains what is left in the ring buffer before it stops
+        # An engine that died, or reached --duration, has already detached: its capture is cut short.
+        ended_early = proc is not None and proc.poll() is not None
         self.stop(proc)
-        if not self.dry and not (d / f"{name}_metrics.jsonl").exists():
-            raise PhaseError(f"engine wrote no metrics for {name}; see {d / (name + '_engine.log')}")
+        if self.dry:
+            return
+        log = d / f"{name}_engine.log"
+        if ended_early or (proc is not None and proc.returncode != 0):
+            code = None if proc is None else proc.returncode
+            raise PhaseError(f"engine for {name} ended early or failed (exit {code}); see {log}")
+        if not (d / f"{name}_metrics.jsonl").exists():
+            raise PhaseError(f"engine wrote no metrics for {name}; see {log}")
+
+    def require_flows(self, d: Path, name: str, attacker: bool, minimum: int) -> None:
+        """Fail the phase if the traffic never reached the engine: the generators exit 0 when connections fail."""
+        if self.dry:
+            return
+        flows = set()
+        for line in (d / f"{name}_events.jsonl").read_text(encoding="utf-8").splitlines():
+            event = json.loads(line)
+            if (event.get("initiator_ip") == ATTACKER_IP) == attacker:
+                flows.add((event.get("initiator_ip"), event.get("initiator_port"), event.get("first_ts_ns")))
+        if len(flows) < minimum:
+            who = "attacker" if attacker else "device"
+            raise PhaseError(f"{name}: {len(flows)} {who} flows captured, expected at least {minimum}")
 
     def fleet(self, d: Path, seconds: int) -> None:
         procs = []
@@ -169,6 +190,7 @@ class Runner:
             engine = self.engine(d, f"rep{rep}", "observe", self.p["fleet_s"] + 120)
             self.fleet(d, self.p["fleet_s"])
             self.engine_done(engine, d, f"rep{rep}")
+            self.require_flows(d, f"rep{rep}", attacker=False, minimum=len(self.devices()))
 
     def L2(self, d: Path) -> None:
         """Replay of held-out TQH-C2 flows: observe x reps, then enforce x 1."""
@@ -210,6 +232,7 @@ class Runner:
                     timeout=self.p["attack_s"] + 150,
                 )  # fmt: skip
                 self.engine_done(engine, d, name)
+                self.require_flows(d, name, attacker=True, minimum=1)
 
     def L4(self, d: Path) -> None:
         """Tier-0: SYN flood above the per-source rate; a bystander device must still connect."""

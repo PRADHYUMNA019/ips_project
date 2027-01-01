@@ -17,6 +17,8 @@ from ips.drift.guard import GuardConfig, PoisoningAwareDriftGuard
 
 MODES = ("off", "unguarded", "guarded")
 
+LOG_MAX = 1000  # recent adaptation records kept in memory
+
 
 class LiveDriftAdapter:
     def __init__(
@@ -105,8 +107,12 @@ class LiveDriftAdapter:
             "old_threshold": round(float(before), 6),
             "new_threshold": round(float(guard.threshold), 6),
         }
-        self.log.append(record)
+        self._remember(record)
         return record
+
+    def _remember(self, record: dict[str, Any]) -> None:
+        self.log.append(record)
+        del self.log[:-LOG_MAX]  # totals are kept in status_counts
 
     def _count(self, cls: str, k: int, status: str) -> None:
         key = f"{cls}/k{k}/{status}"
@@ -136,7 +142,7 @@ class LiveDriftAdapter:
             "old_threshold": round(float(new), 6),
             "new_threshold": round(float(guard.threshold), 6),
         }
-        self.log.append(record)
+        self._remember(record)
         return record
 
 

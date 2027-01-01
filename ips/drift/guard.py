@@ -38,6 +38,8 @@ except ImportError:
 from ips.models.evt import fit_evt_threshold as calibrate_threshold_evt
 from ips.drift.periodicity import analyze_periodicity
 
+HISTORY_MAX = 1000  # recent window records kept in memory
+
 
 @dataclass
 class GuardConfig:
@@ -332,4 +334,5 @@ class PoisoningAwareDriftGuard:
         if extra:
             rec.update(extra)
         self.history.append(rec)
+        del self.history[:-HISTORY_MAX]
         return rec

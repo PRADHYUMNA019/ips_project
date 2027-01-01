@@ -26,7 +26,7 @@ IDs and wording of each task are in the external `IPS-Completion-Tracker.md`. Th
 | E09 | Done |  |
 | E10 | Unverified | timestamp guard in ips_engine.c; not run on the VM, cause not proven |
 | E11 | Partial | needs a long VM regression |
-| E12 | Partial | new mock tests; found the BYPASS reuse gap; FIN/RST, retransmitted SYN, concurrency untested |
+| E12 | Partial | new mock tests; BYPASS reuse gap fixed 2027-01-02 (mock only); FIN/RST, retransmitted SYN, concurrency untested |
 | E13 | Partial |  |
 | E14 | Partial |  |
 | E15 | Partial | demo preflight added; engine failure paths partly tested |
@@ -140,7 +140,7 @@ IDs and wording of each task are in the external `IPS-Completion-Tracker.md`. Th
 | V07 | Failed | L6 timed out under do-nothing XDP too |
 | V08 | Partial |  |
 | V09 | Partial |  |
-| V10 | Partial | mock soak: 8 bytes per decision; adapter and guard logs still unbounded |
+| V10 | Partial | mock soak: 8 bytes per decision; adapter and guard logs now bounded; no long VM soak |
 | V11 | Open |  |
 | V12 | Open |  |
 | V13 | Partial |  |
