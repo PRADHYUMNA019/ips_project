@@ -18,7 +18,7 @@ This document records architectural, experimental, and empirical limitations of 
 ## 2. Kernel & Engine Toolchain (Finding F15 & Static Verification Status)
 - **Kernel runtime evidence is limited to one virtual machine**:
   - `ebpf/ips_engine.c` was loaded and exercised with generic XDP in an Ubuntu VirtualBox VM (run `results/live_detection/20261228T071649Z`). Native XDP, a physical gateway and other kernel versions have not been tested.
-  - In the throughput phase of that run one connection was recorded as a new flow many times within seconds. An unsigned time subtraction in the flow-idle check is the suspected cause. The check in `ebpf/ips_engine.c` now guards against it (unit-tested as plain C), but this has not been loaded or re-measured on the VM, so neither the cause nor the fix is confirmed.
+  - In the throughput phase of that run one connection was recorded as a new flow many times within seconds. A guard against an unsigned time subtraction was added to the flow-idle check. In the 2027-01-02 rerun (`results/live_detection/20270102T092134Z`) each flow reached each checkpoint once in all three engine repetitions, against up to 1,760 times before. The wrap itself was never observed directly.
   - `ebpf/xdp_v1.c` has been compiled and statically checked; no runtime evidence is recorded for it.
 - **BCC Runtime Clang Dependency**:
   - The user-space engine utilizes BCC (`python3-bpfcc`), which requires Clang, LLVM, and Linux kernel header packages (`linux-headers-$(uname -r)`) to compile eBPF C code at runtime initialization.
@@ -83,7 +83,7 @@ This document records architectural, experimental, and empirical limitations of 
 - **Strict Separation of Synthetic Smoke vs. Offline Public Data vs. Pending Linux Runtime (Rules R1 / R2)**:
   - **Synthetic Smoke (`demo/evidence/smoke/`, `demo/figures/smoke/`)**: Generated from `ips/smoke/synth.py` strictly for pipeline and determinism verification; every smoke figure carries the watermark `"SYNTHETIC SMOKE DATA — NOT A RESULT"`.
   - **Offline Real Public Data (`demo/evidence/real/`, `demo/figures/real/`, `docs/RESULTS_OFFLINE.md`)**: Pre-registered offline Python evaluations (`V1 / V3-offline`) on `TQH-C2 v1.2.0 Testbed D` (`11,046` flows) and `Aposemat IoT-23` (`1,447` benign flows). They establish offline feature/model/calibration/drift properties and expose concrete failure modes (`36.97%` of C2 flows `< 16` payload packets; `81.8%–100%` zero-shot cross-domain FPR on `IoT-23`; post-`k=16` payload switching after benign handshake replay; `0%` `SlowC2Tracker` recall on `>= 1,800 s` beacons in ~1 h windows).
-  - **Linux kernel and live testbed (`V2`)**: run on one VirtualBox VM only (`results/live_detection/20261228T071649Z`). Throughput, resource profiles and prevented bytes are not measured.
+  - **Linux kernel and live testbed (`V2`)**: run on one VirtualBox VM only. Prevented bytes (`results/enforcement/20270102T092541Z`) and throughput on virtual interfaces (`results/live_detection/20270102T092134Z`) are measured; resource profiles are not.
 
 
 

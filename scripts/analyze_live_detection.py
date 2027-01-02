@@ -26,6 +26,8 @@ def main() -> int:
         return 1
     manifest = run_dir / "manifest.json"
     recorded = json.loads(manifest.read_text(encoding="utf-8")).get("model_dir") if manifest.is_file() else None
+    if recorded and not (Path(recorded) / "manifest.json").is_file():
+        recorded = REPO / "artifacts" / Path(recorded).name  # the run was made in another clone
     model_dir = Path(args.model_dir or recorded or REPO / "artifacts" / "models_v1")
     result = summarize(run_dir, Path(args.profiles), model_dir)
     (run_dir / "summary.json").write_text(json.dumps(result, indent=2), encoding="utf-8")

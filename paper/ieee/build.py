@@ -154,9 +154,52 @@ def live_values() -> dict[str, str]:
     return out
 
 
+def followup_values() -> dict[str, str]:
+    """Measurements of 2027-01-02: drop effect (4 and 16 flows at once), throughput and the site-training test."""
+    res, out = REPO / "results", {}
+    for tag, run in (("enf4", "20270102T092541Z"), ("enf16", "20270102T082708Z")):
+        passes = json.loads((res / "enforcement" / run / "enforcement_summary.json").read_text(encoding="utf-8"))["passes"]
+        enforce = [passes[f"rep{r}"] for r in (1, 2, 3)]
+        control = passes["control"]
+
+        def share(cls: str, control: dict = control, enforce: list = enforce) -> list[float]:
+            return [100.0 * (1 - p[cls]["bytes_delivered"] / control[cls]["bytes_delivered"]) for p in enforce]
+
+        c2 = [p["c2"] for p in enforce]
+        out[f"{tag}_prevented"] = _span(share("c2"))
+        out[f"{tag}_prevented_benign"] = _span(share("benign"))
+        out[f"{tag}_stopped"] = _span([100.0 * c["stopped_share"] for c in c2])
+        for key, field in (("dropped", "flows_dropped"), ("open", "dropped_flows_with_packets_left"), ("leaked", "of_those_leaked")):
+            out[f"{tag}_{key}"] = _span([c[field] for c in c2]).replace(".0", "")
+        out[f"{tag}_dropped_benign"] = _span([p["benign"]["flows_dropped"] for p in enforce]).replace(".0", "")
+        out[f"{tag}_verdict_ms"] = _span([c["kernel_to_verdict_ms_p50"] for c in c2])
+        out[f"{tag}_gap_us"] = f"{1000.0 * max(c['next_gap_ms_p50'] for c in c2):.0f}"
+        out[f"{tag}_flows"] = str(c2[0]["flows"])
+
+    l6 = res / "live_detection" / "20270102T092134Z" / "L6"
+    for cond in ("detached", "xdp_pass", "engine"):
+        gbit = []
+        for r in (1, 2, 3):
+            end = json.loads((l6 / f"rep{r}_{cond}_iperf3.json").read_text(encoding="utf-8"))["end"]
+            gbit.append(end["sum_received"]["bits_per_second"] / 1e9)
+        out[f"tput_{cond}"] = f"{sorted(gbit)[1]:.2f}"
+    out["tput_engine_vs_pass"] = f"{100.0 * (1 - float(out['tput_engine']) / float(out['tput_xdp_pass'])):.0f}"
+
+    arms = json.loads((res / "site" / "evaluation.json").read_text(encoding="utf-8"))["arms"]
+    assert not any(a[t]["meets_criterion"] for a in arms.values() for t in ("1e2", "1e3")), "the text says every arm failed"
+    for t in ("1e2", "1e3"):
+        groups = {g: v for g, v in arms["site_trained"][t].items() if g != "meets_criterion"}
+        out[f"st_benign_hits_{t}"] = str(groups["benign_test"]["hits"])
+        out["st_benign_n"] = f"{groups['benign_test']['total']:,}"
+        attacks = [v for g, v in groups.items() if g.startswith("attack_")]
+        out[f"st_attack_hits_{t}"] = str(sum(v["hits"] for v in attacks))
+        out["st_attack_n"] = f"{sum(v['total'] for v in attacks):,}"
+    return out
+
+
 def main() -> int:
     subprocess.run([sys.executable, str(HERE / "make_figures.py")], check=True)
-    values = {**build_values_dict(), **table_values(), **live_values()}
+    values = {**build_values_dict(), **table_values(), **live_values(), **followup_values()}
     text = render_template((HERE / "main.template.tex").read_text(encoding="utf-8"), values, is_latex=True)
     if "PENDING" in text:
         raise SystemExit("unfilled value in main.template.tex")

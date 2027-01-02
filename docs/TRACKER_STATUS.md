@@ -4,11 +4,11 @@ IDs and wording of each task are in the external `IPS-Completion-Tracker.md`. Th
 
 | Status | Items | Baseline (29 Dec) |
 |---|---:|---:|
-| Done | 32 | 24 |
+| Done | 33 | 24 |
 | Partial | 53 | 42 |
 | Failed | 7 | 12 |
 | Open | 28 | 43 |
-| Unverified | 4 | 3 |
+| Unverified | 3 | 3 |
 | **Total** | **124** | **124** |
 
 ## E · Engineering foundation
@@ -24,7 +24,7 @@ IDs and wording of each task are in the external `IPS-Completion-Tracker.md`. Th
 | E07 | Done |  |
 | E08 | Done |  |
 | E09 | Done |  |
-| E10 | Unverified | timestamp guard in ips_engine.c; not run on the VM, cause not proven |
+| E10 | Done | VM rerun 2027-01-02: one record per flow and checkpoint (was up to 1,760) |
 | E11 | Partial | needs a long VM regression |
 | E12 | Partial | new mock tests; BYPASS reuse gap fixed 2027-01-02 (mock only); FIN/RST, retransmitted SYN, concurrency untested |
 | E13 | Partial |  |

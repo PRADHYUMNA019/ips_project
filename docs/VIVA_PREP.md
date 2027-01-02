@@ -219,7 +219,7 @@ Prepare this answer in your own words: the runs you executed, one bug you follow
 
 ## Failed criteria: say them first
 
-C2 recall 73.5-74 % (needed 80 %); testbed benign 99.7 % flagged; site pilot misses attacks; S6 p99 timing and feature difference; 12 beacon alerts on benign traffic; L6 throughput incomplete; no legitimate drift accepted.
+C2 recall 73.5-74 % (needed 80 %); testbed benign 99.7 % flagged; site training fails the pre-registered test (false alarms go, detections go with them); S6 p99 timing and feature difference; 12 beacon alerts on benign traffic; throughput only on virtual interfaces; no legitimate drift accepted.
 
 ## Threats to validity
 
