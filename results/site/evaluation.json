@@ -1,0 +1,1048 @@
+{
+  "evidence": "LIVE-VM captures 2027-01-02, evaluated offline",
+  "criterion": {
+    "benign_fpr_max": 0.05,
+    "attack_recall_min": 0.8,
+    "min_family_flows": 20
+  },
+  "extrapolated_thresholds": false,
+  "model_fingerprints": {
+    "v1": "f0500bb70619f3b84f0c321ce251303d431b59ea83daf80fa5413a60ede5ce11",
+    "v1_site_thresholds": "c9b70e5fbc43f2505bbacb31f486b20c7fdc6c4d8cf86437b1a66bb5db365ad2",
+    "site_trained": "a510aa3908a29043361e1b90dce4b57b78d6e17aee3bad5457b6cbd4bed1d47c"
+  },
+  "arms": {
+    "v1": {
+      "1e2": {
+        "benign_test": {
+          "hits": 4812,
+          "total": 4814,
+          "rate": 0.9995845450768591,
+          "ci95": [
+            0.9984863525465844,
+            0.9998860598816324
+          ]
+        },
+        "attack_a1_flood": {
+          "hits": 1022,
+          "total": 1022,
+          "rate": 1.0,
+          "ci95": [
+            0.996255309387198,
+            1.0
+          ]
+        },
+        "attack_a2_slowloris": {
+          "hits": 45,
+          "total": 45,
+          "rate": 1.0,
+          "ci95": [
+            0.921348400123914,
+            0.9999999999999999
+          ]
+        },
+        "attack_a3_c2_beacon": {
+          "hits": 62,
+          "total": 62,
+          "rate": 1.0,
+          "ci95": [
+            0.9416559270319074,
+            1.0
+          ]
+        },
+        "attack_a4_exfiltration": {
+          "hits": 3,
+          "total": 3,
+          "rate": 1.0,
+          "ci95": [
+            0.4385029643606803,
+            1.0
+          ]
+        },
+        "attack_a5_bruteforce": {
+          "hits": 90,
+          "total": 90,
+          "rate": 1.0,
+          "ci95": [
+            0.9590643738163189,
+            0.9999999999999998
+          ]
+        },
+        "meets_criterion": false
+      },
+      "1e3": {
+        "benign_test": {
+          "hits": 4803,
+          "total": 4814,
+          "rate": 0.9977149979227253,
+          "ci95": [
+            0.9959127140262,
+            0.9987235854241151
+          ]
+        },
+        "attack_a1_flood": {
+          "hits": 63,
+          "total": 1022,
+          "rate": 0.06164383561643835,
+          "ci95": [
+            0.048476496542330154,
+            0.07809419111820869
+          ]
+        },
+        "attack_a2_slowloris": {
+          "hits": 45,
+          "total": 45,
+          "rate": 1.0,
+          "ci95": [
+            0.921348400123914,
+            0.9999999999999999
+          ]
+        },
+        "attack_a3_c2_beacon": {
+          "hits": 62,
+          "total": 62,
+          "rate": 1.0,
+          "ci95": [
+            0.9416559270319074,
+            1.0
+          ]
+        },
+        "attack_a4_exfiltration": {
+          "hits": 3,
+          "total": 3,
+          "rate": 1.0,
+          "ci95": [
+            0.4385029643606803,
+            1.0
+          ]
+        },
+        "attack_a5_bruteforce": {
+          "hits": 21,
+          "total": 90,
+          "rate": 0.23333333333333334,
+          "ci95": [
+            0.15798194334574572,
+            0.3305170572855507
+          ]
+        },
+        "meets_criterion": false
+      },
+      "auroc": {
+        "4": {
+          "a1_flood": {
+            "flows": 1022,
+            "auroc": 0.3197923619709962
+          },
+          "a2_slowloris": {
+            "flows": 45,
+            "auroc": 0.2740756127960116
+          },
+          "a3_c2_beacon": {
+            "flows": 62,
+            "auroc": 0.26058404921130573
+          },
+          "a4_exfiltration": {
+            "flows": 3,
+            "auroc": 0.2203295942390251
+          },
+          "a5_bruteforce": {
+            "flows": 90,
+            "auroc": 0.25892881872316853
+          }
+        },
+        "8": {
+          "a1_flood": {
+            "flows": 63,
+            "auroc": 0.6127228276469598
+          },
+          "a2_slowloris": {
+            "flows": 45,
+            "auroc": 0.7854407723042102
+          },
+          "a3_c2_beacon": {
+            "flows": 62,
+            "auroc": 0.758842303591903
+          },
+          "a4_exfiltration": {
+            "flows": 3,
+            "auroc": 0.3164969167879166
+          },
+          "a5_bruteforce": {
+            "flows": 21,
+            "auroc": 0.7913511694430422
+          }
+        },
+        "16": {
+          "a2_slowloris": {
+            "flows": 45,
+            "auroc": 0.5949052846093279
+          },
+          "a4_exfiltration": {
+            "flows": 3,
+            "auroc": 0.924968736973739
+          }
+        }
+      }
+    },
+    "v1_site_thresholds": {
+      "1e2": {
+        "benign_test": {
+          "hits": 10,
+          "total": 4814,
+          "rate": 0.002077274615704196,
+          "ci95": [
+            0.001128749871145705,
+            0.003819827014327813
+          ]
+        },
+        "attack_a1_flood": {
+          "hits": 3,
+          "total": 1022,
+          "rate": 0.0029354207436399216,
+          "ci95": [
+            0.000998799232168421,
+            0.008594748382906855
+          ]
+        },
+        "attack_a2_slowloris": {
+          "hits": 0,
+          "total": 45,
+          "rate": 0.0,
+          "ci95": [
+            0.0,
+            0.07865159987608598
+          ]
+        },
+        "attack_a3_c2_beacon": {
+          "hits": 0,
+          "total": 62,
+          "rate": 0.0,
+          "ci95": [
+            0.0,
+            0.05834407296809256
+          ]
+        },
+        "attack_a4_exfiltration": {
+          "hits": 0,
+          "total": 3,
+          "rate": 0.0,
+          "ci95": [
+            0.0,
+            0.5614970356393196
+          ]
+        },
+        "attack_a5_bruteforce": {
+          "hits": 0,
+          "total": 90,
+          "rate": 0.0,
+          "ci95": [
+            0.0,
+            0.04093562618368095
+          ]
+        },
+        "meets_criterion": false
+      },
+      "1e3": {
+        "benign_test": {
+          "hits": 3,
+          "total": 4814,
+          "rate": 0.0006231823847112588,
+          "ci95": [
+            0.00021196037097971512,
+            0.001830750865014586
+          ]
+        },
+        "attack_a1_flood": {
+          "hits": 0,
+          "total": 1022,
+          "rate": 0.0,
+          "ci95": [
+            0.0,
+            0.0037446906128020996
+          ]
+        },
+        "attack_a2_slowloris": {
+          "hits": 0,
+          "total": 45,
+          "rate": 0.0,
+          "ci95": [
+            0.0,
+            0.07865159987608598
+          ]
+        },
+        "attack_a3_c2_beacon": {
+          "hits": 0,
+          "total": 62,
+          "rate": 0.0,
+          "ci95": [
+            0.0,
+            0.05834407296809256
+          ]
+        },
+        "attack_a4_exfiltration": {
+          "hits": 0,
+          "total": 3,
+          "rate": 0.0,
+          "ci95": [
+            0.0,
+            0.5614970356393196
+          ]
+        },
+        "attack_a5_bruteforce": {
+          "hits": 0,
+          "total": 90,
+          "rate": 0.0,
+          "ci95": [
+            0.0,
+            0.04093562618368095
+          ]
+        },
+        "meets_criterion": false
+      },
+      "auroc": {
+        "4": {
+          "a1_flood": {
+            "flows": 1022,
+            "auroc": 0.3197923619709962
+          },
+          "a2_slowloris": {
+            "flows": 45,
+            "auroc": 0.2740756127960116
+          },
+          "a3_c2_beacon": {
+            "flows": 62,
+            "auroc": 0.26058404921130573
+          },
+          "a4_exfiltration": {
+            "flows": 3,
+            "auroc": 0.2203295942390251
+          },
+          "a5_bruteforce": {
+            "flows": 90,
+            "auroc": 0.25892881872316853
+          }
+        },
+        "8": {
+          "a1_flood": {
+            "flows": 63,
+            "auroc": 0.6127228276469598
+          },
+          "a2_slowloris": {
+            "flows": 45,
+            "auroc": 0.7854407723042102
+          },
+          "a3_c2_beacon": {
+            "flows": 62,
+            "auroc": 0.758842303591903
+          },
+          "a4_exfiltration": {
+            "flows": 3,
+            "auroc": 0.3164969167879166
+          },
+          "a5_bruteforce": {
+            "flows": 21,
+            "auroc": 0.7913511694430422
+          }
+        },
+        "16": {
+          "a2_slowloris": {
+            "flows": 45,
+            "auroc": 0.5949052846093279
+          },
+          "a4_exfiltration": {
+            "flows": 3,
+            "auroc": 0.924968736973739
+          }
+        }
+      }
+    },
+    "site_trained": {
+      "1e2": {
+        "benign_test": {
+          "hits": 6,
+          "total": 4814,
+          "rate": 0.0012463647694225177,
+          "ci95": [
+            0.0005713414100746181,
+            0.0027167408185536333
+          ]
+        },
+        "attack_a1_flood": {
+          "hits": 9,
+          "total": 1022,
+          "rate": 0.008806262230919765,
+          "ci95": [
+            0.004639833396557519,
+            0.01665142822306411
+          ]
+        },
+        "attack_a2_slowloris": {
+          "hits": 2,
+          "total": 45,
+          "rate": 0.044444444444444446,
+          "ci95": [
+            0.012274126596112905,
+            0.1482751088465432
+          ]
+        },
+        "attack_a3_c2_beacon": {
+          "hits": 0,
+          "total": 62,
+          "rate": 0.0,
+          "ci95": [
+            0.0,
+            0.05834407296809256
+          ]
+        },
+        "attack_a4_exfiltration": {
+          "hits": 1,
+          "total": 3,
+          "rate": 0.3333333333333333,
+          "ci95": [
+            0.06149194402093078,
+            0.7923404011921757
+          ]
+        },
+        "attack_a5_bruteforce": {
+          "hits": 0,
+          "total": 90,
+          "rate": 0.0,
+          "ci95": [
+            0.0,
+            0.04093562618368095
+          ]
+        },
+        "meets_criterion": false
+      },
+      "1e3": {
+        "benign_test": {
+          "hits": 0,
+          "total": 4814,
+          "rate": 0.0,
+          "ci95": [
+            0.0,
+            0.0007973402433603506
+          ]
+        },
+        "attack_a1_flood": {
+          "hits": 0,
+          "total": 1022,
+          "rate": 0.0,
+          "ci95": [
+            0.0,
+            0.0037446906128020996
+          ]
+        },
+        "attack_a2_slowloris": {
+          "hits": 1,
+          "total": 45,
+          "rate": 0.022222222222222223,
+          "ci95": [
+            0.003933598839322983,
+            0.11566681882004808
+          ]
+        },
+        "attack_a3_c2_beacon": {
+          "hits": 0,
+          "total": 62,
+          "rate": 0.0,
+          "ci95": [
+            0.0,
+            0.05834407296809256
+          ]
+        },
+        "attack_a4_exfiltration": {
+          "hits": 0,
+          "total": 3,
+          "rate": 0.0,
+          "ci95": [
+            0.0,
+            0.5614970356393196
+          ]
+        },
+        "attack_a5_bruteforce": {
+          "hits": 0,
+          "total": 90,
+          "rate": 0.0,
+          "ci95": [
+            0.0,
+            0.04093562618368095
+          ]
+        },
+        "meets_criterion": false
+      },
+      "auroc": {
+        "4": {
+          "a1_flood": {
+            "flows": 1022,
+            "auroc": 0.22842256399916422
+          },
+          "a2_slowloris": {
+            "flows": 45,
+            "auroc": 0.33167151364076997
+          },
+          "a3_c2_beacon": {
+            "flows": 62,
+            "auroc": 0.3242826701689963
+          },
+          "a4_exfiltration": {
+            "flows": 3,
+            "auroc": 0.7043345796981026
+          },
+          "a5_bruteforce": {
+            "flows": 90,
+            "auroc": 0.45641647047961964
+          }
+        },
+        "8": {
+          "a1_flood": {
+            "flows": 63,
+            "auroc": 0.5731475157789853
+          },
+          "a2_slowloris": {
+            "flows": 45,
+            "auroc": 0.40551051987343817
+          },
+          "a3_c2_beacon": {
+            "flows": 62,
+            "auroc": 0.3718125800417055
+          },
+          "a4_exfiltration": {
+            "flows": 3,
+            "auroc": 0.6411695420217557
+          },
+          "a5_bruteforce": {
+            "flows": 21,
+            "auroc": 0.4716176223139432
+          }
+        },
+        "16": {
+          "a2_slowloris": {
+            "flows": 45,
+            "auroc": 0.9566254457875967
+          },
+          "a4_exfiltration": {
+            "flows": 3,
+            "auroc": 0.9979157982492706
+          }
+        }
+      }
+    },
+    "isolation_forest": {
+      "1e2": {
+        "benign_test": {
+          "hits": 7,
+          "total": 4814,
+          "rate": 0.0014540922309929372,
+          "ci95": [
+            0.0007045479614334763,
+            0.002998657931406091
+          ]
+        },
+        "attack_a1_flood": {
+          "hits": 3,
+          "total": 1022,
+          "rate": 0.0029354207436399216,
+          "ci95": [
+            0.000998799232168421,
+            0.008594748382906855
+          ]
+        },
+        "attack_a2_slowloris": {
+          "hits": 1,
+          "total": 45,
+          "rate": 0.022222222222222223,
+          "ci95": [
+            0.003933598839322983,
+            0.11566681882004808
+          ]
+        },
+        "attack_a3_c2_beacon": {
+          "hits": 0,
+          "total": 62,
+          "rate": 0.0,
+          "ci95": [
+            0.0,
+            0.05834407296809256
+          ]
+        },
+        "attack_a4_exfiltration": {
+          "hits": 0,
+          "total": 3,
+          "rate": 0.0,
+          "ci95": [
+            0.0,
+            0.5614970356393196
+          ]
+        },
+        "attack_a5_bruteforce": {
+          "hits": 0,
+          "total": 90,
+          "rate": 0.0,
+          "ci95": [
+            0.0,
+            0.04093562618368095
+          ]
+        },
+        "meets_criterion": false
+      },
+      "1e3": {
+        "benign_test": {
+          "hits": 1,
+          "total": 4814,
+          "rate": 0.0002077274615704196,
+          "ci95": [
+            3.66699384716317e-05,
+            0.0011757939691000355
+          ]
+        },
+        "attack_a1_flood": {
+          "hits": 0,
+          "total": 1022,
+          "rate": 0.0,
+          "ci95": [
+            0.0,
+            0.0037446906128020996
+          ]
+        },
+        "attack_a2_slowloris": {
+          "hits": 0,
+          "total": 45,
+          "rate": 0.0,
+          "ci95": [
+            0.0,
+            0.07865159987608598
+          ]
+        },
+        "attack_a3_c2_beacon": {
+          "hits": 0,
+          "total": 62,
+          "rate": 0.0,
+          "ci95": [
+            0.0,
+            0.05834407296809256
+          ]
+        },
+        "attack_a4_exfiltration": {
+          "hits": 0,
+          "total": 3,
+          "rate": 0.0,
+          "ci95": [
+            0.0,
+            0.5614970356393196
+          ]
+        },
+        "attack_a5_bruteforce": {
+          "hits": 0,
+          "total": 90,
+          "rate": 0.0,
+          "ci95": [
+            0.0,
+            0.04093562618368095
+          ]
+        },
+        "meets_criterion": false
+      },
+      "auroc": {
+        "4": {
+          "a1_flood": {
+            "flows": 1022,
+            "auroc": 0.41944879863607204
+          },
+          "a2_slowloris": {
+            "flows": 45,
+            "auroc": 0.5108202926649126
+          },
+          "a3_c2_beacon": {
+            "flows": 62,
+            "auroc": 0.5271519894930109
+          },
+          "a4_exfiltration": {
+            "flows": 3,
+            "auroc": 0.5612103586760836
+          },
+          "a5_bruteforce": {
+            "flows": 90,
+            "auroc": 0.5214582467802245
+          }
+        },
+        "8": {
+          "a1_flood": {
+            "flows": 63,
+            "auroc": 0.8018759918572848
+          },
+          "a2_slowloris": {
+            "flows": 45,
+            "auroc": 0.7374673779994918
+          },
+          "a3_c2_beacon": {
+            "flows": 62,
+            "auroc": 0.7545611200139465
+          },
+          "a4_exfiltration": {
+            "flows": 3,
+            "auroc": 0.5409131850620106
+          },
+          "a5_bruteforce": {
+            "flows": 21,
+            "auroc": 0.7421880412942562
+          }
+        },
+        "16": {
+          "a2_slowloris": {
+            "flows": 45,
+            "auroc": 0.9401741466351721
+          },
+          "a4_exfiltration": {
+            "flows": 3,
+            "auroc": 0.9861053216618036
+          }
+        }
+      }
+    },
+    "one_class_svm": {
+      "1e2": {
+        "benign_test": {
+          "hits": 17,
+          "total": 4814,
+          "rate": 0.003531366846697133,
+          "ci95": [
+            0.002206041918721906,
+            0.00564840061623083
+          ]
+        },
+        "attack_a1_flood": {
+          "hits": 8,
+          "total": 1022,
+          "rate": 0.007827788649706457,
+          "ci95": [
+            0.0039717018285446055,
+            0.015369940790319302
+          ]
+        },
+        "attack_a2_slowloris": {
+          "hits": 44,
+          "total": 45,
+          "rate": 0.9777777777777777,
+          "ci95": [
+            0.8843331811799517,
+            0.9960664011606768
+          ]
+        },
+        "attack_a3_c2_beacon": {
+          "hits": 0,
+          "total": 62,
+          "rate": 0.0,
+          "ci95": [
+            0.0,
+            0.05834407296809256
+          ]
+        },
+        "attack_a4_exfiltration": {
+          "hits": 3,
+          "total": 3,
+          "rate": 1.0,
+          "ci95": [
+            0.4385029643606803,
+            1.0
+          ]
+        },
+        "attack_a5_bruteforce": {
+          "hits": 1,
+          "total": 90,
+          "rate": 0.011111111111111112,
+          "ci95": [
+            0.001964084079212329,
+            0.06028408374483127
+          ]
+        },
+        "meets_criterion": false
+      },
+      "1e3": {
+        "benign_test": {
+          "hits": 1,
+          "total": 4814,
+          "rate": 0.0002077274615704196,
+          "ci95": [
+            3.66699384716317e-05,
+            0.0011757939691000355
+          ]
+        },
+        "attack_a1_flood": {
+          "hits": 0,
+          "total": 1022,
+          "rate": 0.0,
+          "ci95": [
+            0.0,
+            0.0037446906128020996
+          ]
+        },
+        "attack_a2_slowloris": {
+          "hits": 17,
+          "total": 45,
+          "rate": 0.37777777777777777,
+          "ci95": [
+            0.251080845865547,
+            0.523700656326385
+          ]
+        },
+        "attack_a3_c2_beacon": {
+          "hits": 0,
+          "total": 62,
+          "rate": 0.0,
+          "ci95": [
+            0.0,
+            0.05834407296809256
+          ]
+        },
+        "attack_a4_exfiltration": {
+          "hits": 0,
+          "total": 3,
+          "rate": 0.0,
+          "ci95": [
+            0.0,
+            0.5614970356393196
+          ]
+        },
+        "attack_a5_bruteforce": {
+          "hits": 0,
+          "total": 90,
+          "rate": 0.0,
+          "ci95": [
+            0.0,
+            0.04093562618368095
+          ]
+        },
+        "meets_criterion": false
+      },
+      "auroc": {
+        "4": {
+          "a1_flood": {
+            "flows": 1022,
+            "auroc": 0.1138702187114068
+          },
+          "a2_slowloris": {
+            "flows": 45,
+            "auroc": 0.12189909061533491
+          },
+          "a3_c2_beacon": {
+            "flows": 62,
+            "auroc": 0.23768377179463127
+          },
+          "a4_exfiltration": {
+            "flows": 3,
+            "auroc": 0.30404376125190413
+          },
+          "a5_bruteforce": {
+            "flows": 90,
+            "auroc": 0.35782670913539216
+          }
+        },
+        "8": {
+          "a1_flood": {
+            "flows": 63,
+            "auroc": 0.5570171531510131
+          },
+          "a2_slowloris": {
+            "flows": 45,
+            "auroc": 0.45719300676689995
+          },
+          "a3_c2_beacon": {
+            "flows": 62,
+            "auroc": 0.342209721002273
+          },
+          "a4_exfiltration": {
+            "flows": 3,
+            "auroc": 0.8979422157555602
+          },
+          "a5_bruteforce": {
+            "flows": 21,
+            "auroc": 0.40796389227068924
+          }
+        },
+        "16": {
+          "a2_slowloris": {
+            "flows": 45,
+            "auroc": 0.9997313695521283
+          },
+          "a4_exfiltration": {
+            "flows": 3,
+            "auroc": 0.9995136862581632
+          }
+        }
+      }
+    },
+    "mahalanobis": {
+      "1e2": {
+        "benign_test": {
+          "hits": 12,
+          "total": 4814,
+          "rate": 0.0024927295388450354,
+          "ci95": [
+            0.0014265531925413248,
+            0.004352271021354828
+          ]
+        },
+        "attack_a1_flood": {
+          "hits": 11,
+          "total": 1022,
+          "rate": 0.010763209393346379,
+          "ci95": [
+            0.006020491160441898,
+            0.019170008460695186
+          ]
+        },
+        "attack_a2_slowloris": {
+          "hits": 18,
+          "total": 45,
+          "rate": 0.4,
+          "ci95": [
+            0.27024886476102095,
+            0.5454814552141962
+          ]
+        },
+        "attack_a3_c2_beacon": {
+          "hits": 0,
+          "total": 62,
+          "rate": 0.0,
+          "ci95": [
+            0.0,
+            0.05834407296809256
+          ]
+        },
+        "attack_a4_exfiltration": {
+          "hits": 1,
+          "total": 3,
+          "rate": 0.3333333333333333,
+          "ci95": [
+            0.06149194402093078,
+            0.7923404011921757
+          ]
+        },
+        "attack_a5_bruteforce": {
+          "hits": 0,
+          "total": 90,
+          "rate": 0.0,
+          "ci95": [
+            0.0,
+            0.04093562618368095
+          ]
+        },
+        "meets_criterion": false
+      },
+      "1e3": {
+        "benign_test": {
+          "hits": 0,
+          "total": 4814,
+          "rate": 0.0,
+          "ci95": [
+            0.0,
+            0.0007973402433603506
+          ]
+        },
+        "attack_a1_flood": {
+          "hits": 0,
+          "total": 1022,
+          "rate": 0.0,
+          "ci95": [
+            0.0,
+            0.0037446906128020996
+          ]
+        },
+        "attack_a2_slowloris": {
+          "hits": 0,
+          "total": 45,
+          "rate": 0.0,
+          "ci95": [
+            0.0,
+            0.07865159987608598
+          ]
+        },
+        "attack_a3_c2_beacon": {
+          "hits": 0,
+          "total": 62,
+          "rate": 0.0,
+          "ci95": [
+            0.0,
+            0.05834407296809256
+          ]
+        },
+        "attack_a4_exfiltration": {
+          "hits": 0,
+          "total": 3,
+          "rate": 0.0,
+          "ci95": [
+            0.0,
+            0.5614970356393196
+          ]
+        },
+        "attack_a5_bruteforce": {
+          "hits": 0,
+          "total": 90,
+          "rate": 0.0,
+          "ci95": [
+            0.0,
+            0.04093562618368095
+          ]
+        },
+        "meets_criterion": false
+      },
+      "auroc": {
+        "4": {
+          "a1_flood": {
+            "flows": 1022,
+            "auroc": 0.33032507924944937
+          },
+          "a2_slowloris": {
+            "flows": 45,
+            "auroc": 0.48027050731662285
+          },
+          "a3_c2_beacon": {
+            "flows": 62,
+            "auroc": 0.4911849846549714
+          },
+          "a4_exfiltration": {
+            "flows": 3,
+            "auroc": 0.663896967179061
+          },
+          "a5_bruteforce": {
+            "flows": 90,
+            "auroc": 0.5451599501454092
+          }
+        },
+        "8": {
+          "a1_flood": {
+            "flows": 63,
+            "auroc": 0.8279636943116468
+          },
+          "a2_slowloris": {
+            "flows": 45,
+            "auroc": 0.7542437469687521
+          },
+          "a3_c2_beacon": {
+            "flows": 62,
+            "auroc": 0.7723764759522868
+          },
+          "a4_exfiltration": {
+            "flows": 3,
+            "auroc": 0.5204046282824084
+          },
+          "a5_bruteforce": {
+            "flows": 21,
+            "auroc": 0.7507695657768407
+          }
+        },
+        "16": {
+          "a2_slowloris": {
+            "flows": 45,
+            "auroc": 0.958061229215877
+          },
+          "a4_exfiltration": {
+            "flows": 3,
+            "auroc": 0.9981242184243435
+          }
+        }
+      }
+    }
+  }
+}
