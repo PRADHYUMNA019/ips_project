@@ -1,0 +1,39 @@
+{
+  "schema": "ips_live_detection_v1",
+  "timestamp_utc": "20270102T090241Z",
+  "quick": false,
+  "dry_run": false,
+  "git_sha": "5ac0db2360a2cfef2a0fcb0cadde6f779e8a09dc",
+  "git_dirty_files": 0,
+  "kernel": "7.0.0-48-generic",
+  "python": "3.14.4",
+  "params": {
+    "reps": 3,
+    "fleet_s": 120,
+    "attack_s": 45,
+    "flood_s": 30,
+    "beacon_s": 200,
+    "iperf_s": 15,
+    "l2_limit": 0,
+    "profiles": "/home/vboxuser/ips-project/results/replay/profiles.json",
+    "model_dir": "/home/vboxuser/ips-project/artifacts/models_v1"
+  },
+  "model_dir": "/home/vboxuser/ips-project/artifacts/models_v1",
+  "model_sha256": {
+    "ae_ckpt_k16_int8.onnx": "35f84bfe6d2679a33bc69bbf5a9c8292c55da80066788be76d2a7cb52c86352c",
+    "ae_ckpt_k4_int8.onnx": "9c2311f1189d3df10ea85c29b73fb32c95d189ccad09a95cc85e66c94addab0c",
+    "ae_ckpt_k8_int8.onnx": "1957fae69548dc01966901d8bfbcbd33df4d466cd6958da2bf1325e3fe290749"
+  },
+  "model_manifest_sha256": "df31aee4e81a901b7a9988e25d56da427474a5c32030d036e14c40dad7dce6e4",
+  "profiles_sha256": "f9dda2ea7bef4e0f3c7aa5f51da4cede577dc33b06fa0e6241c4f0eecd85fa6f",
+  "phases": {
+    "L1": {
+      "status": "PASS",
+      "elapsed_s": 410
+    },
+    "L3": {
+      "status": "PASS",
+      "elapsed_s": 655
+    }
+  }
+}

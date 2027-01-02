@@ -1,0 +1,15 @@
+[*] models=manifest thresholds={4: 0.796904, 8: 0.078976, 16: 0.086033} tier2=alert
+[*] IPS Engine v2 started | mode=observe | bypass=True | xdp_mode=native-or-driver
+Tier-2 beacon alert (alert-only, not blocked): {'type': 'TIER2_BEACON_ALERT', 'src_ip': '10.0.1.40', 'dst_ip': '10.0.2.10', 'dst_port': 8883, 'connections_observed': 8, 'cv': 0.0529, 'mean_interval_s': 0.1879, 'first_ts_ns': 5572907953327}
+Tier-2 beacon alert (alert-only, not blocked): {'type': 'TIER2_BEACON_ALERT', 'src_ip': '10.0.1.41', 'dst_ip': '10.0.2.10', 'dst_port': 8883, 'connections_observed': 8, 'cv': 0.0371, 'mean_interval_s': 0.2014, 'first_ts_ns': 5572973220470}
+Tier-2 beacon alert (alert-only, not blocked): {'type': 'TIER2_BEACON_ALERT', 'src_ip': '10.0.1.13', 'dst_ip': '10.0.2.10', 'dst_port': 8883, 'connections_observed': 8, 'cv': 0.0508, 'mean_interval_s': 1.5974, 'first_ts_ns': 5582594734063}
+Tier-2 beacon alert (alert-only, not blocked): {'type': 'TIER2_BEACON_ALERT', 'src_ip': '10.0.1.12', 'dst_ip': '10.0.2.10', 'dst_port': 8883, 'connections_observed': 8, 'cv': 0.0334, 'mean_interval_s': 1.6146, 'first_ts_ns': 5582788727420}
+Tier-2 beacon alert (alert-only, not blocked): {'type': 'TIER2_BEACON_ALERT', 'src_ip': '10.0.1.10', 'dst_ip': '10.0.2.10', 'dst_port': 8883, 'connections_observed': 8, 'cv': 0.0799, 'mean_interval_s': 1.6279, 'first_ts_ns': 5582839613000}
+Tier-2 beacon alert (alert-only, not blocked): {'type': 'TIER2_BEACON_ALERT', 'src_ip': '10.0.1.11', 'dst_ip': '10.0.2.10', 'dst_port': 8883, 'connections_observed': 8, 'cv': 0.073, 'mean_interval_s': 1.654, 'first_ts_ns': 5582986722878}
+Tier-2 beacon alert (alert-only, not blocked): {'type': 'TIER2_BEACON_ALERT', 'src_ip': '10.0.1.31', 'dst_ip': '10.0.2.10', 'dst_port': 8883, 'connections_observed': 8, 'cv': 0.0693, 'mean_interval_s': 2.3744, 'first_ts_ns': 5588168445006}
+Tier-2 beacon alert (alert-only, not blocked): {'type': 'TIER2_BEACON_ALERT', 'src_ip': '10.0.1.32', 'dst_ip': '10.0.2.10', 'dst_port': 8883, 'connections_observed': 8, 'cv': 0.0509, 'mean_interval_s': 2.4305, 'first_ts_ns': 5588565363231}
+Tier-2 beacon alert (alert-only, not blocked): {'type': 'TIER2_BEACON_ALERT', 'src_ip': '10.0.1.30', 'dst_ip': '10.0.2.10', 'dst_port': 8883, 'connections_observed': 8, 'cv': 0.0776, 'mean_interval_s': 2.4842, 'first_ts_ns': 5588983523679}
+Tier-2 beacon alert (alert-only, not blocked): {'type': 'TIER2_BEACON_ALERT', 'src_ip': '10.0.1.20', 'dst_ip': '10.0.2.10', 'dst_port': 8883, 'connections_observed': 8, 'cv': 0.0645, 'mean_interval_s': 4.6773, 'first_ts_ns': 5604108663528}
+Tier-2 beacon alert (alert-only, not blocked): {'type': 'TIER2_BEACON_ALERT', 'src_ip': '10.0.1.22', 'dst_ip': '10.0.2.10', 'dst_port': 8883, 'connections_observed': 8, 'cv': 0.0458, 'mean_interval_s': 4.6907, 'first_ts_ns': 5604351755924}
+Tier-2 beacon alert (alert-only, not blocked): {'type': 'TIER2_BEACON_ALERT', 'src_ip': '10.0.1.21', 'dst_ip': '10.0.2.10', 'dst_port': 8883, 'connections_observed': 8, 'cv': 0.0432, 'mean_interval_s': 4.8743, 'first_ts_ns': 5605631955752}
+[*] IPS Engine v2 stopped cleanly.

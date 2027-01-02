@@ -1,0 +1,4 @@
+[*] models=manifest thresholds={4: 0.796904, 8: 0.078976, 16: 0.086033} tier2=alert
+[*] IPS Engine v2 started | mode=observe | bypass=True | xdp_mode=native-or-driver
+Tier-2 beacon alert (alert-only, not blocked): {'type': 'TIER2_BEACON_ALERT', 'src_ip': '10.0.1.4', 'dst_ip': '10.0.2.10', 'dst_port': 8883, 'connections_observed': 64, 'cv': 0.5222, 'mean_interval_s': 0.005, 'first_ts_ns': 5742293551881}
+[*] IPS Engine v2 stopped cleanly.

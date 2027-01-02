@@ -1,0 +1,222 @@
+{
+  "evidence": "live testbed run",
+  "passes": {
+    "control": {
+      "c2": {
+        "flows": 200,
+        "flows_fully_delivered": 200,
+        "bytes_total": 1246842,
+        "bytes_delivered": 1246842,
+        "client_to_server_total": 586184,
+        "client_to_server_delivered": 586184,
+        "server_to_client_total": 660658,
+        "server_to_client_delivered": 660658,
+        "dropped_flows_open_longer_than_drop_entry": 0,
+        "delivered_share": 1.0,
+        "flows_dropped": 0,
+        "dropped_at_checkpoint": {},
+        "dropped_flows_with_packets_left": 0,
+        "of_those_leaked": 0,
+        "after_bytes": 0,
+        "after_delivered": 0,
+        "stopped_share": null,
+        "kernel_to_verdict_ms_p50": null,
+        "kernel_to_verdict_ms_p95": null,
+        "next_gap_ms_p50": null
+      },
+      "benign": {
+        "flows": 200,
+        "flows_fully_delivered": 200,
+        "bytes_total": 1562428,
+        "bytes_delivered": 1562428,
+        "client_to_server_total": 221202,
+        "client_to_server_delivered": 221202,
+        "server_to_client_total": 1341226,
+        "server_to_client_delivered": 1341226,
+        "dropped_flows_open_longer_than_drop_entry": 0,
+        "delivered_share": 1.0,
+        "flows_dropped": 0,
+        "dropped_at_checkpoint": {},
+        "dropped_flows_with_packets_left": 0,
+        "of_those_leaked": 0,
+        "after_bytes": 0,
+        "after_delivered": 0,
+        "stopped_share": null,
+        "kernel_to_verdict_ms_p50": null,
+        "kernel_to_verdict_ms_p95": null,
+        "next_gap_ms_p50": null
+      }
+    },
+    "rep1": {
+      "c2": {
+        "flows": 200,
+        "flows_fully_delivered": 108,
+        "bytes_total": 1246842,
+        "bytes_delivered": 1061133,
+        "client_to_server_total": 586184,
+        "client_to_server_delivered": 557544,
+        "server_to_client_total": 660658,
+        "server_to_client_delivered": 503589,
+        "dropped_flows_open_longer_than_drop_entry": 0,
+        "delivered_share": 0.8510565091647538,
+        "flows_dropped": 150,
+        "dropped_at_checkpoint": {
+          "16": 60,
+          "8": 90
+        },
+        "dropped_flows_with_packets_left": 90,
+        "of_those_leaked": 58,
+        "after_bytes": 216542,
+        "after_delivered": 30953,
+        "stopped_share": 0.8570577532303202,
+        "kernel_to_verdict_ms_p50": 0.93,
+        "kernel_to_verdict_ms_p95": 6.875899999999999,
+        "next_gap_ms_p50": 0.016
+      },
+      "benign": {
+        "flows": 200,
+        "flows_fully_delivered": 200,
+        "bytes_total": 1562428,
+        "bytes_delivered": 1562428,
+        "client_to_server_total": 221202,
+        "client_to_server_delivered": 221202,
+        "server_to_client_total": 1341226,
+        "server_to_client_delivered": 1341226,
+        "dropped_flows_open_longer_than_drop_entry": 0,
+        "delivered_share": 1.0,
+        "flows_dropped": 1,
+        "dropped_at_checkpoint": {
+          "16": 1
+        },
+        "dropped_flows_with_packets_left": 0,
+        "of_those_leaked": 0,
+        "after_bytes": 0,
+        "after_delivered": 0,
+        "stopped_share": null,
+        "kernel_to_verdict_ms_p50": 4.543,
+        "kernel_to_verdict_ms_p95": 4.543,
+        "next_gap_ms_p50": null
+      }
+    },
+    "rep2": {
+      "c2": {
+        "flows": 200,
+        "flows_fully_delivered": 112,
+        "bytes_total": 1246842,
+        "bytes_delivered": 1061532,
+        "client_to_server_total": 586184,
+        "client_to_server_delivered": 549642,
+        "server_to_client_total": 660658,
+        "server_to_client_delivered": 511890,
+        "dropped_flows_open_longer_than_drop_entry": 0,
+        "delivered_share": 0.8513765176341509,
+        "flows_dropped": 148,
+        "dropped_at_checkpoint": {
+          "16": 64,
+          "8": 84
+        },
+        "dropped_flows_with_packets_left": 84,
+        "of_those_leaked": 48,
+        "after_bytes": 205031,
+        "after_delivered": 19895,
+        "stopped_share": 0.9029658929625276,
+        "kernel_to_verdict_ms_p50": 1.089,
+        "kernel_to_verdict_ms_p95": 10.85755,
+        "next_gap_ms_p50": 0.015
+      },
+      "benign": {
+        "flows": 200,
+        "flows_fully_delivered": 198,
+        "bytes_total": 1562428,
+        "bytes_delivered": 1558681,
+        "client_to_server_total": 221202,
+        "client_to_server_delivered": 220639,
+        "server_to_client_total": 1341226,
+        "server_to_client_delivered": 1338042,
+        "dropped_flows_open_longer_than_drop_entry": 0,
+        "delivered_share": 0.9976018094913813,
+        "flows_dropped": 2,
+        "dropped_at_checkpoint": {
+          "16": 1,
+          "8": 1
+        },
+        "dropped_flows_with_packets_left": 1,
+        "of_those_leaked": 0,
+        "after_bytes": 1755,
+        "after_delivered": 0,
+        "stopped_share": 1.0,
+        "kernel_to_verdict_ms_p50": 15.9435,
+        "kernel_to_verdict_ms_p95": 29.604149999999997,
+        "next_gap_ms_p50": 0.005
+      }
+    },
+    "rep3": {
+      "c2": {
+        "flows": 200,
+        "flows_fully_delivered": 112,
+        "bytes_total": 1246842,
+        "bytes_delivered": 1058182,
+        "client_to_server_total": 586184,
+        "client_to_server_delivered": 551507,
+        "server_to_client_total": 660658,
+        "server_to_client_delivered": 506675,
+        "dropped_flows_open_longer_than_drop_entry": 0,
+        "delivered_share": 0.848689729733198,
+        "flows_dropped": 149,
+        "dropped_at_checkpoint": {
+          "16": 61,
+          "8": 88
+        },
+        "dropped_flows_with_packets_left": 88,
+        "of_those_leaked": 61,
+        "after_bytes": 214396,
+        "after_delivered": 25780,
+        "stopped_share": 0.8797552193137932,
+        "kernel_to_verdict_ms_p50": 0.987,
+        "kernel_to_verdict_ms_p95": 4.126799999999998,
+        "next_gap_ms_p50": 0.0155
+      },
+      "benign": {
+        "flows": 200,
+        "flows_fully_delivered": 199,
+        "bytes_total": 1562428,
+        "bytes_delivered": 1560980,
+        "client_to_server_total": 221202,
+        "client_to_server_delivered": 221202,
+        "server_to_client_total": 1341226,
+        "server_to_client_delivered": 1339778,
+        "dropped_flows_open_longer_than_drop_entry": 0,
+        "delivered_share": 0.9990732372947746,
+        "flows_dropped": 2,
+        "dropped_at_checkpoint": {
+          "16": 2
+        },
+        "dropped_flows_with_packets_left": 0,
+        "of_those_leaked": 0,
+        "after_bytes": 0,
+        "after_delivered": 0,
+        "stopped_share": null,
+        "kernel_to_verdict_ms_p50": 3.8385000000000002,
+        "kernel_to_verdict_ms_p95": 5.8081499999999995,
+        "next_gap_ms_p50": null
+      }
+    }
+  },
+  "control_full_share": 1.0,
+  "receiver_benefit": {
+    "rep1": {
+      "c2": 0.14894349083524616,
+      "benign": 0.0
+    },
+    "rep2": {
+      "c2": 0.1486234823658491,
+      "benign": 0.0023981905086186694
+    },
+    "rep3": {
+      "c2": 0.151310270266802,
+      "benign": 0.0009267627052254035
+    }
+  },
+  "completeness_problems": [],
+  "valid": true
+}
