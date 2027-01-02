@@ -79,3 +79,6 @@ benign FPR at most 0.05 in all 3 repetitions. Otherwise the result is reported a
 - Faster feature building, event decoding and analysis. Outputs were compared with `p18-engine-fixes` and matched; no threshold, model, eBPF or replay setting changed.
 - L2 analysis adds `evidence_complete` (at least 0.95 scored at every checkpoint). It is descriptive and does not change `valid`.
 - The Linux experiment pack now counts a flow per connection (5-tuple plus first packet time), not per 5-tuple.
+
+- 2027-01-02: `--concurrency` added to shorten L2 for rehearsals. The default stays 4. The value is in the run
+  manifest, and runs at different values are reported separately, never pooled.

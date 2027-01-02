@@ -209,7 +209,8 @@ class Runner:
             self.run(
                 self.in_ns("attacker", PY, "traffic/replay_flows.py", "client", "--profiles", profiles, "--port",
                            str(REPLAY_PORT), "--base-port", str(base), "--out", str(d / f"{name}_client.json"),
-                           "--limit", str(self.p["l2_limit"])),
+                           "--limit", str(self.p["l2_limit"]),
+                           "--concurrency", str(self.p.get("concurrency", 4))),
                 d / f"{name}_client.log",
                 timeout=3500,
             )  # fmt: skip
@@ -303,7 +304,7 @@ class Runner:
                         self.run(["ip", "link", "set", "dev", dev, kind, "off"], check=False)
 
 
-def estimate(profiles_path: Path) -> int:
+def estimate(profiles_path: Path, concurrency: int = 4) -> int:
     """Print how long L2's recorded gaps take, before and after cutting packets no model sees. Needs no root."""
     sys.path.insert(0, str(REPO))
     from traffic.replay_flows import load_profiles, longest_first, scheduled_seconds, select_profiles, to_send
@@ -311,10 +312,10 @@ def estimate(profiles_path: Path) -> int:
     profiles = load_profiles(str(profiles_path))
 
     def minutes(flows: list[dict]) -> float:
-        return scheduled_seconds([sum(p["gaps_ms"]) / 1000.0 for p in flows]) / 60.0
+        return scheduled_seconds([sum(p["gaps_ms"]) / 1000.0 for p in flows], concurrency) / 60.0
 
     quick = select_profiles(profiles, QUICK["l2_limit"])
-    print(f"L2 recorded gaps, 4 flows at a time, per replay pass ({len(profiles)} flows):")
+    print(f"L2 recorded gaps, {concurrency} flows at a time, per replay pass ({len(profiles)} flows):")
     print(f"  before (whole profiles):          {minutes(profiles):.1f} min")
     print(f"  now (up to the last checkpoint):  {minutes([to_send(p) for p in longest_first(profiles)]):.1f} min")
     print(f"  --quick ({len(quick)} flows):              {minutes([to_send(p) for p in longest_first(quick)]):.1f} min")
@@ -335,6 +336,8 @@ def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--quick", action="store_true", help="shortened smoke run; not evidence")
     ap.add_argument("--dry-run", action="store_true")
+    ap.add_argument("--concurrency", type=int, default=4, choices=range(1, 17), metavar="1..16",
+                    help="L2 flows replayed at once; 16 is faster but failed the size/direction gate on 2026-12-26")  # fmt: skip
     ap.add_argument("--estimate", action="store_true", help="print the expected L2 replay time and exit")
     ap.add_argument("--only", nargs="+", choices=PHASES, help="run a subset of phases")
     ap.add_argument("--profiles", default=str(REPO / "results" / "replay" / "profiles.json"))
@@ -345,7 +348,7 @@ def main() -> int:
     phases = args.only or list(PHASES)
     profiles = Path(args.profiles).resolve()
     if args.estimate:
-        return estimate(profiles)
+        return estimate(profiles, args.concurrency)
     if not args.dry_run:
         if not sys.platform.startswith("linux") or os.geteuid() != 0:
             print('ERROR: run on Linux as root: sudo env "PATH=$PATH" python3 scripts/run_live_detection.py', file=sys.stderr)
@@ -366,7 +369,7 @@ def main() -> int:
     ts = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%SZ")
     out = Path(args.out or REPO / "results" / "live_detection" / ts).resolve()
     out.mkdir(parents=True, exist_ok=True)
-    params = dict(QUICK if args.quick else FULL, profiles=profiles, model_dir=Path(args.model_dir).resolve())
+    params = dict(QUICK if args.quick else FULL, profiles=profiles, model_dir=Path(args.model_dir).resolve(), concurrency=args.concurrency)
     model_dir = Path(args.model_dir).resolve()
     manifest = {
         "schema": "ips_live_detection_v1",

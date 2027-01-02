@@ -53,3 +53,6 @@ testbed. There is no pass or fail threshold: this is a measurement.
   only to shorten the run. Each flow keeps its recorded gaps and the measures are unchanged, but the engine and
   the VM carry more concurrent flows, which can affect the kernel-to-verdict time. The value is in the manifest.
   The first full run (started 20270102T075915Z at 4) was stopped before it finished and is not used.
+  Known risk, noted 2027-01-02 during the run: on 2026-12-26 a live detection replay at 16 matched sent sizes and
+  directions on 0.9496 of flows, against 0.9933 at 4. The enforcement measures do not check this, so the result
+  is reported with this caveat.
