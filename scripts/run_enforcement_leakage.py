@@ -35,7 +35,7 @@ def open_connections(rx_log: Path) -> int:
     return text.count('"event": "start"') - text.count('"event": "end"')
 
 
-def one_pass(run: Runner, d: Path, name: str, mode: str, base: int, profiles: str, limit: int) -> None:
+def one_pass(run: Runner, d: Path, name: str, mode: str, base: int, profiles: str, limit: int, concurrency: int = 16) -> None:
     ready, log, rx_log = d / f"{name}_server.ready", d / f"{name}_server.log", d / f"{name}_server_rx.jsonl"
     py = sys.executable
     server = run.spawn(
@@ -47,7 +47,8 @@ def one_pass(run: Runner, d: Path, name: str, mode: str, base: int, profiles: st
     engine = run.engine(d, name, mode, 4500)  # longer than the client timeout plus the drain below
     run.run(
         run.in_ns("attacker", py, "traffic/replay_flows.py", "client", "--profiles", profiles, "--port", str(REPLAY_PORT),
-                  "--base-port", str(base), "--out", str(d / f"{name}_client.json"), "--limit", str(limit), "--full-window"),
+                  "--base-port", str(base), "--out", str(d / f"{name}_client.json"), "--limit", str(limit), "--full-window",
+                  "--concurrency", str(concurrency)),
         d / f"{name}_client.log",
         timeout=3500,
     )  # fmt: skip
@@ -67,6 +68,7 @@ def main() -> int:
     ap.add_argument("--model-dir", default=str(REPO / "artifacts" / "models_v1"))
     ap.add_argument("--out", default=None)
     ap.add_argument("--limit", type=int, default=0, help="smoke check only: replay this many flows")
+    ap.add_argument("--concurrency", type=int, default=16, choices=range(1, 17), metavar="1..16", help="flows replayed at once")
     ap.add_argument("--dry-run", action="store_true")
     ap.add_argument("--estimate", action="store_true", help="print the expected replay time and exit")
     args = ap.parse_args()
@@ -76,7 +78,9 @@ def main() -> int:
         return 1
     if args.estimate:
         gaps = sorted((sum(p["gaps_ms"]) / 1000.0 for p in load_profiles(str(profiles))), reverse=True)
-        print(f"about {len(PASSES) * scheduled_seconds(gaps) / 60.0:.1f} min of recorded gaps for {len(PASSES)} passes, plus setup")
+        print(
+            f"about {len(PASSES) * scheduled_seconds(gaps, args.concurrency) / 60.0:.1f} min of recorded gaps for {len(PASSES)} passes, plus setup"
+        )
         return 0
     if not args.dry_run and (not sys.platform.startswith("linux") or os.geteuid() != 0):
         print('ERROR: run on Linux as root: sudo env "PATH=$PATH" python3 scripts/run_enforcement_leakage.py', file=sys.stderr)
@@ -91,6 +95,7 @@ def main() -> int:
         "schema": "ips_enforcement_v1",
         "timestamp_utc": ts,
         "limit": args.limit,
+        "concurrency": args.concurrency,
         "git_sha": git("rev-parse", "HEAD"),
         "git_dirty_files": len([x for x in git("status", "--porcelain", "--untracked-files=no").splitlines() if x]),
         "model_dir": str(model_dir),
@@ -103,7 +108,7 @@ def main() -> int:
         run.topology(out)
         for name, mode, base in PASSES:
             print(f"[*] {name} ({mode})", flush=True)
-            one_pass(run, out, name, mode, base, str(profiles), args.limit)
+            one_pass(run, out, name, mode, base, str(profiles), args.limit, args.concurrency)
         manifest["status"] = "PASS"
     except (PhaseError, subprocess.TimeoutExpired, OSError) as exc:
         (out / "ERROR.txt").write_text(str(exc), encoding="utf-8")

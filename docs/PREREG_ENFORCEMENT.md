@@ -49,3 +49,7 @@ testbed. There is no pass or fail threshold: this is a measurement.
 * 2027-01-01, before any result was available: a run is also rejected for duplicate server records, a flow the
   client calls complete with no server record, or a profiles file that differs from the run's. Added measure:
   prevented share = 1 - delivered bytes in enforce / delivered bytes in control, per class and pass.
+* 2027-01-02, after a 40-flow smoke check and before any full-run result: flows are replayed 16 at a time instead of 4,
+  only to shorten the run. Each flow keeps its recorded gaps and the measures are unchanged, but the engine and
+  the VM carry more concurrent flows, which can affect the kernel-to-verdict time. The value is in the manifest.
+  The first full run (started 20270102T075915Z at 4) was stopped before it finished and is not used.
