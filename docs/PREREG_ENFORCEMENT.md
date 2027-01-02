@@ -56,3 +56,4 @@ testbed. There is no pass or fail threshold: this is a measurement.
   Known risk, noted 2027-01-02 during the run: on 2026-12-26 a live detection replay at 16 matched sent sizes and
   directions on 0.9496 of flows, against 0.9933 at 4. The enforcement measures do not check this, so the result
   is reported with this caveat.
+* 2027-01-02: the default is back to 4. A full run at 4 is the main result; the run at 16 is kept and reported beside it.

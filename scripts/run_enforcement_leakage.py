@@ -35,7 +35,7 @@ def open_connections(rx_log: Path) -> int:
     return text.count('"event": "start"') - text.count('"event": "end"')
 
 
-def one_pass(run: Runner, d: Path, name: str, mode: str, base: int, profiles: str, limit: int, concurrency: int = 16) -> None:
+def one_pass(run: Runner, d: Path, name: str, mode: str, base: int, profiles: str, limit: int, concurrency: int = 4) -> None:
     ready, log, rx_log = d / f"{name}_server.ready", d / f"{name}_server.log", d / f"{name}_server_rx.jsonl"
     py = sys.executable
     server = run.spawn(
@@ -68,7 +68,7 @@ def main() -> int:
     ap.add_argument("--model-dir", default=str(REPO / "artifacts" / "models_v1"))
     ap.add_argument("--out", default=None)
     ap.add_argument("--limit", type=int, default=0, help="smoke check only: replay this many flows")
-    ap.add_argument("--concurrency", type=int, default=16, choices=range(1, 17), metavar="1..16", help="flows replayed at once")
+    ap.add_argument("--concurrency", type=int, default=4, choices=range(1, 17), metavar="1..16", help="flows replayed at once")
     ap.add_argument("--dry-run", action="store_true")
     ap.add_argument("--estimate", action="store_true", help="print the expected replay time and exit")
     args = ap.parse_args()
